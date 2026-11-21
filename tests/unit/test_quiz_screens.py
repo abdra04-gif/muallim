@@ -104,11 +104,10 @@ def test_summary_without_mistakes_has_no_repeat_line(curriculum: Curriculum) -> 
     assert texts.QUIZ_SUMMARY_REPEAT.split("{")[0] not in s.caption
 
 
-def test_home_quiz_button_says_how_many_letters_wait(curriculum: Curriculum) -> None:
-    waiting = screens.home(curriculum, _progress(curriculum), quiz_waiting=2)
+def test_home_review_button_is_plain(curriculum: Curriculum) -> None:
+    """Кусок A (2026-11-21): «🔁 Повторение» как в демо — без счётчика на кнопке."""
     calm = screens.home(curriculum, _progress(curriculum))
-    assert (texts.QUIZ_BUTTON_WAITING.format(n=2), cb.Quiz().pack()) in _buttons(waiting.keyboard)
-    assert (texts.QUIZ_BUTTON, cb.Quiz().pack()) in _buttons(calm.keyboard)
+    assert (texts.REVIEW_BUTTON, cb.Quiz().pack()) in _buttons(calm.keyboard)
 
 
 def test_progress_shows_confident_letters(curriculum: Curriculum) -> None:

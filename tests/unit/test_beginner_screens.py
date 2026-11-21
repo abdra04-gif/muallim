@@ -203,8 +203,8 @@ def test_part_counters_count_only_lessons_with_reading(curriculum: Curriculum) -
     assert sum(totals) == with_reading == p.practice_lessons
     assert totals[0] == 0  # «Знакомство»: только алфавит — его смотрят, не читают (ADR-0089)
     assert labels[0].endswith("0/0")
-    pages = [pg for pg in curriculum.pages() if any(x.practice_items for x in pg.lessons)]
-    assert f"из {len(pages)}" in screens.home(curriculum, p).caption  # страницы книги
+    # главная (кусок A) считает уроки Этапа I — 15 страниц букв (с. 10–24)
+    assert "уроки: <b>0 из 15</b>" in screens.home(curriculum, p).caption
     assert f"из {with_reading}" in screens.progress(curriculum, p).caption
 
 

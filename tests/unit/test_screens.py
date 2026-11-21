@@ -60,9 +60,9 @@ def test_home_offers_continue_from_current_item(curriculum: Curriculum) -> None:
     s = screens.home(curriculum, _progress(curriculum, current=item.id))
     buttons = _buttons(s.keyboard)
     assert buttons[0][1] == cb.GoItem(item_id=item.id).pack() and "Продолжить" in buttons[0][0]
-    assert "3" in s.caption  # серия дней (ADR-0082: короткий текст главной)
+    assert "3" in s.caption  # серия дней
     datas = [d for _, d in buttons]
-    assert cb.Quiz().pack() in datas and cb.More().pack() in datas  # «Знаки» — в «⋯ Ещё»
+    assert cb.Quiz().pack() in datas and cb.ShowSettings().pack() in datas  # кусок A
 
 
 def test_fresh_learner_starts_with_basmala_lesson(curriculum: Curriculum) -> None:

@@ -32,7 +32,6 @@ from tests.unit.test_screens import _head, _letters, _progress, _result, _with_e
 
 DEEP = texts.DEEP_BUTTON
 HOME = "🏠"
-MORE = "⋯ Ещё"
 YOUTUBE = "🎥 Видеоурок на YouTube"
 TO_LESSON = "◀️ К уроку"
 LEGEND = ("с̣ — точка снизу: твёрдый звук",)
@@ -369,7 +368,7 @@ def test_result_breakdown_unchanged(curriculum: Curriculum, renderer: FeedbackRe
         assert s.image == expected
 
 
-def test_home_label_is_the_same_icon_on_card_result_and_more(
+def test_home_label_is_the_same_icon_on_card_result_and_settings(
     curriculum: Curriculum, captions_only: None
 ) -> None:
     assert texts.HOME_BUTTON == HOME
@@ -378,35 +377,35 @@ def test_home_label_is_the_same_icon_on_card_result_and_more(
         screens.card(curriculum, item, True, False).keyboard,
         _ok(curriculum, item).keyboard,
         _wrong(curriculum, item).keyboard,
-        screens.more().keyboard,
+        screens.settings(LearnerSettings()).keyboard,
     ):
         assert (HOME, cb.Home().pack()) in _flat(kb)
 
 
 # ---------- главная ----------
-def test_home_has_continue_lessons_quiz_more(curriculum: Curriculum, captions_only: None) -> None:
+def test_home_has_continue_lessons_review_progress_settings(
+    curriculum: Curriculum, captions_only: None
+) -> None:
+    """«Муаллим 2.0», кусок A (2026-11-21): главная как в демо, «⋯ Ещё» нет (заменяет ADR-0082)."""
     item = _letters(curriculum)[2].items[1]
     s = screens.home(curriculum, _progress(curriculum, current=item.id))
     rows = _rows(s.keyboard)
     assert len(rows) == 3
     [(label, data)] = rows[0]
     assert label.startswith("▶️ Продолжить") and data == cb.GoItem(item_id=item.id).pack()
-    assert [t for t, _ in rows[1]] == [texts.LESSONS_BUTTON, texts.QUIZ_BUTTON]
+    assert [t for t, _ in rows[1]] == [texts.LESSONS_BUTTON, texts.REVIEW_BUTTON]
     assert rows[1][1][1] == cb.Quiz().pack()
-    assert rows[2] == [(MORE, cb.More().pack())]
-    assert texts.LESSONS_BUTTON == "📚 Уроки" and texts.QUIZ_BUTTON == "🧠 Закрепление"
+    assert [t for t, _ in rows[2]] == [texts.PROGRESS_BUTTON, texts.SETTINGS_BUTTON]
+    assert texts.LESSONS_BUTTON == "📚 Уроки"
 
 
-def test_home_drops_signs_progress_settings_and_memory(
-    curriculum: Curriculum, captions_only: None
-) -> None:
+def test_home_drops_signs_and_memory(curriculum: Curriculum, captions_only: None) -> None:
+    """Знаки и «Наизусть» — в ⚙️ Настройках, на главной их нет (кусок A)."""
     s = screens.home(curriculum, _progress(curriculum))
     datas = [d for _, d in _flat(s.keyboard)]
-    for gone in (cb.Signs(), cb.ShowProgress(), cb.ShowSettings(), cb.SuraList()):
+    for gone in (cb.Signs(), cb.SuraList(), cb.More()):
         assert gone.pack() not in datas, gone
-    for label in (
-        texts.SIGNS_BUTTON, texts.PROGRESS_BUTTON, texts.SETTINGS_BUTTON, texts.MEMORY_BUTTON,
-    ):  # fmt: skip
+    for label in (texts.SIGNS_BUTTON, texts.MEMORY_BUTTON):
         assert label not in _labels(s.keyboard)
 
 
@@ -420,7 +419,7 @@ def test_fresh_learner_home_still_starts_first_lesson(
     [(label, data)] = _rows(s.keyboard)[0]
     assert label == texts.START_BUTTON
     assert data == cb.PageOpen(n=10).pack()  # сначала скан с. 10 (ADR-0089)
-    assert (MORE, cb.More().pack()) in _flat(s.keyboard)
+    assert (texts.SETTINGS_BUTTON, cb.ShowSettings().pack()) in _flat(s.keyboard)
 
 
 def test_home_text_is_short(curriculum: Curriculum, captions_only: None) -> None:
@@ -429,7 +428,7 @@ def test_home_text_is_short(curriculum: Curriculum, captions_only: None) -> None
     s = screens.home(curriculum, p)
     lines = [ln for ln in s.caption.splitlines() if ln.strip()]
     assert len(lines) <= 4, lines
-    assert "пройдено страниц" in s.caption
+    assert "Буквы: <b>2 из 28</b>" in s.caption  # кусок A: буквы и уроки Этапа I
     assert unit_title(letters[2]) in s.caption  # «Дальше: Стр. 11 · ز · Зэй»
     assert "сегодня" not in s.caption.lower() and "▰" not in s.caption and "▱" not in s.caption
 
@@ -466,30 +465,11 @@ def test_parts_button_still_lists_parts(curriculum: Curriculum, captions_only: N
 
 
 # ---------- «⋯ Ещё» ----------
-def test_more_screen_lists_progress_signs_memory_settings_help_home(
-    captions_only: None,
-) -> None:
-    s = screens.more()
-    assert _rows(s.keyboard) == [
-        [
-            (texts.PROGRESS_BUTTON, cb.ShowProgress().pack()),
-            (texts.SIGNS_BUTTON, cb.Signs().pack()),
-        ],
-        [
-            (texts.MEMORY_BUTTON, cb.SuraList().pack()),
-            (texts.SETTINGS_BUTTON, cb.ShowSettings().pack()),
-        ],
-        [(texts.HELP_BUTTON, cb.Help().pack())],
-        [(HOME, cb.Home().pack())],
-    ]
-    assert texts.PROGRESS_BUTTON == "📊 Прогресс" and texts.SIGNS_BUTTON == "🔤 Знаки"
-    assert texts.SETTINGS_BUTTON == "⚙️ Настройки" and texts.HELP_BUTTON == "❓ Как заниматься"
-
-
-def test_help_screen_returns_to_more_not_settings() -> None:
+def test_help_screen_returns_to_settings() -> None:
+    """«Как заниматься» открывается из настроек и возвращает туда (кусок A, 2026-11-21)."""
     kb = screens.help_screen().keyboard
-    assert cb.More().pack() in [d for _, d in _flat(kb)]
-    assert cb.ShowSettings().pack() not in [d for _, d in _flat(kb)]
+    assert cb.ShowSettings().pack() in [d for _, d in _flat(kb)]
+    assert cb.More().pack() not in [d for _, d in _flat(kb)]
 
 
 # ---------- настройки и «Мои данные» ----------
@@ -502,16 +482,18 @@ def test_settings_has_no_research_toggle() -> None:
         parse("research_block", "true")
 
 
-def test_settings_leads_back_to_more() -> None:
-    """Настройки открываются из «Ещё» и возвращают туда же."""
-    assert cb.More().pack() in [d for _, d in _flat(screens.settings(LearnerSettings()).keyboard)]
+def test_settings_lead_home_not_to_more() -> None:
+    """Настройки открываются с главной (кусок A): назад — 🏠, «◀️ Ещё» больше нет."""
+    datas = [d for _, d in _flat(screens.settings(LearnerSettings()).keyboard)]
+    assert cb.Home().pack() in datas and cb.More().pack() not in datas
 
 
-def test_settings_moved_my_id_and_help_out() -> None:
+def test_settings_hold_help_but_not_my_id() -> None:
+    """Кусок A: «Как заниматься» вернулось в настройки (из «⋯ Ещё»); «Мой ID» — в «Мои данные»."""
     kb = screens.settings(LearnerSettings()).keyboard
     datas = [d for _, d in _flat(kb)]
-    assert cb.Me().pack() not in datas and cb.Help().pack() not in datas
-    assert texts.ME_BUTTON not in _labels(kb) and texts.HELP_BUTTON not in _labels(kb)
+    assert cb.Me().pack() not in datas and cb.Help().pack() in datas
+    assert texts.ME_BUTTON not in _labels(kb) and texts.HELP_BUTTON in _labels(kb)
     assert cb.Privacy().pack() in datas  # «🔒 Мои данные» остались в настройках
     assert (HOME, cb.Home().pack()) in _flat(kb)
 

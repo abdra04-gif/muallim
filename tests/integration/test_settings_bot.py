@@ -188,8 +188,7 @@ async def _press_text(person: Learner, part: str) -> None:
 
 
 async def _open_settings(person: Learner) -> None:
-    """С главной: «⋯ Ещё» → «⚙️ Настройки» (ADR-0082: на главной настроек больше нет)."""
-    await person.press(cb.More())
+    """С главной: «⚙️ Настройки» (кусок A, 2026-11-21)."""
     await _press_text(person, texts.SETTINGS_BUTTON)
 
 
@@ -235,18 +234,22 @@ async def _events(container: AsyncContainer, event: str) -> list[dict[str, Any]]
 
 
 # ---------- 1. главная ----------
-async def test_home_has_more_instead_of_settings_help_and_privacy(
+async def test_home_has_settings_and_settings_hold_help(
     app: tuple[Dispatcher, AsyncContainer],
 ) -> None:
+    """Кусок A (2026-11-21): ⚙️ Настройки — на главной; «Как заниматься», «Наизусть» — в них."""
     dp, _ = app
     ali = await _on_home(dp)
     labels = [text for text, _ in _buttons(ali)]
-    assert labels[1:] == [texts.LESSONS_BUTTON, texts.QUIZ_BUTTON, "⋯ Ещё"], labels
-    assert labels[0].startswith("▶️")  # «Начать первый урок» / «Продолжить: …»
+    assert labels[1:] == [
+        texts.LESSONS_BUTTON, texts.REVIEW_BUTTON, texts.PROGRESS_BUTTON, texts.SETTINGS_BUTTON,
+    ], labels  # fmt: skip
+    assert labels[0].startswith("▶️")  # «Начать первый урок» / «Продолжить: урок N»
     assert texts.HELP_BUTTON not in labels and texts.PRIVACY_BUTTON not in labels
-    assert texts.SETTINGS_BUTTON not in labels  # настройки — в «⋯ Ещё» (ADR-0082)
-    await ali.press(cb.More())
-    assert texts.SETTINGS_BUTTON in _view(ali)[1] and texts.MEMORY_BUTTON in _view(ali)[1]
+    await ali.press(cb.ShowSettings())
+    assert texts.HELP_BUTTON in _view(ali)[1] and texts.MEMORY_BUTTON in _view(ali)[1]
+    await ali.press(cb.More())  # «⋯ Ещё» из старого сообщения — те же настройки
+    assert texts.HELP_BUTTON in _view(ali)[1]
 
 
 # ---------- 2. экран настроек ----------
@@ -263,7 +266,7 @@ async def test_settings_screen_offers_every_option_and_inner_screens(
         assert sum(icon in text for text in labels) == 1, (icon, labels)
     for inner in (texts.PRIVACY_BUTTON, texts.HOME_BUTTON):
         assert inner in labels, (inner, labels)
-    assert texts.HELP_BUTTON not in labels  # «Как заниматься» — в «⋯ Ещё»
+    assert texts.HELP_BUTTON in labels  # «Как заниматься» — в настройках (кусок A)
     assert not [text for text in labels if "🪪" in text or "🔬" in text], labels
 
 
@@ -366,7 +369,7 @@ async def test_settings_screen_leads_home(app: tuple[Dispatcher, AsyncContainer]
     ali = await _on_home(dp)
     await _open_settings(ali)
     await _press_text(ali, texts.HOME_BUTTON)
-    assert "⋯ Ещё" in [text for text, _ in _buttons(ali)]  # главная: настройки внутри «Ещё»
+    assert texts.SETTINGS_BUTTON in [text for text, _ in _buttons(ali)]  # главная (кусок A)
 
 
 # ---------- 3. настройки действуют ----------

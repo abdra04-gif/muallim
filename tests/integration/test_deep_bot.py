@@ -135,30 +135,30 @@ async def test_container_resolves_lesson_links(app: tuple[Dispatcher, AsyncConta
     assert link is not None and link.startswith("https://")
 
 
-async def test_home_more_and_lessons_flow(app: tuple[Dispatcher, AsyncContainer]) -> None:
+async def test_home_settings_and_lessons_flow(app: tuple[Dispatcher, AsyncContainer]) -> None:
     dp, _ = app
     ali = await _on_home(dp)
     labels = [t for t, _ in _buttons(ali)]
-    assert labels[1:] == [texts.LESSONS_BUTTON, texts.QUIZ_BUTTON, "⋯ Ещё"], labels
+    assert labels[1:] == [
+        texts.LESSONS_BUTTON, texts.REVIEW_BUTTON, texts.PROGRESS_BUTTON, texts.SETTINGS_BUTTON,
+    ], labels  # fmt: skip
     lessons = [d for t, d in _buttons(ali) if t == texts.LESSONS_BUTTON]
     await ali.press(lessons[0])
     assert texts.PARTS.split("\n")[0] not in _view(ali)[0]  # сразу часть, а не список частей
     assert texts.PARTS_BUTTON in _view(ali)[1]
     await ali.press(Home())
-    more = [d for t, d in _buttons(ali) if t == "⋯ Ещё"]
-    await ali.press(more[0])
-    assert _view(ali)[1] == [
-        texts.PROGRESS_BUTTON, texts.SIGNS_BUTTON, texts.MEMORY_BUTTON, texts.SETTINGS_BUTTON,
-        texts.HELP_BUTTON, texts.HOME_BUTTON,
-    ]  # fmt: skip
+    settings = [d for t, d in _buttons(ali) if t == texts.SETTINGS_BUTTON]
+    await ali.press(settings[0])
+    for moved in (texts.SIGNS_BUTTON, texts.MEMORY_BUTTON, texts.HELP_BUTTON):
+        assert moved in _view(ali)[1], moved
 
 
-async def test_help_opened_from_more_returns_to_more(
+async def test_help_opened_from_settings_returns_to_settings(
     app: tuple[Dispatcher, AsyncContainer],
 ) -> None:
     dp, _ = app
     ali = await _on_home(dp)
-    await ali.press(cb.More())
+    await ali.press(ShowSettings())
     more_view = _view(ali)
     help_data = [d for t, d in _buttons(ali) if t == texts.HELP_BUTTON]
     await ali.press(help_data[0])
@@ -175,7 +175,7 @@ async def test_settings_screen_has_no_research_toggle_or_my_id(
     await ali.press(ShowSettings())
     labels = _view(ali)[1]
     assert not [t for t in labels if "🔬" in t or "🪪" in t]
-    assert texts.HELP_BUTTON not in labels and texts.PRIVACY_BUTTON in labels
+    assert texts.HELP_BUTTON in labels and texts.PRIVACY_BUTTON in labels  # кусок A
 
 
 async def test_privacy_screen_contains_my_id(app: tuple[Dispatcher, AsyncContainer]) -> None:
@@ -230,15 +230,12 @@ async def test_pupil_does_not_see_research_block_even_if_old_flag_is_set(
     assert "Для исследования" not in result and "Попытка №" not in result
 
 
-async def test_more_leads_to_settings(app: tuple[Dispatcher, AsyncContainer]) -> None:
+async def test_old_more_button_opens_settings(app: tuple[Dispatcher, AsyncContainer]) -> None:
+    """«⋯ Ещё» из старого сообщения — сразу ⚙️ Настройки (кусок A, 2026-11-21)."""
     dp, _ = app
     ali = await _on_home(dp)
     await ali.press(cb.More())
-    settings = [d for t, d in _buttons(ali) if t == texts.SETTINGS_BUTTON]
-    assert len(settings) == 1
-    await ali.press(settings[0])
     assert _view(ali)[0] == texts.SETTINGS
-    assert cb.More().pack() in [d for _, d in _buttons(ali)]
 
 
 async def test_lessons_command_opens_learner_part(app: tuple[Dispatcher, AsyncContainer]) -> None:

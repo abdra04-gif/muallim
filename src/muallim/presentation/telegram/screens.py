@@ -66,7 +66,6 @@ from muallim.presentation.telegram.callbacks import (
     Lessons,
     LettersSheet,
     Listen,
-    More,
     Noop,
     PageOpen,
     Privacy,
@@ -176,31 +175,41 @@ def profile_question(question: Question) -> Screen:
     return Screen(_PROFILE_TEXTS[question], keyboards.profile_question(question))
 
 
+STAGE_ONE: Final = ("alphabet", "letter")  # Этап I: алфавит и 28 букв с огласовками (с. 10–24)
+
+
 def home(curriculum: Curriculum, progress: Progress, quiz_waiting: int = 0) -> Screen:
+    """Главная «Муаллим 2.0» (кусок A, как в демо): Этап I, буквы и уроки, серия, карта букв,
+    одна большая кнопка; ниже Уроки · Повторение и Прогресс · Настройки."""
     item = progress.continue_item or curriculum.first_item()
     lesson, _ = curriculum.locate(item.id)
     fresh = progress.attempts_total == 0 and item == curriculum.first_item()
-    counted = [pg for pg in curriculum.pages() if any(les.practice_items for les in pg.lessons)]
+    letters = [lp for lp in progress.lessons if lp.lesson.section == "letter"]
+    pages = curriculum.pages()
+    stage = [pg for pg in pages if any(les.section in STAGE_ONE for les in pg.lessons)]
+    counted = [pg for pg in stage if any(les.practice_items for les in pg.lessons)]
     caption = texts.HOME.format(
+        letters=sum(lp.status is LessonStatus.DONE for lp in letters),
+        letters_total=len(letters),
+        lessons=sum(_page_icon(progress, pg) == "✅" for pg in counted),
+        lessons_total=len(stage),
         streak=_days(progress.streak_days),
-        done=sum(_page_icon(progress, pg) == "✅" for pg in counted),
-        total=len(counted),
         next_title=escape(where(curriculum, item)),
     )
+    page = curriculum.page_of(item.id)[0]
     kb = InlineKeyboardBuilder()
-    label = (
-        texts.START_BUTTON if fresh else texts.CONTINUE_BUTTON.format(title=where(curriculum, item))
-    )
-    # новичок — скан первой страницы (урок = страница, ADR-0084; автор 2026-11-21)
-    start = PageOpen(n=curriculum.page_of(item.id)[0].number) if fresh else GoItem(item_id=item.id)
-    kb.button(text=label, callback_data=start)
+    if fresh:  # новичок — скан первой страницы (урок = страница, ADR-0084; автор 2026-11-21)
+        kb.button(text=texts.START_BUTTON, callback_data=PageOpen(n=page.number))
+    else:
+        kb.button(
+            text=texts.HOME_CONTINUE.format(n=pages.index(page) + 1),
+            callback_data=GoItem(item_id=item.id),
+        )
     kb.button(text=texts.LESSONS_BUTTON, callback_data=_lessons_of(curriculum, lesson))
-    quiz_label = (
-        texts.QUIZ_BUTTON_WAITING.format(n=quiz_waiting) if quiz_waiting else texts.QUIZ_BUTTON
-    )
-    kb.button(text=quiz_label, callback_data=Quiz())
-    kb.button(text=texts.MORE_BUTTON, callback_data=More())  # ADR-0082
-    kb.adjust(1, 2, 1)
+    kb.button(text=texts.REVIEW_BUTTON, callback_data=Quiz())  # экран «Повторение» — кусок D
+    kb.button(text=texts.PROGRESS_BUTTON, callback_data=ShowProgress())
+    kb.button(text=texts.SETTINGS_BUTTON, callback_data=ShowSettings())
+    kb.adjust(1, 2, 2)
     image, key = _alphabet_map(curriculum, progress)
     return Screen(caption, kb.as_markup(), image, key)
 
@@ -467,19 +476,6 @@ def book_page(item: LessonItem, page: int, image: bytes) -> Screen:
     kb.button(text=texts.HOME_BUTTON, callback_data=Home())
     kb.adjust(2)
     return Screen(texts.BOOK_PAGE_CAPTION.format(page=page), kb.as_markup(), image)
-
-
-def more() -> Screen:
-    """«⋯ Ещё» (ADR-0082): то, что ушло с главной."""
-    kb = InlineKeyboardBuilder()
-    kb.button(text=texts.PROGRESS_BUTTON, callback_data=ShowProgress())
-    kb.button(text=texts.SIGNS_BUTTON, callback_data=Signs())
-    kb.button(text=texts.MEMORY_BUTTON, callback_data=SuraList())  # FR-59
-    kb.button(text=texts.SETTINGS_BUTTON, callback_data=ShowSettings())  # FR-51
-    kb.button(text=texts.HELP_BUTTON, callback_data=Help())
-    _home_row(kb)
-    kb.adjust(2, 2, 1, 1)
-    return Screen(texts.MORE_TITLE, kb.as_markup())
 
 
 def _new_letter(curriculum: Curriculum, lesson: Lesson, known: Sequence[LessonItem]) -> str:
@@ -903,7 +899,7 @@ def progress(curriculum: Curriculum, p: Progress, quiz: QuizOverview | None = No
         callback_data=GoItem(item_id=item.id),
     )
     kb.button(text=texts.LESSONS_BUTTON, callback_data=Lessons(part=-1))
-    _home_row(kb, (texts.BACK_TO_MORE, More()))  # открыт из «⋯ Ещё» — туда и назад
+    _home_row(kb)  # с главной (кусок A, 2026-11-21)
     kb.adjust(1, 3)
     image, key = _book_progress(curriculum, p)
     return Screen("\n".join(lines)[:1000], kb.as_markup(), image, key)
@@ -982,8 +978,12 @@ def settings(s: LearnerSettings) -> Screen:
     )
     kb.button(text=reminder, callback_data=ShowSettings(page="reminder"))
     kb.button(text=texts.PRIVACY_BUTTON, callback_data=Privacy())  # «Мой ID» — внутри (ADR-0082)
-    _home_row(kb, (texts.BACK_TO_MORE, More()))
-    kb.adjust(1, 3, 1, 1, 1, 1, 2)
+    # что было в «⋯ Ещё» — здесь: на главной его больше нет (кусок A, автор 2026-11-21)
+    kb.button(text=texts.HELP_BUTTON, callback_data=Help())
+    kb.button(text=texts.SIGNS_BUTTON, callback_data=Signs())
+    kb.button(text=texts.MEMORY_BUTTON, callback_data=SuraList())
+    _home_row(kb)  # с главной (кусок A, 2026-11-21)
+    kb.adjust(1, 3, 1, 1, 1, 3, 2)
     return Screen(texts.SETTINGS, kb.as_markup())
 
 
@@ -1043,7 +1043,7 @@ def me(pseudonym: str) -> Screen:
 def help_screen() -> Screen:
     kb = InlineKeyboardBuilder()
     kb.button(text=texts.LESSONS_BUTTON, callback_data=Lessons(part=-1))
-    _home_row(kb, (texts.BACK_TO_MORE, More()))
+    _home_row(kb, (texts.BACK_TO_SETTINGS, ShowSettings()))  # открыт из настроек (кусок A)
     kb.adjust(1, 2)
     return Screen(texts.HELP, kb.as_markup())
 
@@ -1084,7 +1084,7 @@ def signs(curriculum: Curriculum | None = None, progress: Progress | None = None
         if sheet := bool(letters_before(curriculum, lesson.id)):
             kb.button(text=texts.SHEET_BUTTON, callback_data=LettersSheet(lesson_id=lesson.id))
     kb.button(text=texts.LESSONS_BUTTON, callback_data=Lessons(part=-1))
-    _home_row(kb, (texts.BACK_TO_MORE, More()))
+    _home_row(kb, (texts.BACK_TO_SETTINGS, ShowSettings()))  # открыт из настроек (кусок A)
     kb.adjust(*((1,) if sheet else ()), 3)
     image = render.signs() if render.available() else None
     return Screen(texts.SIGNS, kb.as_markup(), image, "signs:v1")
@@ -1292,7 +1292,7 @@ def sura_list(curriculum: Curriculum, memorized: Collection[int]) -> Screen:
     for sura in found:
         mark = "✅ " if sura.number in memorized else ""
         kb.button(text=f"{mark}{sura.name}", callback_data=SuraOpen(n=sura.number, m="m"))
-    _home_row(kb, (texts.BACK_TO_MORE, More()))
+    _home_row(kb, (texts.BACK_TO_SETTINGS, ShowSettings()))  # открыт из настроек (кусок A)
     kb.adjust(*([2] * (len(found) // 2)), *([1] * (len(found) % 2)), 2)
     return Screen(texts.SURA_LIST, kb.as_markup())
 

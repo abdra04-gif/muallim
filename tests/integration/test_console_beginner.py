@@ -79,7 +79,7 @@ async def test_home_after_lesson_one_continues_with_lesson_two(curriculum: Curri
     home = _steps(out)[-1]  # алфавит просмотрен (читать в нём нечего), открыт урок 2
     assert unit_title(second) in home  # «Дальше: Стр. 10 · …» — следующий раздел
     first_button = next(line for line in home.splitlines() if line.startswith("   ["))
-    assert unit_title(second) in first_button
+    assert "Продолжить: урок 1" in first_button  # кусок A: урок = страница (с. 10 — урок 1)
     label = first_button.strip()[1:-1]
     opened = _steps(await _run([*ONBOARDING, *LESSON_ONE, texts.HOME_BUTTON, label]))[-1]
     assert opened.startswith(f"[{label}]")  # первая кнопка главной нажата

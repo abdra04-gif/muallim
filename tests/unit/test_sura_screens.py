@@ -9,6 +9,7 @@ from aiogram.types import InlineKeyboardMarkup
 from muallim.application.use_cases.sura import SuraReadingResult
 from muallim.domain.curriculum import Curriculum
 from muallim.domain.policy import GradingPolicy
+from muallim.domain.settings import LearnerSettings
 from muallim.domain.sura import (
     AyahReference,
     Sura,
@@ -140,13 +141,14 @@ def test_card_of_other_lessons_has_no_sura_buttons(curriculum: Curriculum) -> No
     assert not any(d.startswith(("sura:", "suras")) for d in data)
 
 
-def test_more_offers_memorization_and_home_does_not(curriculum: Curriculum) -> None:
-    """ADR-0082: «🎯 Наизусть» с главной ушла в «⋯ Ещё»."""
+def test_settings_offer_memorization_and_home_does_not(curriculum: Curriculum) -> None:
+    """«🎯 Наизусть» — в ⚙️ Настройках, не на главной (кусок A, 2026-11-21; было «⋯ Ещё»)."""
     from muallim.application.use_cases.progress import Progress  # noqa: PLC0415
 
     home = screens.home(curriculum, Progress(lessons=(), attempts_total=0))
     assert (texts.MEMORY_BUTTON, SuraList().pack()) not in _buttons(home.keyboard)
-    assert (texts.MEMORY_BUTTON, SuraList().pack()) in _buttons(screens.more().keyboard)
+    settings = screens.settings(LearnerSettings())
+    assert (texts.MEMORY_BUTTON, SuraList().pack()) in _buttons(settings.keyboard)
 
 
 def test_memory_screens_lead_back_to_the_sura_list(curriculum: Curriculum) -> None:

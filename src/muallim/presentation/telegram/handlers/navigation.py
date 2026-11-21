@@ -122,11 +122,13 @@ async def cb_more(
     display: FromDishka[Display],
     learner: FromDishka[Learner],
     screen_state: FromDishka[ScreenState],
+    settings: FromDishka[GetSettings],
 ) -> None:
+    """«⋯ Ещё» из старых сообщений: его пункты теперь в ⚙️ Настройках (кусок A, 2026-11-21)."""
     await screen_state.menu(learner)  # не карточка: голосовое здесь не оценивается
     if msg := message_of(cb):
         await drop_sound(display, msg)  # ушёл с карточки — автоэталон убрать
-        await display.show(msg, screens.more())
+        await display.show(msg, screens.settings(await settings.execute(learner)))
     await cb.answer()
 
 
