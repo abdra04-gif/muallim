@@ -14,6 +14,7 @@ from muallim.presentation.telegram.handlers import (
     commands,
     daily,
     data,
+    home_widget,
     letters,
     navigation,
     quiz,
@@ -28,6 +29,7 @@ router: Final = Router(name="learner")
 router.include_routers(
     commands.router,
     navigation.router,
+    home_widget.router,
     book.router,
     quiz.router,
     letters.router,

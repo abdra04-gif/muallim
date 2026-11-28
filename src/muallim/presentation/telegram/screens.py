@@ -4,6 +4,7 @@
 уезжает вниз. На каждом экране, кроме главного, есть кнопка 🏠.
 """
 
+import json
 import re
 from collections.abc import Collection, Sequence
 from dataclasses import dataclass, replace
@@ -95,6 +96,15 @@ _VERDICT: Final = {
 
 
 @dataclass(frozen=True, slots=True)
+class Widget:
+    """Виджет Telegram (Bot API 10.4, ADR-0091): HTML из ``assets/widgets/<name>.html`` и его
+    состояние ``chat_data`` (JSON ≤ 1024 байт). Подпись и кнопки экрана — запасной путь."""
+
+    name: str
+    chat_data: str
+
+
+@dataclass(frozen=True, slots=True)
 class Screen:
     caption: str
     keyboard: InlineKeyboardMarkup
@@ -103,6 +113,7 @@ class Screen:
     # Второе сообщение под картинкой (с кнопками): подпись к фото — не больше 1024 символов,
     # а подробный разбор ошибок длиннее (FR-43). Пусто — экран одним сообщением.
     details: str = ""
+    widget: Widget | None = None  # есть — экран уходит виджетом (кусок A: главная)
 
 
 CAPTION_LIMIT = 1024  # Telegram: подпись к фото
@@ -211,7 +222,61 @@ def home(curriculum: Curriculum, progress: Progress, quiz_waiting: int = 0) -> S
     kb.button(text=texts.SETTINGS_BUTTON, callback_data=ShowSettings())
     kb.adjust(1, 2, 2)
     image, key = _alphabet_map(curriculum, progress)
-    return Screen(caption, kb.as_markup(), image, key)
+    widget = Widget("home", home_state(curriculum, progress))
+    return Screen(caption, kb.as_markup(), image, key, widget=widget)
+
+
+def alphabet_letters(curriculum: Curriculum) -> list[str]:
+    """28 букв карты главной — в порядке таблицы с. 10, без отдельного знака «ء»."""
+    table = [
+        i for les in curriculum.lessons if les.section == "alphabet" for i in les.items
+        if i.kind is ItemKind.ALPHABET
+    ]  # fmt: skip
+    return [ch for item in table for ch in item.text.split() if ch != "ء"]
+
+
+def letter_lesson(curriculum: Curriculum, letter: str) -> Lesson | None:
+    """Урок буквы карты; «ا» — урок хэмзы на элифе (с. 10), как на карте букв."""
+    want = "ء" if letter == "ا" else letter
+    return next(
+        (les for les in curriculum.lessons if les.section == "letter" and _letter_of(les) == want),
+        None,
+    )
+
+
+def home_state(curriculum: Curriculum, progress: Progress) -> str:
+    """``chat_data`` виджета главной (docs/design/widgets/v3/home.html): серия ``k``, буквы ``L``
+    и их отметки ``m`` (N — новая, C — текущая, D — пройдена), буквы ``n`` и уроки ``P`` Этапа I,
+    урок для «▶ Продолжить» ``nl`` (0 — новичок, «▶ Начать»), его название ``nt``."""
+    item = progress.continue_item or curriculum.first_item()
+    fresh = progress.attempts_total == 0 and item == curriculum.first_item()
+    current = curriculum.locate(item.id)[0].id
+    status = {lp.lesson.id: lp.status for lp in progress.lessons}
+    letters = alphabet_letters(curriculum)
+    marks = ""
+    for ch in letters:
+        les = letter_lesson(curriculum, ch)
+        if les is not None and les.id == current and not fresh:
+            marks += "C"
+        elif les is not None and status.get(les.id) is LessonStatus.DONE:
+            marks += "D"
+        else:
+            marks += "N"
+    pages = curriculum.pages()
+    stage = [pg for pg in pages if any(les.section in STAGE_ONE for les in pg.lessons)]
+    counted = [pg for pg in stage if any(les.practice_items for les in pg.lessons)]
+    page = curriculum.page_of(item.id)[0]
+    state = {
+        "lg": "ru",
+        "k": progress.streak_days,
+        "L": "".join(letters),
+        "m": marks,
+        "n": marks.count("D"),
+        "P": sum(_page_icon(progress, pg) == "✅" for pg in counted),
+        "nl": 0 if fresh else pages.index(page) + 1,
+        "nt": "" if fresh else unit_title(curriculum.locate(item.id)[0]),
+    }
+    return json.dumps(state, ensure_ascii=False, separators=(",", ":"))
 
 
 def where(curriculum: Curriculum, item: LessonItem) -> str:

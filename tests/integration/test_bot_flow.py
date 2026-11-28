@@ -67,6 +67,7 @@ from muallim.presentation.telegram.callbacks import (
     QuizAnswer,
 )
 from muallim.presentation.telegram.handlers import router
+from muallim.presentation.telegram.widgets import SendWidget
 
 pytestmark = pytest.mark.integration
 
@@ -94,6 +95,20 @@ class FakeTelegram(BaseSession):
             return BOT_USER
         if isinstance(method, GetFile):
             return File(file_id=method.file_id, file_unique_id="f", file_path="voice/1.oga")
+        if isinstance(method, SendWidget):  # Bot API 10.4: виджет — сообщение с подписью
+            self._next_id += 1
+            markup = (
+                method.reply_markup
+                if isinstance(method.reply_markup, InlineKeyboardMarkup)
+                else None
+            )
+            chat = Chat(id=int(method.chat_id), type="private")
+            message = Message(
+                message_id=self._next_id, date=NOW, chat=chat, from_user=BOT_USER,
+                caption=method.caption, reply_markup=markup,
+            ).as_(bot)  # fmt: skip
+            self.shown.append(message)
+            return message
         if isinstance(method, SendMessage | SendPhoto | EditMessageText | EditMessageMedia):
             message = self._message(method).as_(bot)
             self.shown.append(message)

@@ -212,3 +212,13 @@ class SuraReady(CallbackData, prefix="suraok"):
     """«Готов» в чтении наизусть: текст скрывается, ждём голосовое."""
 
     n: int
+
+
+class HomeGo(CallbackData, prefix="hgo"):
+    """«▶ Начать / Продолжить» из виджета главной (ADR-0091): бот сам решает, куда — как кнопка."""
+
+
+class LetterOpen(CallbackData, prefix="lt"):
+    """Буква на карте виджета главной: ``i`` — место в таблице алфавита (с. 10), 0–27."""
+
+    i: int

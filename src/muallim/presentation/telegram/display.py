@@ -13,7 +13,7 @@ from dataclasses import dataclass, field
 from typing import Final
 
 from aiogram import Bot
-from aiogram.exceptions import TelegramBadRequest
+from aiogram.exceptions import TelegramAPIError, TelegramBadRequest, TelegramNotFound
 from aiogram.types import (
     BufferedInputFile,
     CallbackQuery,
@@ -24,6 +24,7 @@ from aiogram.types import (
 
 from muallim.application.ports.storage import Video
 from muallim.presentation.telegram.screens import Screen
+from muallim.presentation.telegram.widgets import SendWidget, load_html
 
 logger: Final = logging.getLogger(__name__)
 
@@ -46,6 +47,9 @@ class Display:
     # чат → автоголосовое эталона над карточкой (ADR-0061); после перезапуска забывается — и
     # старое голосовое просто остаётся в чате
     sounds: dict[int, int] = field(default_factory=dict)
+    # Telegram отказал виджетам насовсем (боту нельзя, нет метода, битый файл) — до перезапуска
+    # не пробуем: иначе каждая главная удаляла бы сообщение и делала лишний запрос
+    widgets_off: bool = False
 
     def keep_sound(self, chat_id: int, message_id: int) -> None:
         self.sounds[chat_id] = message_id
@@ -101,8 +105,12 @@ class Display:
                     chat_id=chat_id, message_id=old, reply_markup=None
                 )
 
-    async def send(self, bot: Bot, chat_id: int, screen: Screen) -> Message:
-        """Экран — одним сообщением; с ``details`` — двумя, кнопки у второго (оно и есть экран)."""
+    async def send(self, bot: Bot, chat_id: int, screen: Screen, widget: bool = True) -> Message:
+        """Экран — одним сообщением; с ``details`` — двумя, кнопки у второго (оно и есть экран).
+        С ``widget`` — виджетом (Bot API 10.4, ADR-0091); не вышло — обычным экраном."""
+        if widget and (sent := await self._send_widget(bot, chat_id, screen)):
+            await self._retire(bot, chat_id, sent.message_id)
+            return sent
         keyboard = None if screen.details else screen.keyboard
         if screen.image is not None:
             msg = await bot.send_photo(
@@ -116,14 +124,42 @@ class Display:
         await self._retire(bot, chat_id, msg.message_id)
         return msg
 
+    async def _send_widget(self, bot: Bot, chat_id: int, screen: Screen) -> Message | None:
+        """Виджет с подписью и кнопками экрана (запасной путь для приложений без виджетов)."""
+        if screen.widget is None or self.widgets_off:
+            return None
+        try:
+            sent = await bot(
+                SendWidget(
+                    chat_id=chat_id,
+                    html=load_html(screen.widget.name),
+                    chat_data=screen.widget.chat_data,
+                    caption=screen.caption,
+                    reply_markup=screen.keyboard,
+                )
+            )
+        except (TelegramAPIError, ValueError, OSError) as error:
+            # сеть, 429 и 5xx — временно: в следующий раз пробуем снова
+            self.widgets_off = isinstance(error, (TelegramNotFound, ValueError, OSError)) or (
+                isinstance(error, TelegramBadRequest) and "WIDGET" in str(error)
+            )
+            logger.warning("Виджет %s не отправлен (%s) — обычный экран", screen.widget.name, error)
+            return None
+        return sent if isinstance(sent, Message) else None
+
     async def show(self, msg: Message, screen: Screen) -> None:
         """Заменить экран в том же сообщении; если тип не совпадает — новое вместо старого."""
         bot = msg.bot
         assert bot is not None  # noqa: S101
-        if screen.details:  # экран из двух сообщений на месте одного не показать
+        if sent := await self._send_widget(bot, msg.chat.id, screen):
+            with suppress(TelegramBadRequest):  # старое — только когда новое уже в чате
+                await msg.delete()
+            await self._retire(bot, msg.chat.id, sent.message_id)
+            return
+        if screen.details:  # не правится на месте: новое сообщение
             with suppress(TelegramBadRequest):
                 await msg.delete()
-            await self.send(bot, msg.chat.id, screen)
+            await self.send(bot, msg.chat.id, screen, widget=False)
             return
         try:
             if screen.image is not None and msg.photo:
@@ -145,4 +181,4 @@ class Display:
             logger.info("Экран не изменить на месте (%s) — отправляю заново", error)
         with suppress(TelegramBadRequest):
             await msg.delete()
-        await self.send(bot, msg.chat.id, screen)
+        await self.send(bot, msg.chat.id, screen, widget=False)

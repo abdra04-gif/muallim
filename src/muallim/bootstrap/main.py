@@ -21,11 +21,13 @@ from muallim.application.use_cases.curriculum import PublishCurriculum
 from muallim.bootstrap.config import Settings
 from muallim.bootstrap.di import create_container
 from muallim.bootstrap.logs import configure_logging
+from muallim.bootstrap.widget_answers import skip_synthetic_answers
 from muallim.domain.curriculum import Curriculum
 from muallim.presentation.telegram import reminders, texts
 from muallim.presentation.telegram.annotation import router as annotator_router
 from muallim.presentation.telegram.errors import router as errors_router
 from muallim.presentation.telegram.handlers import router
+from muallim.presentation.telegram.widgets import setup_widgets
 
 COMMANDS = [
     BotCommand(command="start", description="Начать"),
@@ -107,16 +109,20 @@ async def main() -> None:
         settings.bot_token.get_secret_value(),
         default=DefaultBotProperties(parse_mode=ParseMode.HTML),
     )
+    skip_synthetic_answers(bot)  # «нажатия» из виджета не отвечаем answerCallbackQuery
     await bot.set_my_commands(COMMANDS)
     await bot.set_my_description(texts.BOT_DESCRIPTION)
     await bot.set_my_short_description(texts.BOT_SHORT_DESCRIPTION)
 
     dp = Dispatcher()
     dp.include_routers(*routers())
+    setup_widgets(dp)  # Bot API 10.4: запросы виджетов (ADR-0091)
     setup_dishka(container=container, router=dp, auto_inject=True)
     jobs = start_background(bot, container, background_jobs())
     try:
-        await dp.start_polling(bot)
+        # aiogram сам перечисляет нужные типы апдейтов по обработчикам — виджетов он не знает
+        allowed = [*dp.resolve_used_update_types(), "widget_query"]
+        await dp.start_polling(bot, allowed_updates=allowed)
     finally:
         log.info("Остановка бота")
         for task in jobs:

@@ -41,6 +41,7 @@ from muallim.presentation.telegram.callbacks import (
 from muallim.presentation.telegram.display import Display, drop_sound, message_of
 from muallim.presentation.telegram.handlers.daily import home_screen
 from muallim.presentation.telegram.handlers.reference import show_card
+from muallim.presentation.telegram.widgets import SYNTHETIC
 
 router: Final = Router(name="learner.navigation")
 
@@ -77,10 +78,12 @@ async def cb_lessons(
     await screen_state.menu(learner)  # не карточка: голосовое здесь не оценивается
     if msg := message_of(cb):
         await drop_sound(display, msg)  # ушёл с карточки — автоэталон убрать
-        screen = screens.lessons(
-            cur, await progress.execute(learner), callback_data.part, callback_data.page
-        )
-        await display.show(msg, screen)
+        p = await progress.execute(learner)
+        target = callback_data
+        if target.part < 0 and cb.id.startswith(SYNTHETIC):
+            # «Уроки» в виджете — как кнопка под ним: часть ученика, а не список частей
+            target = screens.learner_part(cur, p)
+        await display.show(msg, screens.lessons(cur, p, target.part, target.page))
     await cb.answer()
 
 

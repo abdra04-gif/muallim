@@ -127,6 +127,9 @@ def _worst_cases(curriculum: Curriculum) -> dict[type[CallbackData], CallbackDat
         callbacks.BookPage: callbacks.BookPage(page=85, item_id=item),
         callbacks.PageOpen: callbacks.PageOpen(n=85),
         callbacks.More: callbacks.More(),
+        # виджет главной (ADR-0091)
+        callbacks.HomeGo: callbacks.HomeGo(),
+        callbacks.LetterOpen: callbacks.LetterOpen(i=27),
     }
 
 
