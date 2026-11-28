@@ -22,11 +22,11 @@ Section~\ref{sec:eval-discussion} discusses the findings and Section~\ref{sec:ev
 Study & Ready now & Needs \\
 \midrule
 1. Reliability of off-the-shelf models (RQ-1) & Annotation in Telegram and packages; phoneme-level metrics,
-$\kappa$, $\alpha$ computed automatically; error catalogue; entry questionnaire & Error type in annotation
-(TD-FN-76); pilot attempts; two annotators; list of off-the-shelf models; bootstrap intervals \\
+$\kappa$, $\alpha$ computed automatically; error catalogue; entry questionnaire & Error type in annotation;
+pilot attempts; two annotators; list of off-the-shelf models; bootstrap intervals \\
 2. Agentic pipeline optimization (RQ-2) & Raw model output and versions in every attempt; recogniser port;
-phoneme-level metrics & Agentic optimization and training pipeline (TD-FN-72); configuration log; test
-annotation; GPU (TD-FN-74); pilot data \\
+phoneme-level metrics & Agentic optimization and training pipeline; configuration log; test
+annotation; a graphics processor (GPU) for fine-tuning; pilot data \\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -72,7 +72,7 @@ uses MostafaMaroof, and these figures do not carry over to it \pending{repeat th
 \subsection{Response time}
 
 On the first nine attempts with the earlier model, Quran Muaalem, on the author's laptop, the median processing time was
-1.7\,s and the 90th percentile 5.0\,s, within the 10-second target of QAS-03. The measured interval covers
+1.7\,s and the 90th percentile 5.0\,s, within the 10-second target of the performance scenario (Table~\ref{tab:qas}). The measured interval covers
 recognition and assessment only; downloading the voice message, conversion and rendering the answer are
 not included, so the learner waits longer than these numbers. The pilot will report the same percentiles per
 day on the deployment server.
@@ -87,7 +87,7 @@ per property in every run of the suite and 5\,000 per property in a one-off run,
 \subsection{Modifiability}
 
 Adding a second recogniser required three files and no change to the domain, the use cases, the database
-or the interface; all architecture contracts and tests passed (QAS-10). This supports the claim that the
+or the interface; all architecture contracts and tests passed (the modifiability scenario, Table~\ref{tab:qas}). This supports the claim that the
 tutor can be used to compare models on the same recordings; this is exactly how RQ-2 compares the configurations of the agentic optimization with the baselines.
 
 \section{RQ-1: reliability of off-the-shelf models}\label{sec:eval-rq1}
@@ -99,13 +99,13 @@ no value is given until it has a passport (report, date, $n$, code fingerprint).
 
 \begin{table}[ht]
 \centering\small
-\caption{Reliability of the error type: reading / pronunciation / unclear (T-13).}
+\caption{Reliability of the error type: reading / pronunciation / unclear.}
 \label{tab:T-13}
 \begin{tabular}{@{}lcc@{}}
 \toprule
 Pair & $\kappa$ on error type & 95\,\% CI \\
 \midrule
-Teacher A -- teacher B & \pending{T-13} & \\
+Teacher A -- teacher B & \pending{pilot} & \\
 Model -- teacher A & & \\
 Model -- teacher B & & \\
 \bottomrule
@@ -114,13 +114,13 @@ Model -- teacher B & & \\
 
 \begin{table}[ht]
 \centering\small
-\caption{B0 error-detection quality on beginners (T-01).}
+\caption{B0 error-detection quality on beginners.}
 \label{tab:T-01}
 \begin{tabular}{@{}lccc@{}}
 \toprule
 Measure & Value & 95\,\% CI & $n$ \\
 \midrule
-Precision & \pending{T-01} & & \\
+Precision & \pending{pilot} & & \\
 Recall & & & \\
 F1 & & & \\
 Diagnosis accuracy & & & \\
@@ -132,13 +132,13 @@ FRR (verdict) & & & \\
 
 \begin{table}[ht]
 \centering\small
-\caption{Verdict agreement (T-02).}
+\caption{Verdict agreement.}
 \label{tab:T-02}
 \begin{tabular}{@{}lcc@{}}
 \toprule
 Pair & Cohen's $\kappa$ & 95\,\% CI \\
 \midrule
-Tutor -- teacher A & \pending{T-02} & \\
+Tutor -- teacher A & \pending{pilot} & \\
 Tutor -- teacher B & & \\
 Teacher A -- teacher B & & \\
 \bottomrule
@@ -146,7 +146,7 @@ Teacher A -- teacher B & & \\
 \end{table}
 
 The analysis will report the shares of reading and pronunciation errors by part of the book, precision and
-recall by error type and by letter (R-08), Krippendorff's $\alpha$ per phoneme between annotators, the share of
+recall by error type and by letter, Krippendorff's $\alpha$ per phoneme between annotators, the share of
 disputed attempts that annotators corrected. It will also give a separate block of self-corrections. H1.1--H1.4 are tested as
 preregistered.
 
@@ -159,13 +159,13 @@ planned form of the tables; values will appear only with a passport.
 
 \begin{table}[ht]
 \centering\small
-\caption{Baseline configurations and the best configuration of the agentic optimization on test attempts with gold annotation (T-11).}
+\caption{Baseline configurations and the best configuration of the agentic optimization on test attempts with gold annotation.}
 \label{tab:T-11}
 \begin{tabular}{@{}lccc@{}}
 \toprule
 Measure & B0 & Best single & Best configuration \\
 \midrule
-Precision / recall / F1 & \pending{T-11} & & \\
+Precision / recall / F1 & \pending{test run} & & \\
 FAR / FRR (verdict) & & & \\
 $\kappa$ with gold standard & & & \\
 Share of gap closed $G_B$ & 0 & & \\
@@ -178,13 +178,13 @@ Decided by the system at risk $\le\varepsilon$ & & & \\
 
 \begin{table}[ht]
 \centering\small
-\caption{Contribution of data sources to the best configuration (T-14).}
+\caption{Contribution of data sources to the best configuration.}
 \label{tab:T-14}
 \begin{tabular}{@{}lcc@{}}
 \toprule
 Training data & F1 & FRR \\
 \midrule
-Teacher corrections & \pending{T-14} & \\
+Teacher corrections & \pending{test run} & \\
 + the book's minimal pairs & & \\
 + learners' disputes & & \\
 \bottomrule
@@ -193,13 +193,13 @@ Teacher corrections & \pending{T-14} & \\
 
 \begin{table}[ht]
 \centering\small
-\caption{Retention on expert recitation if the configuration includes a fine-tuned model: PER (T-12).}
+\caption{Retention on expert recitation if the configuration includes a fine-tuned model: PER.}
 \label{tab:T-12}
 \begin{tabular}{@{}lccc@{}}
 \toprule
 Set & B0 & Best configuration & Difference, 95\,\% CI \\
 \midrule
-Held-out expert recitation & \pending{T-12} & & \\
+Held-out expert recitation & \pending{test run} & & \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -207,7 +207,7 @@ Held-out expert recitation & \pending{T-12} & & \\
 The analysis will report ``best configuration $-$ baseline'' differences with paired cluster-bootstrap
 intervals and the non-inferiority check on expert recitation (if the configuration includes fine-tuning). It
 will also report whether the conformal guarantee holds on the test set (if the verifier is included) and the
-risk--coverage curve (R-14). The best configuration's learning curve (R-15) will show how quality grows with the
+risk--coverage curve. The best configuration's learning curve will show how quality grows with the
 number of training learners. The log of the agentic optimization will show how many configurations were tried and
 how the cross-validation metric changed. If
 the fallback of Section~\ref{sec:method-s2} applies, fine-tuning is removed from the components and RQ-2 is
@@ -219,16 +219,16 @@ answered by searching for and combining configurations of off-the-shelf models.
 This section will be completed after the pilot and the annotation.
 \end{notebox}
 
-The error profile complements the answer to RQ-1: error-type frequencies (T-03), the hardest lines and minimal
-pairs of the book (T-04), and confusion matrices over all reported and over confirmed errors (R-09). The
+The error profile complements the answer to RQ-1: error-type frequencies, the hardest lines and minimal
+pairs of the book, and confusion matrices over all reported and over confirmed errors. The
 difference between the two matrices shows how much of the apparent learner profile the model creates. Comparing
-sounds absent from Russian with the rest, errors by \emph{sifat} attribute (R-10) and the comparison by first
-language (E-1) are exploratory.
+sounds absent from Russian with the rest, errors by \emph{sifat} attribute and the comparison by first
+language are exploratory.
 
 \section{Validity of development: the harness}\label{sec:eval-harness}
 
-Quantitative measures, namely blocks by reason (R-13), interventions per session and iterations until green
-(T-08), will be computed over the whole project at its end; the hook journal started on 18 October 2026.
+Quantitative measures, namely blocks by reason, interventions per session and iterations until the checks
+pass, will be computed over the whole project at its end; the hook journal started on 18 October 2026.
 \pending{harness counts}. The journals already contain incidents that show what the harness caught, what it
 missed and where the human was needed. Table~\ref{tab:incidents} groups them by failure mode.
 
@@ -306,7 +306,7 @@ gain therefore need not transfer to new learners, to other Russian speakers or t
 According to its model card, the model was trained largely on synthetic speech
 \cite{SRC-169}. Pages 10--37 of the book contain syllables and words that are not Qur'anic; results are
 therefore reported by material type. The boundary between reading and pronunciation errors is set by the
-annotation rule, and teachers may disagree on borderline cases. The effect of the tool on learning is not measured in the thesis. The agentic optimization tries many configurations, so the search runs only on the validation part and the log of every configuration is published.
+annotation rule, and teachers may disagree on borderline cases. The effect of the tool on learning is not measured in the thesis. The agentic optimization tries many configurations, so the search runs only by cross-validation inside the training part and the log of every configuration is published.
 
 The behaviour of the margin-based decision on long lines has not been assessed \pending{assess}. The
 case study of the harness has one developer, one project and an author who is also the evaluator; it is

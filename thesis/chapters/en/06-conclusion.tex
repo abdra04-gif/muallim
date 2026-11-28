@@ -20,7 +20,7 @@ Russian. It also stores consented, pseudonymised data ready for teacher annotati
 errors.
 
 Agentic pipeline optimization is designed as a controlled experiment. An AI agent searches for and combines
-configurations of off-the-shelf models and components only on the validation part, within a fixed budget. The
+configurations of off-the-shelf models and components only by cross-validation inside the training part, within a fixed budget. The
 components include a calibrated verifier with a ``not sure'' outcome and a controlled false-rejection rate, and
 LoRA fine-tuning with augmentation from the book's minimal pairs. Every configuration tried is logged, and the best one is compared once with the baseline configurations on a held-out test part of the attempts annotated by teachers. All of this was built under mechanical checks
 that protect both the code and the experiments.

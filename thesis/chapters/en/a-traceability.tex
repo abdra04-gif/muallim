@@ -4,27 +4,27 @@
 
 \section{Research traceability}
 
-Every number in Chapter~\ref{ch:eval} is linked to a research question, a hypothesis, a GQM question, the
-code that computes it and the figure or table where it appears.
+The table links the planned results on the research questions, the exploratory analyses and the method
+measures to a hypothesis, a metric and the place in the thesis.
 
 \begin{table}[ht]
 \centering\small
-\caption{Research question $\to$ hypothesis $\to$ metric $\to$ computation $\to$ result.}
-\begin{tabularx}{\linewidth}{@{}lllLl@{}}
+\caption{Research question $\to$ hypothesis $\to$ metric $\to$ place in the thesis.}
+\begin{tabularx}{\linewidth}{@{}llLP{3.2cm}@{}}
 \toprule
-RQ & Hyp. & GQM & Metric (computed by) & Result \\
+RQ & Hyp. & Metric (computed by) & Where in the thesis \\
 \midrule
-RQ-1 & H1.1 & Q1.7 & teacher--teacher $\kappa$ on error type (reading / pronunciation / unclear) & T-13 \\
-RQ-1 & --- & Q1.8 & model--teacher $\kappa$ on error type; shares of types by part of the book & T-13 \\
-RQ-1 & H1.2 & Q1.4 & $\kappa$ tutor--teacher vs.\ teacher--teacher; $\alpha$ (metrics module) & T-02 \\
-RQ-1 & H1.3 & Q1.3 & FAR, FRR, agreement with the tutor (metrics module, SQL report 05) & T-01 \\
-RQ-1 & H1.4 & Q1.1--Q1.2 & precision, recall, F1 of off-the-shelf models (metrics module) & T-01 \\
-RQ-1 & --- & Q1.5 & precision and recall by error type and letter & R-08 \\
-RQ-2 & w/ sup. & Q7.1--Q7.3 & the agentic pipeline optimization's best configuration vs.\ baselines: precision, recall, F1, FAR, FRR, paired bootstrap (RQ-2 evaluator); PER on expert recitation if fine-tuning is included & T-11, T-12 \\
-RQ-2 & --- & Q7.4--Q7.8 & gap closed, ECE, risk--coverage, learning curve, data sources, decided by the system, configuration log & T-11, T-14, R-14, R-15 \\
-RQ-1 & --- & Q2.1--Q2.5, Q2.8 & error-kind frequencies, confusions, difficult lines, errors by attribute (SQL reports 02--04, 08--11; exploratory) & T-03, T-04, R-09, R-10 \\
-E-7 & --- & Q3.1--Q3.2 & score change and recurrence after feedback (exploratory) & R-11 \\
-Method & --- & Q6.1--Q6.3 & blocks by reason; interventions; iterations (journals) & R-13, T-08 \\
+RQ-1 & H1.1 & teacher--teacher $\kappa$ on error type (reading / pronunciation / unclear) & Table~\ref{tab:T-13} \\
+RQ-1 & --- & model--teacher $\kappa$ on error type; shares of types by part of the book & Table~\ref{tab:T-13}; Sec.~\ref{sec:eval-rq1} \\
+RQ-1 & H1.2 & $\kappa$ tutor--teacher vs.\ teacher--teacher; $\alpha$ (metrics module) & Table~\ref{tab:T-02}; Sec.~\ref{sec:eval-rq1} \\
+RQ-1 & H1.3 & FAR, FRR, agreement with the tutor (metrics module, SQL report) & Table~\ref{tab:T-01} \\
+RQ-1 & H1.4 & precision, recall, F1 of B0 (metrics module) & Table~\ref{tab:T-01} \\
+RQ-1 & --- & precision and recall by error type and letter & Sec.~\ref{sec:eval-rq1} \\
+RQ-2 & w/ sup. & the agentic pipeline optimization's best configuration vs.\ baselines: precision, recall, F1, FAR, FRR, paired bootstrap (RQ-2 evaluator); PER on expert recitation if fine-tuning is included & Tables~\ref{tab:T-11}, \ref{tab:T-12} \\
+RQ-2 & --- & gap closed, ECE, risk--coverage, learning curve, data sources, decided by the system, configuration log & Tables~\ref{tab:T-11}, \ref{tab:T-14}; Sec.~\ref{sec:eval-rq2} \\
+RQ-1 & --- & error-kind frequencies, confusions, difficult lines, errors by attribute (SQL reports; exploratory) & Sec.~\ref{sec:eval-profile} \\
+--- & --- & score change and recurrence after feedback (exploratory) & \pending{place in the thesis} \\
+Method & --- & blocks by reason; interventions; iterations (journals) & Sec.~\ref{sec:eval-harness} \\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -32,8 +32,8 @@ Method & --- & Q6.1--Q6.3 & blocks by reason; interventions; iterations (journal
 \section{Requirements traceability}
 
 The project keeps a matrix that links each requirement to code and tests; an automated report regenerates the
-current status and the fingerprint of the code version. At the time of writing 59 of 60 traced requirements
-are covered by passing tests. The full matrix is part of the project repository and is reproduced in the
+current status and the fingerprint of the code version. The report shows which requirements are covered by
+passing tests. The full matrix is part of the project repository and is reproduced in the
 electronic appendix.
 
 \chapter{Transcription for Russian speakers}\label{app:translit}
@@ -67,7 +67,7 @@ The preregistration (version 0.8, to be approved and fixed before data collectio
   \item the main hypothesis and two questions; confirmatory hypotheses for RQ-1 (Table~\ref{tab:hyp}), hypotheses for RQ-2 with the supervisor. It also fixes mandatory descriptive reports (the
     agentic pipeline optimization's log, the best configuration's learning curve, the contribution of data sources, learners'
     learning curves) and exploratory analyses declared in
-    advance (E-1, E-4--E-9); everything else is also exploratory;
+    advance; everything else is also exploratory;
   \item the unit of analysis (attempt) and clusters (learner);
   \item exclusions: stub attempts, unusable and off-task recordings (counted separately), attempts before the
     approval; self-corrections in a separate block;
@@ -77,13 +77,13 @@ The preregistration (version 0.8, to be approved and fixed before data collectio
     least one teacher has annotated it, and agreement is computed on attempts annotated by both;
   \item the split for RQ-2: about 30\,\% of attempts in the test set, by a salted hash of the attempt
     identifier; the salt is fixed by fingerprint before the first training. Configuration search (a log of every
-    configuration, a fixed budget) runs only on the training and validation parts; the test set is opened once,
+    configuration, a fixed budget) runs only by 5-fold cross-validation inside the training part; the test set is opened once,
     at no fewer than 200 annotated attempts;
   \item the fallback: fewer than \textasciitilde1{,}500 annotated attempts by 15.04.2027 --- fine-tuning is
     removed from the agentic pipeline optimization's components;
   \item the stopping rule: the planned end of the pilot; interim reports descriptive only;
   \item analysis: cluster-bootstrap intervals, mixed models, Holm's correction at $\alpha=0.05$;
-  \item deferred: the earlier hypotheses H2.1--H4.2 were moved to the PhD plan (ADR-0064);
+  \item deferred: the earlier hypotheses on model adaptation, mastery and how people learn were moved to the PhD plan;
   \item fixing: the SHA-256 fingerprint and date are recorded in the research log; any change is a new
     version with a reason.
 \end{itemize}

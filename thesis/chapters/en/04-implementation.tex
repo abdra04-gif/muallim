@@ -20,7 +20,7 @@ Annotators, two teachers, label attempts either in Telegram or in spreadsheet pa
 \begin{figure}[ht]
 \centering
 \resizebox{0.95\linewidth}{!}{\input{figures/fig-context}}
-\caption{System context (R-01).}\label{fig:context}
+\caption{System context.}\label{fig:context}
 \end{figure}
 
 The code is written in Python 3.12 and has about 9\,000 lines in 92 modules. Table~\ref{tab:stack} lists
@@ -127,7 +127,7 @@ layer never imports infrastructure.
 \begin{figure}[ht]
 \centering
 \resizebox{0.9\linewidth}{!}{\input{figures/fig-layers}}
-\caption{Layers and allowed dependencies (R-02); violations fail the build.}\label{fig:layers}
+\caption{Layers and allowed dependencies; violations fail the build.}\label{fig:layers}
 \end{figure}
 
 \subsection{Bounded contexts}
@@ -146,7 +146,7 @@ Telegram.
 To check that the architecture really allows change, a second recogniser was added in a throw-away copy of
 the repository: a new adapter of nine lines, one configuration option and one branch in the container. All
 five layer contracts held, the test suite passed unchanged, and attempts recorded the new model version; no
-use case, domain rule, table or handler was touched (QAS-10). The same review found module-level
+use case, domain rule, table or handler was touched (the modifiability scenario, Table~\ref{tab:qas}). The same review found module-level
 dictionaries that leaked conversation state between bot instances in tests; the state was moved into the
 finite-state machine of aiogram and a test now forbids mutable module-level state.
 
@@ -157,7 +157,7 @@ Figure~\ref{fig:pipeline} shows how one attempt is processed.
 \begin{figure}[ht]
 \centering
 \resizebox{\linewidth}{!}{\input{figures/fig-pipeline}}
-\caption{Assessment of one attempt (cf.\ R-03).}\label{fig:pipeline}
+\caption{Assessment of one attempt.}\label{fig:pipeline}
 \end{figure}
 
 \paragraph{Recognition} The voice message (OGG/Opus, at most 60\,s) is converted by ffmpeg to 16\,kHz mono.
@@ -208,7 +208,7 @@ thresholds used are stored in every attempt.
 the model's greedy transcription, the thresholds, the versions of code, curriculum and model, the learner's language and
 the processing time. All of this is saved in one transaction with the detected errors and an interaction event. A failed
 recognition does not change the learner's card; it is logged with its stage (decoding or model) and the
-learner is asked to try again (QAS-04).
+learner is asked to try again (the scenario of reliability on failure, Table~\ref{tab:qas}).
 
 \section{Feedback and learner interface}\label{sec:impl-ui}
 
@@ -269,7 +269,7 @@ message is on \emph{hamza}.
 the Telegram ID is stored only in the learner table. Other tables hold the consent log with the version of
 the consent text, the entry questionnaire, the curriculum snapshot, detected errors, annotations, annotators
 and invitations, learner disputes and an interaction log that records actions without message texts.
-Eleven SQL reports and a metrics module compute the GQM measures; development-stub attempts are excluded
+SQL reports and a metrics module compute the GQM measures; development-stub attempts are excluded
 everywhere.
 
 \paragraph{Annotation} Annotators work either in Telegram or with an exported package (a CSV file and the
@@ -357,10 +357,10 @@ environment), roles (sub-agents with narrow tasks and limited rights) and the hu
 \begin{figure}[ht]
 \centering
 \resizebox{\linewidth}{!}{\input{figures/fig-harness}}
-\caption{The agent harness: guides, sensors and the human (cf.\ R-06).}\label{fig:harness}
+\caption{The agent harness: guides, sensors and the human.}\label{fig:harness}
 \end{figure}
 
-\paragraph{Hooks} Table~\ref{tab:hooks} lists the eleven hooks. The guard hook fails closed: if it crashes,
+\paragraph{Hooks} Table~\ref{tab:hooks} lists the main hooks. The guard hook fails closed: if it crashes,
 the action is refused.
 
 \begin{table}[ht]
@@ -372,11 +372,10 @@ the action is refused.
 Hook & Event & What it does \\
 \midrule
 guard & before a tool call & Blocks reading of secrets and the test part, modifying original learner data, editing tests in the
-implementation phase, changing the phase directly, bypassing checks, force pushes; with the training
-pipeline (TD-FN-72) it will also block reading test-set labels. \\
+implementation phase, changing the phase directly, bypassing checks, force pushes. \\
 human\_zones & before a tool call & Asks for approval with a reason before changes to content, learner
 texts, thresholds, reading parameters, schema, dependencies, the checks themselves and the RQ-1
-evaluator (with TD-FN-72, also RQ-2). \\
+evaluator (with the training pipeline, also RQ-2). \\
 dep\_check & before a tool call & Blocks packages that do not exist on PyPI; shows version, age,
 repository, known vulnerabilities and name similarity for the rest. \\
 git\_guard & before a tool call & Forbids forced adds, forbidden paths and secrets in commits; push only
@@ -401,7 +400,7 @@ tests. In the \emph{implementation} phase tests are write-protected by the guard
 until all checks pass. Changing an accepted test requires going back to the tests phase with the author's
 consent; the journals record each such case.
 
-\paragraph{Sub-agents} Twenty-one sub-agents have narrow roles. Writers (test writer, implementer, thesis
+\paragraph{Sub-agents} Each sub-agent has a narrow role. Writers (test writer, implementer, thesis
 scribe) may change only their own areas; reviewers (code reviewer, architecture guardian, security auditor,
 test auditor, consistency auditor, direction reviewer) have no write access. The direction reviewer checks
 whether a change does what the author asked and stays within the agent's authority; when in doubt it must
@@ -411,8 +410,8 @@ interface as a beginner would, with the caveat that simulated students are not r
 \cite{SRC-083}.
 
 \paragraph{Decisions and journals} When there is a choice, the agent must present two to four options with
-pros and cons; the chosen and rejected options are recorded in an ADR. Fifty
-ADRs exist, including rejected ideas such as Redis, webhooks, a Mini App and speech synthesis. Each session
+pros and cons; the chosen and rejected options are recorded in an ADR. The ideas rejected
+in the ADRs include Redis, webhooks, a Mini App and speech synthesis. Each session
 ends with a summary of requests, decisions, deviations and unverified items. Commits are prepared by a
 dedicated command that runs the checks, audits documentation consistency and asks the author to confirm each
 commit and push.
@@ -433,5 +432,5 @@ The suite
 runs 300 random cases per property; a one-off run with 5\,000 cases per property found no violation. Line coverage is above
 97\,\% with a CI minimum of 80\,\%; mypy runs in strict mode. Continuous integration adds secret scanning,
 dependency vulnerability audit, declared-dependency checks, a static check of the workflows themselves and a
-Docker build. An automated traceability report shows that 59 of 60 traced requirements are covered by passing
+Docker build. An automated traceability report shows which requirements are covered by passing
 tests.

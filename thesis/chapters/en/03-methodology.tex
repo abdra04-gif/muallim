@@ -18,8 +18,8 @@ addresses a real problem and evaluating it rigorously \cite{SRC-100}. Wieringa s
 work inside such a project. \emph{Design problems} ask how to change the world (``build a tutor
 that \ldots''). \emph{Knowledge questions} ask what is true about it (``how often does the model
 reject correct reading?'', ``how much does agentic pipeline optimization improve accuracy?'') \cite{SRC-101}. The
-research questions of this thesis are knowledge questions. The objectives O1--O3, O5 and O6 are design problems
-that make them answerable, and O4 and O7 are knowledge problems. Table~\ref{tab:hevner} shows
+research questions of this thesis are knowledge questions. The objectives O1--O3 and O5 are design problems
+that make them answerable, and O4 and O6 are knowledge problems. Table~\ref{tab:hevner} shows
 how the thesis addresses Hevner's seven guidelines.
 
 \begin{table}[ht]
@@ -39,7 +39,7 @@ controlled experiment against baseline configurations on a held-out test set und
 Research contributions & Dataset; reliability of off-the-shelf models on beginners; a system built by agentic pipeline optimization with a configuration log. \\
 Research rigour & Preregistration; attempt-level split with a fixed salt and a held-out test set; standard MDD metrics; agreement statistics with confidence intervals;
 case-study protocol \cite{SRC-102}; Empirical Standards as checklist \cite{SRC-103}. \\
-Design as a search process & 50 recorded decisions with rejected alternatives; seven design iterations. \\
+Design as a search process & Recorded decisions with rejected alternatives; seven design iterations. \\
 Communication & Thesis, dataset card, fine-tuned weights, open architecture, and a doctoral roadmap. \\
 \bottomrule
 \end{tabularx}
@@ -59,14 +59,10 @@ mushaf, and starting as the book does, with the \emph{basmala} as the heading of
 \subsection{Functional requirements and user stories}
 
 Requirements were collected from the author's requests, the prototype, the book and the literature, and
-written with stable identifiers and MoSCoW priorities. The current specification has 47 functional
-requirements. They are grouped as follows: curriculum from the book (FR-01, FR-16, FR-36--FR-41), assessment and
-feedback (FR-03--FR-05, FR-20--FR-22, FR-43), learner experience (FR-02, FR-07, FR-31--FR-35), research
-data (FR-06, FR-11--FR-14, FR-17, FR-24, FR-26--FR-29), privacy (FR-08--FR-10, FR-44) and
-later interface additions (FR-46). User stories
-describe the same requirements from the viewpoints of learner, teacher and researcher. A traceability matrix
-links each requirement to code and tests; an automated report shows which requirements are covered by
-passing tests (59 of 60 at the time of writing).
+written with stable identifiers and MoSCoW priorities. They cover the curriculum from the book, assessment and
+feedback, learner experience, research data, privacy and later interface additions. User stories describe the
+same requirements from the viewpoints of learner, teacher and researcher. A traceability matrix links the
+requirements to code and tests, and an automated report shows which of them are covered by passing tests.
 
 \subsection{Quality attribute scenarios}
 
@@ -77,27 +73,27 @@ Table~\ref{tab:qas} lists them.
 
 \begin{table}[ht]
 \centering\small
-\caption{Quality attribute scenarios (QAS-01--QAS-11).}
+\caption{Quality attribute scenarios.}
 \label{tab:qas}
-\begin{tabularx}{\linewidth}{@{}lP{2.6cm}L@{}}
+\begin{tabularx}{\linewidth}{@{}P{3.8cm}L@{}}
 \toprule
-ID & Attribute & Scenario and measure \\
+Attribute & Scenario and measure \\
 \midrule
-QAS-01 & Accuracy & The verdict agrees with a teacher: precision, recall, F1; $\kappa$ bot--teacher vs.\
+Accuracy & The verdict agrees with a teacher: precision, recall, F1; $\kappa$ bot--teacher vs.\
 teacher--teacher. \\
-QAS-02 & Accuracy & Correct reference reading is accepted: share of failed verdicts on reference audio
+Accuracy on reference audio & Correct reference reading is accepted: share of failed verdicts on reference audio
 $\le$5\,\% (to approve). \\
-QAS-03 & Performance & Response to a voice message: 90\,\% of attempts processed in $\le$10\,s. \\
-QAS-04 & Reliability & A model failure does not break the lesson; 100\,\% of failures logged and
+Performance & Response to a voice message: 90\,\% of attempts processed in $\le$10\,s. \\
+Reliability on failure & A model failure does not break the lesson; 100\,\% of failures logged and
 answered. \\
-QAS-05 & Reliability & Position in the book survives a restart: no lost positions. \\
-QAS-06 & Input robustness & Too short, silent or over-long recordings are not graded. \\
-QAS-07 & Usability & At least four of five beginners reach a passed line in their first session without
+Position retention & Position in the book survives a restart: no lost positions. \\
+Input robustness & Too short, silent or over-long recordings are not graded. \\
+Usability & At least four of five beginners reach a passed line in their first session without
 help (to approve). \\
-QAS-08 & Privacy & No audio without consent; deletion leaves no rows or files. \\
-QAS-09 & Reproducibility & Every attempt can be recomputed: versions, thresholds and hash stored. \\
-QAS-10 & Modifiability & A new recogniser is added without touching the domain. \\
-QAS-11 & Process integrity & The agent cannot weaken tests during implementation. \\
+Privacy & No audio without consent; deletion leaves no rows or files. \\
+Reproducibility & Every attempt can be recomputed: versions, thresholds and hash stored. \\
+Modifiability & A new recogniser is added without touching the domain. \\
+Process integrity & The agent cannot weaken tests during implementation. \\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -121,11 +117,11 @@ results.
 Metrics were derived with the Goal--Question--Metric method \cite{SRC-048}: a goal is stated in a fixed
 template (analyse \emph{object} for the purpose of \emph{purpose} with respect to \emph{quality focus} from
 the viewpoint of \emph{stakeholder} in the context of \emph{context}). It is then refined into questions, and
-only then into metrics and data. A metric without a goal is not collected. The goals tied to the research questions are G1 (annotation
-reliability and agreement of off-the-shelf models with teachers, RQ-1) and G7 (agentic pipeline optimization
-against baseline configurations, RQ-2). The descriptive goals are G3 (explanations, exploratory), G4 (engagement
-and the beginner's path), G5 (system quality) and G6 (development with AI agents,
-Section~\ref{sec:method-harness}).
+only then into metrics and data. A metric without a goal is not collected. Two goals are tied to the research
+questions: annotation reliability and agreement of off-the-shelf models with teachers (RQ-1), and agentic
+pipeline optimization against baseline configurations (RQ-2). The descriptive goals concern explanations
+(exploratory), engagement and the beginner's path, system quality and development with AI agents
+(Section~\ref{sec:method-harness}).
 
 For the pilot, one \emph{main metric} and one \emph{counter-metric} were chosen. The main metric is the
 number of book lines passed by learners for the first time in a week: it grows only when learners move
@@ -136,13 +132,13 @@ share of falsely accepted attempts, attempts passed by the tutor but not by the 
 
 \textbf{Main hypothesis:} a small curated speech dataset of beginners, annotated by teachers, is enough for two purposes. The first is to show where existing models fail on these learners. The second is to build, through model adaptation and agentic pipeline optimization, a more accurate error-detection tool for out-of-class practice. The hypothesis is tested by two questions (Section~\ref{sec:rq}): RQ-1, ``evaluate existing solutions separately for reading and pronunciation errors'', and RQ-2, ``under a fixed budget, improve detection by agentic pipeline optimization''.
 
-Table~\ref{tab:hyp} lists the confirmatory hypotheses for RQ-1. Hypotheses for RQ-2 are formulated with the supervisor and added in a new preregistration version before it is finalised \pending{hypotheses for RQ-2 --- to be approved with the supervisor}. The earlier hypotheses H2.1--H4.2 (model adaptation, measuring
-mastery, how people learn) were moved to the PhD plan.
+Table~\ref{tab:hyp} lists the confirmatory hypotheses for RQ-1. Hypotheses for RQ-2 are formulated with the supervisor and added in a new preregistration version before it is finalised \pending{hypotheses for RQ-2 --- to be approved with the supervisor}. The earlier hypotheses on model adaptation, measuring
+mastery and how people learn were moved to the PhD plan.
 
-Several analyses are declared exploratory in advance. They are the comparison
-of Kazakh and Russian speakers on \ar{ق} and \ar{غ} (E-1), the risk--coverage curve (E-4) and the verifier on top
-of the fine-tuned model (E-5). They also include the link between a full error explanation and the next attempt
-(E-7) and the change in the share of reading and pronunciation errors through the book (E-9). The log of the agentic optimization, the best configuration's learning curve, the contribution of
+Several analyses are declared exploratory in advance. They include the comparison
+of Kazakh and Russian speakers on \ar{ق} and \ar{غ}, the risk--coverage curve and the verifier on top
+of the fine-tuned model. They also include the link between a full error explanation and the next attempt
+and the change in the share of reading and pronunciation errors through the book. The log of the agentic optimization, the best configuration's learning curve, the contribution of
 data sources and learners' learning curves are always reported, but descriptively. All of this is recorded in the preregistration
 (Section~\ref{sec:method-prov}); every other analysis is labelled exploratory and its findings are offered as
 hypotheses for future work.
@@ -242,12 +238,14 @@ hidden if only the attribute changed). The third is the \emph{cause}, which the 
 ``unclear''. RQ-1 (a/b) answers by the teachers' labels, and the comparison with benchmarks answers by what was
 heard.
 
+% Номера вопросов в docs/research/open-questions.md по порядку: OQ-17, OQ-18, OQ-16, OQ-21.
 \paragraph{What is still open} Four questions stay open and are marked in the text until the supervisor and a
 tajweed teacher confirm them. The first is which sifat belong to the core (only qalqala and tafkhim/tarqiq, or
-also, for example, hams and jahr) \pending{OQ-17}. The second is whether shortening or lengthening a natural madd
-is a clear or a hidden error \pending{OQ-18}. The third is what to do about qalqala at a stop, which the tutor
-currently does not count as a beginner's error although the core checks it \pending{OQ-16}. The fourth is whether
-the Arabic examples above are correct \pending{OQ-21, to be checked with a teacher}.
+also, for example, hams and jahr) \pending{decision of the supervisor and the tajweed teacher}. The second is
+whether shortening or lengthening a natural madd is a clear or a hidden error \pending{decision of the tajweed
+teacher}. The third is what to do about qalqala at a stop, which the tutor currently does not count as a
+beginner's error although the core checks it \pending{decision of the supervisor and the tajweed teacher}. The
+fourth is whether the Arabic examples above are correct \pending{check by the tajweed teacher}.
 
 \section{Study 1: reliability of off-the-shelf models (RQ-1)}\label{sec:method-s1}
 
@@ -309,7 +307,7 @@ card variants and thresholds (Chapter~\ref{ch:impl}), and the best single off-th
 \pending{list of off-the-shelf models and baselines --- to be approved}. In \textbf{agentic pipeline optimization} an AI
 agent proposes a configuration (which models to take, how to combine them, which thresholds and alignment rules
 to apply, which components to include). It then runs the configuration and compares it with teacher annotation by
-learner-level cross-validation on the training part. Every configuration tried and its metric are logged. The budget
+5-fold cross-validation inside the training part. Every configuration tried and its metric are logged. The budget
 (number of iterations or compute hours) is fixed in the preregistration. Two components the agent can choose
 from are prepared in advance.
 
@@ -329,7 +327,7 @@ conformal risk control \cite{SRC-114}: on the calibration learners, the smallest
   \frac{n}{n+1}\,\widehat{\mathrm{FRR}}_n(\lambda) + \frac{1}{n+1} \le \varepsilon,
 \end{equation}
 where $\widehat{\mathrm{FRR}}_n$ is the false-rejection rate on $n$ calibration attempts and
-$\varepsilon=0.05$ (QAS-02). Attempts with $\hat p_j$ in an uncertainty band around the threshold receive a
+$\varepsilon=0.05$ (the value written in the draft preregistration, not yet approved). Attempts with $\hat p_j$ in an uncertainty band around the threshold receive a
 ``not sure'' outcome \cite{SRC-117}: the learner is asked to read again and the attempt goes to a teacher.
 The conformal guarantee requires exchangeability; attempts by one learner are dependent, so calibration is
 done by learner, and whether the guarantee holds on the test set is checked.
@@ -395,10 +393,11 @@ reported. Data collection stops at the planned end of the pilot; interim reports
 
 \section{Validity of development and experiments}\label{sec:method-harness}
 
-The system is built by one author together with an AI agent, so its numbers must be protected from fitting not
-by the author and by the agent alike. The development harness (Section~\ref{sec:impl-harness}) is described
-as a means of validity and documented under goal G6 as an embedded case study \cite{SRC-102}: the case is the
-development of the system; the units of analysis are working sessions and individual changes.
+The system is built by one author together with an AI agent, so its numbers must be protected against fitting by
+both the author and the agent. The development harness (Section~\ref{sec:impl-harness}) is described
+as a means of validity. It is documented as an embedded case study \cite{SRC-102} under the goal on development
+with AI agents: the case is the development of the system; the units of analysis are working sessions and
+individual changes.
 
 There are four
 data sources: the hook log, which records every block and approval request with time, hook and reason; session
@@ -461,15 +460,15 @@ Type & Threat & Response \\
 \midrule
 Construct & An annotator's label is not the ``true'' error; teachers may disagree. & Two annotators;
 teacher--teacher $\kappa$ as ceiling; written guide with versions. \\
-Construct & Annotators see the tutor's answer and may agree by suggestion, which favours B0. & Both
-teacher--teacher agreement is computed on attempts annotated by both and reported next to model--teacher; agreement analysed separately for
+Construct & Annotators see the tutor's answer and may agree by suggestion, which favours B0. &
+Teacher--teacher agreement is computed on attempts annotated by both and reported next to model--teacher; agreement is analysed separately for
 passed and failed attempts. \\
 Internal & Leakage between training and test (same speaker, tuning on the test set). & Split salt fixed
 before training; CV inside training; test part closed by a hook; test set opened once. \\
 Internal & Gains on beginners bought by forgetting. & A fine-tuned model is tested on held-out expert
 recitation. \\
 Internal & The agentic optimization tries many configurations and may fit the choice to the data. & Search only by
-learner-level CV on the training part; a log of every configuration; a fixed budget; the test set is
+cross-validation inside the training part; a log of every configuration; a fixed budget; the test set is
 opened once. \\
 Conclusion & Small test set (opened at 200 or more annotated attempts). & Paired cluster bootstrap; wide intervals reported as
 they are; the learning curve shows how much data is missing. \\
