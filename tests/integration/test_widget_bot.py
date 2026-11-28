@@ -13,10 +13,10 @@ from typing import Any
 import pytest
 from aiogram import Dispatcher
 from aiogram.types import Update
-from muallim.presentation.telegram.widgets import AnswerWidgetQuery, SendWidget, setup_widgets
 
 from muallim.presentation.telegram import texts
 from muallim.presentation.telegram.callbacks import Consent
+from muallim.presentation.telegram.widgets import AnswerWidgetQuery, SendWidget, setup_widgets
 from tests.integration.test_bot_flow import Learner, bot_app, learner_factory  # noqa: F401
 
 pytestmark = pytest.mark.integration
