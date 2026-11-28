@@ -1,6 +1,6 @@
 # Статус трассировки (сгенерировано `make trace`, не править руками)
 
-Сформирован: 2026-11-28T16:17:59+00:00. Матрицы: `docs/requirements/traceability.md`, `docs/research/traceability.md` (ADR-0036).
+Сформирован: 2026-11-28T17:01:04+00:00. Матрицы: `docs/requirements/traceability.md`, `docs/research/traceability.md` (ADR-0036).
 
 ## Отпечаток версии
 Записывайте в паспорт рисунка или таблицы (`docs/thesis/figures.md`) и рядом с отчётом.
@@ -12,7 +12,7 @@
 | SQL-отчёты | `6b1ab1a4c8f54ab3` | 12 |
 | миграции | `6634a4175e9181c8` | 17 |
 | зависимости | `e33bf9dd0f3b4cc1` | 1 |
-| предрегистрация | `9ede77d6977a3e32` | 1 |
+| предрегистрация | `b6be8f65c97aa656` | 1 |
 
 ## Требования
 Проверено зелёными тестами: **81 из 83**.
@@ -79,7 +79,7 @@
 | FR-62 | `tests/architecture/test_migrations.py`, `tests/integration/test_annotator_bot.py`, `tests/integration/test_annotator_marks_bot.py`, `tests/integration/test_annotators_sql.py`, `tests/integration/test_metrics_report.py`, `tests/integration/test_research.py`, `tests/integration/test_sql_repositories.py`, `tests/unit/test_annotation_marks.py`, `tests/unit/test_cell_metrics.py` | ✅ |
 | FR-63 | `tests/architecture/test_migrations.py`, `tests/integration/test_annotator_marks_bot.py`, `tests/integration/test_annotators_sql.py`, `tests/integration/test_metrics_report.py`, `tests/integration/test_research.py`, `tests/unit/test_annotation_marks.py`, `tests/unit/test_annotation_v3.py`, `tests/unit/test_cell_metrics.py` | ✅ |
 | FR-65 | `tests/integration/test_bot_flow.py`, `tests/integration/test_cohorts.py`, `tests/integration/test_console_beginner.py`, `tests/integration/test_sql_repositories.py`, `tests/unit/test_use_cases.py` | ✅ |
-| FR-66 | `tests/integration/test_deep_bot.py`, `tests/integration/test_settings_bot.py`, `tests/unit/test_deep_screens.py`, `tests/unit/test_screens.py`, `tests/unit/test_settings_screens.py` | ✅ |
+| FR-66 | `tests/integration/test_deep_bot.py`, `tests/integration/test_settings_bot.py`, `tests/integration/test_widget_bot.py`, `tests/unit/test_deep_screens.py`, `tests/unit/test_screens.py`, `tests/unit/test_settings_screens.py`, `tests/unit/test_widgets.py` | ✅ |
 | FR-67 | `tests/integration/test_deep_bot.py`, `tests/unit/test_deep_screens.py`, `tests/unit/test_lesson_links.py` | ✅ |
 | FR-68 | `tests/unit/test_nav_layout.py` | ✅ |
 | FR-70 | `tests/architecture/test_card_check_rules.py`, `tests/architecture/test_migrations.py`, `tests/integration/test_again_bot.py`, `tests/integration/test_again_sql.py`, `tests/integration/test_di_card_listener.py`, `tests/integration/test_di_sura_listener.py`, `tests/integration/test_maroof_cards.py`, `tests/integration/test_sura_ayah_output_sql.py`, `tests/integration/test_sura_wait_bot.py`, `tests/unit/test_again_not_counted.py`, `tests/unit/test_align.py`, `tests/unit/test_card_check.py`, `tests/unit/test_card_policy.py`, `tests/unit/test_card_recitation.py`, `tests/unit/test_card_score_many.py`, `tests/unit/test_card_texts_final.py`, `tests/unit/test_ctc.py`, `tests/unit/test_ctc_batch.py`, `tests/unit/test_maroof_book_cards.py`, `tests/unit/test_maroof_listener.py`, `tests/unit/test_maroof_script.py`, `tests/unit/test_maroof_sura.py`, `tests/unit/test_maroof_sura_final.py`, `tests/unit/test_sura_maroof.py`, `tests/unit/test_sura_screens.py` | ✅ |
