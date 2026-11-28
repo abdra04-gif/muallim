@@ -10,12 +10,14 @@ and Kazakhstan for learning to read the Qur'an from scratch. Independent practic
 assessment, but open Qur'anic recitation models are trained on expert reciters, and their reliability on adult
 beginners learning Arabic as a foreign language requires separate evaluation. This thesis collects a small
 curated speech dataset of primer-level reading through a Telegram tutor that follows the book. Two teachers annotate attempts at the phoneme level, separating reading errors (the wrong sign was
-read) from pronunciation errors (the sign was right, the sound was wrong). Following design science research,
-the thesis answers how reliably existing speech recognition and analysis models detect these errors in
-beginners (RQ-1), separately for reading and pronunciation errors; and, under a fixed experimental budget, to what extent
-agentic pipeline optimization, in which an AI agent searches for and combines configurations of existing models
-and components, improves detection over predefined baseline configurations (RQ-2). The best configuration is
-compared once with the baselines on a frozen test set of unseen learners.
+read) from pronunciation errors (the sign was right, the sound was wrong).
+
+Following design science research, the thesis answers two questions. RQ-1 asks how reliably existing speech
+recognition and analysis models detect these errors in beginners, separately for reading and pronunciation
+errors. RQ-2 asks to what extent, under a fixed experimental budget, agentic pipeline optimization improves
+detection over predefined baseline configurations. In this optimization, an AI agent searches for and combines
+configurations of existing models and components. The best configuration is
+compared once with the baselines on a held-out test part of the attempts.
 \pending{pilot and agentic pipeline optimization results for RQ-1 and RQ-2}. The
 contribution is a dataset of beginners' primer-level reading separating reading from pronunciation errors, the
 reliability of off-the-shelf models measured against teachers, and an error-detection system with its gain
@@ -36,13 +38,14 @@ science; AI coding agents.
 открытые модели распознавания чтения Корана обучены на чтецах-экспертах, и их надёжность на взрослых
 начинающих, изучающих арабский как иностранный, требует отдельной оценки. Диссертация собирает небольшой
 курированный речевой датасет букварного чтения с помощью Telegram-тренажёра, который ведёт ученика по книге. Два преподавателя размечают попытки по фонемам и различают ошибки чтения
-(прочитан не тот знак) и ошибки произношения (знак верный, звук неверный). Работа выполнена в парадигме
-design science и отвечает на вопросы: насколько надёжно существующие модели распознавания и анализа речи
-обнаруживают эти ошибки у начинающих (RQ-1), отдельно для ошибок чтения и произношения; и насколько при
-фиксированном бюджете экспериментов агентная оптимизация конвейера (agentic pipeline optimization), в которой
-ИИ-агент ищет и комбинирует конфигурации существующих моделей и компонентов, улучшает обнаружение по сравнению
-с заранее заданными базовыми конфигурациями (RQ-2). Лучшая конфигурация один раз сравнивается с базовыми на
-замороженном тесте из новых учеников. \pending{результаты пилота и агентной оптимизации конвейера по RQ-1 и RQ-2}. Вклад работы --- датасет букварного чтения начинающих с разделением ошибок
+(прочитан не тот знак) и ошибки произношения (знак верный, звук неверный).
+
+Работа выполнена в парадигме design science и отвечает на два вопроса. RQ-1: насколько надёжно существующие
+модели распознавания и анализа речи обнаруживают эти ошибки у начинающих, отдельно для ошибок чтения и
+произношения. RQ-2: насколько при фиксированном бюджете экспериментов агентная оптимизация конвейера (agentic
+pipeline optimization), в которой ИИ-агент ищет и комбинирует конфигурации существующих моделей и компонентов,
+улучшает обнаружение по сравнению с заранее заданными базовыми конфигурациями. Лучшая конфигурация один раз сравнивается с базовыми на
+отложенной тестовой части попыток. \pending{результаты пилота и агентной оптимизации конвейера по RQ-1 и RQ-2}. Вклад работы --- датасет букварного чтения начинающих с разделением ошибок
 чтения и произношения, измеренная против преподавателей надёжность готовых моделей и система обнаружения
 ошибок с выигрышем против базовых конфигураций и журналом всех опробованных конфигураций.
 
@@ -58,11 +61,13 @@ design science; ИИ-агенты.
 
 The software described in this thesis was developed by the author together with an AI coding agent
 (Claude Code). The agent wrote most of the code and drafts of documentation under the rules described in
-Section~\ref{sec:impl-harness}; every test was accepted by the author before implementation, and all
+Section~\ref{sec:impl-harness}. Every test was accepted by the author before implementation, and all
 decisions on teaching content, texts shown to learners, thresholds, consent and data were taken by the
 author. Drafts of this text were prepared with the same agent from the project's own records and revised
 by the author. Every prompt to the agent is stored with its date in the project journal, which makes the
-use of AI auditable. The agent did not annotate data and did not compute any reported result outside the
+use of AI auditable.
+
+The agent did not annotate data and did not compute any reported result outside the
 versioned code that is cited for each table, and test-set labels are not accessible to it. Bibliographic data were checked against Crossref, arXiv or
 the publisher. This statement will be aligned with the university's policy on AI use once it is
 confirmed.

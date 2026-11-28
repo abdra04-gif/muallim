@@ -3,8 +3,8 @@
   \node[human,text width=2.6cm] (learner) {\LANG{Learner}{Ученик}\\[-1pt]{\scriptsize\LANG{Russian-speaking beginner}{русскоязычный новичок}}};
   \node[box,right=of learner,text width=2.2cm] (tg) {Telegram\\Bot API};
   \node[hot,right=of tg,text width=3.0cm] (bot) {\LANG{Tutor bot}{Бот-тренажёр}\\[-1pt]{\scriptsize Python 3.12, aiogram 3}};
-  \node[box,above=of bot,text width=3.0cm] (book) {\LANG{Curriculum}{Программа}\\[-1pt]{\scriptsize\LANG{125 lessons, book order}{125 уроков в порядке книги}}};
-  \node[box,right=of bot,text width=2.6cm] (model) {Quran Muaalem\\[-1pt]{\scriptsize\LANG{phoneme recogniser}{распознавание фонем}}};
+  \node[box,above=of bot,text width=3.0cm] (book) {\LANG{Curriculum}{Программа}\\[-1pt]{\scriptsize\LANG{124 lessons, book order}{124 урока в порядке книги}}};
+  \node[box,right=of bot,text width=2.6cm] (model) {MostafaMaroof\\[-1pt]{\scriptsize\LANG{phoneme recogniser}{распознавание фонем}}};
   \node[store,below=of bot,text width=2.9cm,minimum height=1.1cm] (db) {PostgreSQL\\[-1pt]{\scriptsize\LANG{attempts, errors, labels}{попытки, ошибки, метки}}};
   \node[store,right=of db,text width=2.4cm,minimum height=1.1cm] (audio) {\LANG{Audio store}{Записи}\\[-1pt]{\scriptsize\LANG{consent only}{только с согласия}}};
   \node[box,left=of db,text width=2.9cm] (cli) {muallim-research\\[-1pt]{\scriptsize\LANG{reports, labels, dataset}{отчёты, разметка, датасет}}};

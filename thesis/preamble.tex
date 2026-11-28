@@ -154,8 +154,10 @@
 % Русские названия в английской версии не переносятся (нет langid) — разреженный набор вместо вылета за поле.
 \AtBeginBibliography{\sloppy}
 
+% hyperfootnotes=false: вместе с bidi (арабский) гиперссылки на сноски зацикливают XeTeX.
 \usepackage[colorlinks=true,linkcolor=textaccent,citecolor=textaccent,urlcolor=textaccent,
-  pdfdisplaydoctitle=true]{hyperref}
+  pdfdisplaydoctitle=true,hyperfootnotes=false]{hyperref}
+\usepackage{xurl} % длинные адреса в сносках переносятся, а не вылезают за поле
 \urlstyle{same}
 
 % ID рисунков и таблиц из docs/thesis/figures.md: \label{fig:R-01}, \label{tab:T-01}.

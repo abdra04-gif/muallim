@@ -38,8 +38,9 @@ electronic appendix.
 
 \chapter{Transcription for Russian speakers}\label{app:translit}
 
-The tutor's hints use a simplified form of the scholarly Arabic--Russian transcription \cite{SRC-051}, so that
-sounds absent from Russian remain distinct.
+The tutor's hints use a simplified form of the scholarly Arabic--Russian transcription, so that
+sounds absent from Russian remain distinct.\footnote{Arabic--Russian practical transcription (in Russian),
+\url{https://ru.wikipedia.org/wiki/Арабско-русская_практическая_транскрипция} (accessed 17 October 2026).}
 
 \begin{table}[ht]
 \centering\small
@@ -61,27 +62,28 @@ A long vowel is written with two letters (\textrussian{аа, ии, уу}); sylla
 
 \chapter{Preregistration summary}\label{app:prereg}
 
-The preregistration (version 0.6, to be approved and frozen before data collection) fixes:
+The preregistration (version 0.8, to be approved and fixed before data collection) fixes:
 \begin{itemize}
-  \item the main hypothesis and two questions; confirmatory hypotheses for RQ-1 (Table~\ref{tab:hyp}), hypotheses for RQ-2 with the supervisor; mandatory descriptive reports (the
+  \item the main hypothesis and two questions; confirmatory hypotheses for RQ-1 (Table~\ref{tab:hyp}), hypotheses for RQ-2 with the supervisor. It also fixes mandatory descriptive reports (the
     agentic pipeline optimization's log, the best configuration's learning curve, the contribution of data sources, learners'
     learning curves) and exploratory analyses declared in
     advance (E-1, E-4--E-9); everything else is also exploratory;
   \item the unit of analysis (attempt) and clusters (learner);
   \item exclusions: stub attempts, unusable and off-task recordings (counted separately), attempts before the
-    freeze; self-corrections in a separate block;
+    approval; self-corrections in a separate block;
   \item participants: adults consenting to voice recording and model training; first language and
     reading experience from the entry questionnaire;
-  \item annotation: error type (reading / pronunciation / unclear) by both teachers on test attempts and every
-    tenth training attempt;
-  \item the split for RQ-2: about 30\,\% of learners in the test set, the list frozen by fingerprint before the
-    agentic pipeline optimization first runs; test annotation by two teachers; configuration search (a log of every configuration, a fixed budget) only on the training and validation parts; the test set
-    opened once;
+  \item annotation: error type (reading / pronunciation / unclear); a test attempt enters the metrics if at
+    least one teacher has annotated it, and agreement is computed on attempts annotated by both;
+  \item the split for RQ-2: about 30\,\% of attempts in the test set, by a salted hash of the attempt
+    identifier; the salt is fixed by fingerprint before the first training. Configuration search (a log of every
+    configuration, a fixed budget) runs only on the training and validation parts; the test set is opened once,
+    at no fewer than 200 annotated attempts;
   \item the fallback: fewer than \textasciitilde1{,}500 annotated attempts by 15.04.2027 --- fine-tuning is
     removed from the agentic pipeline optimization's components;
   \item the stopping rule: the planned end of the pilot; interim reports descriptive only;
   \item analysis: cluster-bootstrap intervals, mixed models, Holm's correction at $\alpha=0.05$;
   \item deferred: the earlier hypotheses H2.1--H4.2 were moved to the PhD plan (ADR-0064);
-  \item freezing: the SHA-256 fingerprint and date are recorded in the research log; any change is a new
+  \item fixing: the SHA-256 fingerprint and date are recorded in the research log; any change is a new
     version with a reason.
 \end{itemize}

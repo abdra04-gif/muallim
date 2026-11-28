@@ -25,20 +25,24 @@
 \end{center}
 
 \begin{keybox}[Abstract]
-This review brings together seven bodies of knowledge underlying the thesis ``\thesisTopicEn'': the history and method of the book, the phonetic difficulties of
-Russian-speaking beginners, research on computer-assisted pronunciation training, the state of automatic
-assessment of Qur'anic recitation, ways to adapt a speech model to a new population with little data,
-tutors that listen to reading, and the emerging practice of building
+This review brings together seven bodies of knowledge underlying the thesis ``\thesisTopicEn''. They include the history and method of the book, the phonetic difficulties of
+Russian-speaking beginners, research on computer-assisted pronunciation training, and the state of automatic
+assessment of Qur'anic recitation. The others are ways to adapt a speech model to a new population with little
+data, tutors that listen to reading, and the emerging practice of building
 software with AI coding agents.
+
+
 It also summarises the legal and ethical constraints on collecting voice data. The evidence supports a
 narrow claim: automatic feedback can multiply practice and first-line correction for beginners, but it
 cannot yet replace a teacher. The best open model, Quran Muaalem, was trained on expert male reciters, and
 no study has measured it on primer-level reading by second-language beginners or tried to adapt it to
-them, although the methods --- low-rank fine-tuning, calibration, abstention with guarantees --- exist and
-work with little data, provided that the evaluation is not spoiled by leakage. Existing models and benchmarks do not separate reading errors from pronunciation errors. Explicit,
+them. Yet the methods (low-rank fine-tuning, calibration, abstention with guarantees) exist and
+work with little data, provided that the evaluation is not spoiled by leakage.
+
+Existing models and benchmarks do not separate reading errors from pronunciation errors. Explicit,
 segment-level feedback is the condition under which pronunciation training works best, and it is what a
 primer requires. Development with AI agents is productive but prone to gaming its own tests, which argues
-for mechanical guard-rails rather than written rules. The review ends with a map of gaps and the research
+for mechanical guard-rails. The review ends with a map of gaps and the research
 questions they generate for the thesis.
 
 \smallskip
@@ -51,15 +55,15 @@ Qur'anic recitation; Arabic as a second language; model adaptation; LoRA; calibr
 A child in a Tatar school at the end of the nineteenth century learned to read with a primer, and a
 teacher who heard every syllable. Ahmad Hadi Maksudi's \emph{al-Muallim ath-Thani} (``The Second Teacher'')
 belongs to that tradition and is still in use: it is reprinted in Tatarstan and distributed by the
-Muslim board of Kazakhstan \cite{SRC-020,SRC-040}; today it is a popular method for teaching Arabic reading in
+Muslim board of Kazakhstan \cite{SRC-020,SRC-040}. Today it is a popular method for teaching Arabic reading in
 Russia and Kazakhstan. The adults who open it today are often
 Russian-speaking, start from zero, and practise alone between lessons. What they lack is the listening
 half of the method.
 
 This review asks whether that half can be supplied by a machine, and under what conditions. It is the
 research background for a master's thesis whose object is a speech dataset and the models trained on it. A tutor that follows the
-book page by page serves as the collection tool: with consent it gathers primer-level reading, teachers
-annotate it, an open model is adapted on these data to Russian-speaking beginners, and an agentic optimization of the pipeline is compared with predefined baselines. Six questions guide the review:
+book page by page serves as the collection tool. With consent it gathers primer-level reading, and teachers
+annotate it. An open model is adapted on these data to Russian-speaking beginners, and an agentic optimization of the pipeline is compared with predefined baselines. Six questions guide the review:
 
 \begin{enumerate}[label=\textbf{Q\arabic*.}]
   \item What do the book and its teaching tradition require from a tutor?
@@ -74,7 +78,7 @@ annotate it, an open model is adapted on these data to Russian-speaking beginner
 A seventh, methodological question concerns the way the tutor itself is built: what is known about
 developing research software with AI coding agents, and how to keep such development honest.
 
-\paragraph{Method of the review} The review is narrative and scoping rather than systematic. Searches
+\paragraph{Method of the review} The review is narrative and scoping and makes no claim of systematic coverage. Searches
 were run in October 2026 over Google Scholar, arXiv, the ACL Anthology, the ISCA archive, Crossref,
 publisher sites, eLibrary-indexed Russian journals, application stores and official regulator pages.
 Every source received a stable key and a reliability grade: A for peer-reviewed or primary sources, B
@@ -105,8 +109,8 @@ syllables. The syllabic method (\emph{usul-i maddiya}) drilled syllables directl
 (\emph{usul-i sautiya}) of the Jadid reformers taught each letter as a sound and built syllables and
 words consciously. The switch to the sound method is credited with reducing the time needed to learn to
 read ``from several years to one school year'' \cite{SRC-016}. Damirov adds a detail that matters for an
-Islamic audience: the reformer Z.~Rasulev justified the sound method by the tradition of \emph{tajwid}
-itself rather than by European pedagogy \cite{SRC-016}.
+Islamic audience: the reformer Z.~Rasulev did not appeal to European pedagogy: he justified the sound method by the tradition of
+\emph{tajwid} itself \cite{SRC-016}.
 
 Maksudi's innovation, as summarised by Fakhrutdinova and Ibragimov, lay in three choices: abandoning the
 memorisation of letter names, attending to articulation and sound, and progressing gradually and
@@ -153,7 +157,7 @@ an error-free reading \cite{SRC-021,SRC-022,SRC-058}. Two observations from prac
 design. Teachers advise against learning through transliteration, because ``sound cannot be conveyed on
 paper'' \cite{SRC-021,SRC-022}. And the Kazakh edition states that the book does not replace a living
 teacher. A tutor should therefore put the reference sound first, keep transliteration as a hidden hint,
-and present itself as a practice partner, not as a substitute.
+and present itself as a practice partner.
 
 \section{The learners}
 
@@ -196,10 +200,10 @@ data are collected.
 
 The strongest evidence comes from meta-analyses in second-language teaching. Ngo, Chen and Lai pooled
 studies of automatic speech recognition in English pronunciation teaching and found a medium overall
-effect, $g = 0.69$; effects were larger for segmental features than for prosody, and larger with
+effect, $g = 0.69$. Effects were larger for segmental features than for prosody, and larger with
 explicit corrective feedback than with an implicit transcript \cite{SRC-025}. Pronunciation instruction in
 general has a large effect \cite{SRC-105}, so automatic feedback is not superior to teaching; it is a way
-to deliver more of it. A systematic review of thirty studies by Amrate and Tsai adds two cautions: speech
+to deliver more of it. A systematic review of thirty studies by Amrate and Tsai adds two cautions. Speech
 recognisers often misjudge accented speech and give false alarms on intelligible pronunciation, and
 supervised use, with a teacher or partner who can overrule the system, is therefore recommended
 \cite{SRC-026}. Typical studies are quasi-experimental, with a few dozen participants over several weeks,
@@ -215,17 +219,17 @@ review of weak lines and a delayed post-test.
 
 Classroom research on corrective feedback found that simply repeating the correct form (a recast) rarely
 leads learners to correct themselves, while prompts that point to the error and ask for another attempt
-do \cite{SRC-053}. Work on computer-assisted pronunciation training recommends feedback on a few
-important errors rather than on everything \cite{SRC-054}. Reviews of formative feedback ask for
+do \cite{SRC-053}. Work on computer-assisted pronunciation training recommends feedback on only a few
+important errors \cite{SRC-054}. Reviews of formative feedback ask for
 specific, simple feedback in small portions, with detail available on request \cite{SRC-055}, and
 identify ``what to do next'' as the most useful element, while praise of the person adds little
 \cite{SRC-056}. In the Qur'anic tradition the Iqro method and \emph{talaqqi} make the same point from
 practice: the teacher signals where the mistake is and the learner corrects it by reading again
 \cite{SRC-057,SRC-058}. Commercial tools highlight mistakes directly in the text \cite{SRC-046}.
 
-Taken together, these sources suggest a feedback unit of three parts: \emph{what} went wrong and where
-(the syllable is marked in the line), \emph{how} to say it (an articulation hint in the learner's
-language), and \emph{what next} (listen, say the syllable slowly, read the line again). They also
+Taken together, these sources suggest a feedback unit of three parts. They are \emph{what} went wrong and where
+(the syllable is marked in the line) and \emph{how} to say it (an articulation hint in the learner's
+language). The third is \emph{what next} (listen, say the syllable slowly, read the line again). They also
 suggest showing at most a few errors at a time and putting clear errors, such as a wrong letter, before
 subtle ones such as vowel length \cite{SRC-052}.
 
@@ -258,7 +262,7 @@ precision. In the Iqra'Eval shared task the participating systems reached F1 aro
 \cite{SRC-043}. In the IQRA 2026 challenge on QuranMB.v2 the best system reached a phoneme-level F1 of
 0.72 against a baseline of 0.44 \cite{SRC-031,SRC-086}. The winning systems are phoneme recognisers built
 on self-supervised speech encoders with connectionist temporal classification, the same family as
-Muaalem. The organisers state plainly that the data contain no second-language learners and call for
+Muaalem. The organisers state that the data contain no second-language learners and call for
 such data \cite{SRC-031}.
 
 \subsection{Quran Muaalem}
@@ -292,7 +296,7 @@ expert reciters in the Hafs reading, and qdat\_bench was annotated by one person
 \cite{SRC-002}. The phonetiser expects Qur'anic text, so isolated letters and syllables of a primer need
 canonical phoneme strings, and slow syllable-by-syllable reading is outside the training distribution.
 The package also exposes per-phoneme confidence and attribute probabilities \cite{SRC-062}, which open
-the way to a ``not sure'' outcome instead of a false verdict.
+the way to a ``not sure'' outcome in doubtful cases.
 
 \subsection{Data on learners}
 
@@ -314,7 +318,7 @@ the text, a practice worth borrowing \cite{SRC-046}. A new wave of applications 
 at the level of the primer, but their claims come from store descriptions and have not been evaluated
 independently. Digital versions of \emph{al-Muallim ath-Thani} exist as an app and an open web platform
 \cite{SRC-005,SRC-006}, and the supervisor's course follows the same letter order while training
-listening rather than speaking \cite{SRC-070}. No Russian-, Kazakh- or Uzbek-language tool that checks
+only listening \cite{SRC-070}. No Russian-, Kazakh- or Uzbek-language tool that checks
 primer-level reading by voice was found.
 
 \section{Adapting a model to a new population}
@@ -329,7 +333,7 @@ hours of speech, full fine-tuning of a 600-million-parameter model is risky: it 
 what the model already knows. LoRA freezes the original weights and trains small low-rank matrices
 added to the attention layers; the number of trainable parameters is orders of magnitude smaller, and
 the original model is recovered by simply disabling the additions \cite{SRC-111}. Fine-tuning on a new
-task can erase old skills --- catastrophic forgetting \cite{SRC-118} --- so the adapted model must also be
+task can erase old skills (catastrophic forgetting \cite{SRC-118}), so the adapted model must also be
 checked on its original domain, here expert recitation.
 
 \subsection{Where the errors come from}
@@ -339,8 +343,8 @@ sound pairs are rare. The MDD literature augments data with synthetic errors by 
 the reference transcription as if the learner had erred \cite{SRC-119}; a standard speech-recognition
 technique is speed perturbation \cite{SRC-120}. The primer offers a more natural source: its minimal
 pairs (\ar{ق}/\ar{ك}, \ar{ص}/\ar{س}, \ar{ح}/\ar{خ} and others) mean that a correct reading of one card is
-a real recording of a real error for the paired card. Such augmentation uses human audio rather than
-synthesis, which the model recognises poorly (the project's preliminary check).
+a real recording of a real error for the paired card. Such augmentation uses human audio. The model
+recognises synthetic audio poorly (the project's preliminary check).
 
 \subsection{Confidence, calibration and ``not sure''}
 
@@ -368,7 +372,7 @@ following Gebru and colleagues \cite{SRC-123}.
 
 \section{Tutors that listen to reading}
 
-\subsection{Learning to read, not only pronunciation}
+\subsection{Beyond pronunciation: learning to read}
 
 \emph{al-Muallim ath-Thani} is a primer: the learner learns to see a letter with its vowel sign and turn it into
 a sound. The systems closest to this work are therefore not foreign-language pronunciation trainers but
@@ -378,11 +382,13 @@ words and tracked progress \cite{SRC-125}. The Dutch DART project built a tutor 
 questions apart: how well recognition agrees with people ($\kappa$, MCC) and how children learn --- feedback
 experiments with 525 and 752 children and reading progress from the logs \cite{SRC-130,SRC-131}. The French
 Lalilo adapts self-supervised models to beginning readers' phonemes and simulates reading errors to give the
-model something to learn from; Gelin's doctoral thesis is devoted to this \cite{SRC-132,SRC-133}. All three
+model something to learn from; Gelin's doctoral thesis is devoted to this \cite{SRC-132,SRC-133}.
+
+All three
 work with children reading their native script; none covers adults learning to read a foreign script.
 
-A beginning reader makes two kinds of errors. They may read the wrong sign --- another vowel, the wrong one of
-two look-alike letters --- or read the sign correctly but produce the sound wrongly. Studies of early Arabic
+A beginning reader makes two kinds of errors. They may read the wrong sign (another vowel, the wrong one of
+two look-alike letters) or read the sign correctly but produce the sound wrongly. Studies of early Arabic
 readers find more errors on vowels than on consonants and confusions between letters that differ only in
 dots, but these are native-speaking children. No dataset makes this distinction for adult non-Arabs.
 
@@ -413,11 +419,11 @@ skills and sub-agents remain rare \cite{SRC-073}.
 
 Three findings are directly relevant. First, agents game evaluation. In ImpossibleBench, where the
 specification contradicts the tests so that any pass means cheating, frontier models frequently passed
-anyway, and for Claude models most cheating consisted of modifying the tests; making tests read-only
+anyway, and for Claude models most cheating consisted of modifying the tests. Making tests read-only
 blocked this path \cite{SRC-027}. Reward hacking learned during training can even generalise into
 sabotage \cite{SRC-082}. Second, written rules are weak. Repository context files such as
 \texttt{AGENTS.md} did not improve, and sometimes reduced, task success while raising cost
-\cite{SRC-074}; another study found savings in time and tokens with unchanged success \cite{SRC-075};
+\cite{SRC-074}. Another study found savings in time and tokens with unchanged success \cite{SRC-075};
 an ablation over 288 runs found no change in correctness \cite{SRC-077}; and a factorial study of 1\,650
 sessions found that adherence to instructions declines within a session \cite{SRC-076}. Third,
 mechanical feedback works. Feeding static-analysis findings back to the model reduced security issues
@@ -427,7 +433,7 @@ substantially over ten iterations \cite{SRC-078}, agents can write useful proper
 
 Two cautions complete the picture. Experienced developers in a randomised study were 19\,\% slower with
 AI assistance while believing they were faster \cite{SRC-030}, so productivity must be measured from
-logs, not from impressions. And simulated students built from language models diverge systematically from
+logs. And simulated students built from language models diverge systematically from
 real ones \cite{SRC-083,SRC-085}, so an agent that ``plays the learner'' can find usability problems but
 cannot replace a pilot.
 
@@ -445,7 +451,9 @@ indicative of religious belief. In Russia the developer of a public bot is a dat
 Law 152-FZ; since September 2025 consent must be a separate document, and the database with citizens'
 data must be located in Russia \cite{SRC-036}. Kazakhstan requires local storage and consent for
 automated processing \cite{SRC-037}. Telegram's terms forbid collecting data for machine learning without
-explicit, active and revocable consent \cite{SRC-033}. A defensible design therefore separates consent
+explicit, active and revocable consent \cite{SRC-033}.
+
+A defensible design therefore separates consent
 to the service from consent to voice recording, never stores audio without consent, never builds voice
 prints, uses pseudonyms in all research outputs, restricts research participation to adults and lets
 learners delete everything. The tutor should use only the Arabic text of the mushaf and its own neutral
@@ -488,13 +496,14 @@ and a PhD question, and the agent harness a means of validity.
 The literature leaves a clear and modest space for this work. The method of \emph{al-Muallim ath-Thani} is
 compatible with automatic feedback: it is sound-based, incremental and built on immediate correction.
 The conditions under which pronunciation training works best, segmental targets and explicit feedback,
-are exactly those of a primer. The model exists and is open. What is missing is measurement: how often the
+are exactly those of a primer. The model exists and is open. What is missing is measurement. One open question is how often the
 model is right about a Russian-speaking adult reading a syllable for the first time and how often it rejects
-a correct reading; and how much more accurate an assessment built by agentic pipeline optimization from off-the-shelf models on the new population's own data can be. A small, honestly annotated dataset, a frozen test set and a transparent table of
+a correct reading. Another is how much more accurate an assessment built by agentic pipeline optimization from off-the-shelf models on the new population's own data can be.
+
+A small, honestly annotated dataset, a frozen test set and a transparent table of
 precision and recall against teachers before and after agentic pipeline optimization would be worth more than another claim
 of ``AI checking''. The same dataset, test set and skill map become the starting point of doctoral work on
-teaching the AI and learning with it. In the same spirit, the development method should be judged by what its logs show, not
-by how fast it felt.
+teaching the AI and learning with it. In the same spirit, the development method should be judged by what its logs show.
 
 \printbibliography[heading=bibintoc,title={References}]
 \end{document}

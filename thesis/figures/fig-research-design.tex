@@ -2,13 +2,13 @@
 % Источник: docs/research/metrics-gqm.md (G1, G7), preregistration.md (v0.5), roadmap 1.4–1.6, ADR-0064, ADR-0078.
 \begin{tikzpicture}[node distance=4mm and 6mm]
   \node[hot,text width=4.1cm,minimum height=2.7cm] (a1) {\textbf{\LANG{Artefact A}{Артефакт A}}: \LANG{dataset}{датасет}\\[-1pt]{\scriptsize\LANG{book-ordered tutor as collection tool; teacher annotation: reading vs.\ pronunciation errors}{тренажёр по книге как инструмент сбора; разметка учителей: ошибки чтения и произношения}}};
-  \node[hot,anchor=north west,text width=4.1cm,minimum height=2.7cm] at ([xshift=5mm]a1.north east) (a2) {\textbf{\LANG{Artefact B}{Артефакт B}}: \LANG{error-detection system}{система обнаружения ошибок}\\[-1pt]{\scriptsize\LANG{agentic pipeline optimization searches for and combines configurations of models and components (B1, B2) under a fixed budget; baselines: B0--B3}{агентная оптимизация конвейера ищет и комбинирует конфигурации моделей и компонентов (B1, B2) при фиксированном бюджете; базовые: B0--B3}}};
+  \node[hot,anchor=north west,text width=4.1cm,minimum height=2.7cm] at ([xshift=5mm]a1.north east) (a2) {\textbf{\LANG{Artefact B}{Артефакт B}}: \LANG{error-detection system}{система обнаружения ошибок}\\[-1pt]{\scriptsize\LANG{agentic pipeline optimization searches for and combines configurations of models and components (B1, B2) under a fixed budget; baselines: B0 and the best single model}{агентная оптимизация конвейера ищет и комбинирует конфигурации моделей и компонентов (B1, B2) при фиксированном бюджете; базовые: B0 и лучшая отдельная модель}}};
 
   \node[rqbox-node,minimum height=1.6cm,below=7mm of a2,text width=4.1cm] (rq2) {\textbf{RQ-2}\\[-1pt]{\scriptsize\LANG{agentic pipeline optimization vs.\ baseline configurations}{агентная оптимизация конвейера против базовых конфигураций}}};
   \node[rqbox-node,minimum height=1.6cm,left=5mm of rq2,text width=4.1cm] (rq1) {\textbf{RQ-1}\\[-1pt]{\scriptsize\LANG{reliability of off-the-shelf models: (a) reading, (b) pronunciation errors}{надёжность готовых моделей: (а) ошибки чтения, (б) ошибки произношения}}};
 
   \node[soft,minimum height=2.1cm,below=of rq1,text width=4.1cm] (d1) {\scriptsize\LANG{two teachers; $\kappa$ on error type; models vs.\ teacher: P/R/F1, FAR/FRR}{два учителя; $\kappa$ по типу ошибки; модели против учителя: P/R/F1, FAR/FRR}};
-  \node[soft,minimum height=2.1cm,below=of rq2,text width=4.1cm] (d2) {\scriptsize\LANG{learner-level split, fixed budget, log of all configurations; frozen test, gold by two teachers, opened once}{разбиение по ученикам, фиксированный бюджет, журнал всех конфигураций; замороженный тест, «золото» двух учителей, один прогон}};
+  \node[soft,minimum height=2.1cm,below=of rq2,text width=4.1cm] (d2) {\scriptsize\LANG{attempt-level split, fixed budget, log of all configurations; held-out test, gold by two teachers, opened once}{разбиение по попыткам, фиксированный бюджет, журнал всех конфигураций; отложенный тест, эталон двух учителей, одна оценка}};
 
   \node[lab,below=1mm of d1] {\LANG{measurement study}{измерительное}};
   \node[lab,below=1mm of d2] {\LANG{controlled ML experiment}{контролируемый ML-эксперимент}};

@@ -36,7 +36,8 @@ annotation; GPU (TD-FN-74); pilot data \\
 \subsection{Does the pipeline separate right from wrong reading?}
 
 Before any learner used the tutor, the pipeline was checked on expert audio: the teaching recitation of
-Mahmoud Khalil al-Husary \cite{SRC-042}. Four verses were sent as attempts for their own text, and three
+Mahmoud Khalil al-Husary.\footnote{\url{https://everyayah.com/data/Husary_Muallim_128kbps/} (accessed
+17 October 2026).} Four verses were sent as attempts for their own text, and three
 verses as attempts for a different text. Table~\ref{tab:husary} shows the scores.
 
 \begin{table}[ht]
@@ -60,14 +61,17 @@ Audio of another verse & 112:1 vs.\ 112:2 & 67 \\
 \end{table}
 
 Correct readings scored 99--100 and mismatched texts 40--67, well apart from the pass threshold of 80. This
-shows that the pipeline --- conversion, recognition, phonetisation, alignment and grading --- works end to
+shows that the pipeline (conversion, recognition, phonetisation, alignment and grading) works end to
 end and discriminates correct from incorrect reading on expert audio. It says nothing yet about beginners:
 the speaker is an expert, the text is Qur'anic, and the sample has seven pairs. A synthetic Arabic voice
 of the operating system was recognised poorly, so synthetic speech cannot replace human recordings in tests.
 
+This check was run with the earlier model, Quran Muaalem, and the earlier score-based assessment. The tutor now
+uses MostafaMaroof, and these figures do not carry over to it \pending{repeat the check on MostafaMaroof}.
+
 \subsection{Response time}
 
-On the first nine attempts with the real model on the author's laptop, the median processing time was
+On the first nine attempts with the earlier model, Quran Muaalem, on the author's laptop, the median processing time was
 1.7\,s and the 90th percentile 5.0\,s, within the 10-second target of QAS-03. The measured interval covers
 recognition and assessment only; downloading the voice message, conversion and rendering the answer are
 not included, so the learner waits longer than these numbers. The pilot will report the same percentiles per
@@ -76,7 +80,8 @@ day on the deployment server.
 \subsection{Robustness of the assessment algorithm}
 
 The model can return any sequence, so the assessment must behave sensibly for all of them. The six
-properties listed in Section~\ref{sec:impl-verification} were checked on random phoneme strings: 300 cases
+properties of the phoneme-string assessment listed in Section~\ref{sec:impl-verification} were checked on random
+strings: 300 cases
 per property in every run of the suite and 5\,000 per property in a one-off run, without a violation.
 
 \subsection{Modifiability}
@@ -142,7 +147,7 @@ Teacher A -- teacher B & & \\
 
 The analysis will report the shares of reading and pronunciation errors by part of the book, precision and
 recall by error type and by letter (R-08), Krippendorff's $\alpha$ per phoneme between annotators, the share of
-disputed attempts that annotators corrected, and a separate block of self-corrections. H1.1--H1.4 are tested as
+disputed attempts that annotators corrected. It will also give a separate block of self-corrections. H1.1--H1.4 are tested as
 preregistered.
 
 \section{RQ-2: agentic pipeline optimization}\label{sec:eval-rq2}
@@ -154,7 +159,7 @@ planned form of the tables; values will appear only with a passport.
 
 \begin{table}[ht]
 \centering\small
-\caption{Baseline configurations and the best configuration of the agentic optimization on test learners with gold annotation (T-11).}
+\caption{Baseline configurations and the best configuration of the agentic optimization on test attempts with gold annotation (T-11).}
 \label{tab:T-11}
 \begin{tabular}{@{}lccc@{}}
 \toprule
@@ -162,7 +167,7 @@ Measure & B0 & Best single & Best configuration \\
 \midrule
 Precision / recall / F1 & \pending{T-11} & & \\
 FAR / FRR (verdict) & & & \\
-$\kappa$ with gold & & & \\
+$\kappa$ with gold standard & & & \\
 Share of gap closed $G_B$ & 0 & & \\
 ECE & & & \\
 Share ``not sure'' & --- & & \\
@@ -200,10 +205,11 @@ Held-out expert recitation & \pending{T-12} & & \\
 \end{table}
 
 The analysis will report ``best configuration $-$ baseline'' differences with paired cluster-bootstrap
-intervals, the non-inferiority check on expert recitation (if the configuration includes fine-tuning), whether
-the conformal guarantee holds on the test set (if the verifier is included), the risk--coverage curve (R-14),
-the best configuration's learning curve (R-15) --- how quality grows with the number of training learners ---
-and the log of the agentic optimization: how many configurations were tried and how the cross-validation metric changed. If
+intervals and the non-inferiority check on expert recitation (if the configuration includes fine-tuning). It
+will also report whether the conformal guarantee holds on the test set (if the verifier is included) and the
+risk--coverage curve (R-14). The best configuration's learning curve (R-15) will show how quality grows with the
+number of training learners. The log of the agentic optimization will show how many configurations were tried and
+how the cross-validation metric changed. If
 the fallback of Section~\ref{sec:method-s2} applies, fine-tuning is removed from the components and RQ-2 is
 answered by searching for and combining configurations of off-the-shelf models.
 
@@ -214,15 +220,15 @@ This section will be completed after the pilot and the annotation.
 \end{notebox}
 
 The error profile complements the answer to RQ-1: error-type frequencies (T-03), the hardest lines and minimal
-pairs of the book (T-04), and confusion matrices over all reported and over confirmed errors (R-09); the
+pairs of the book (T-04), and confusion matrices over all reported and over confirmed errors (R-09). The
 difference between the two matrices shows how much of the apparent learner profile the model creates. Comparing
 sounds absent from Russian with the rest, errors by \emph{sifat} attribute (R-10) and the comparison by first
 language (E-1) are exploratory.
 
 \section{Validity of development: the harness}\label{sec:eval-harness}
 
-Quantitative measures --- blocks by reason (R-13), interventions per session and iterations until green
-(T-08) --- will be computed over the whole project at its end; the hook journal started on 18 October 2026.
+Quantitative measures, namely blocks by reason (R-13), interventions per session and iterations until green
+(T-08), will be computed over the whole project at its end; the hook journal started on 18 October 2026.
 \pending{harness counts}. The journals already contain incidents that show what the harness caught, what it
 missed and where the human was needed. Table~\ref{tab:incidents} groups them by failure mode.
 
@@ -235,7 +241,7 @@ missed and where the human was needed. Table~\ref{tab:incidents} groups them by 
 Failure mode & Incident & Caught by \\
 \midrule
 Test gaming & An accepted test contained a wrong expectation written by the agent; the change was made
-only through the tests phase with the author's consent. & Frozen tests, stop signal \\
+only through the tests phase with the author's consent. & Write-protected tests, stop signal \\
 Architecture erosion & A new research module imported the bootstrap layer; the entry point was moved. &
 import-linter \\
 Leak of secrets & A regular expression written by the agent did not mask the bot token inside a URL. & Test
@@ -254,7 +260,7 @@ commit. & Consistency audit \\
 Check with a blind spot & The dependency audit did not see the optional model extra and its
 vulnerabilities. & Dependency review \\
 Green but broken & The container could not write logs, and a CI job lacked a test dependency; both passed
-all local checks. & Direction reviewer (STOP) \\
+all local checks. & Direction reviewer (stop verdict) \\
 Text does not match action & A button promised the alphabet while the lesson started with the
 \emph{basmala}. & Console bot driver \\
 \bottomrule
@@ -265,19 +271,19 @@ Three observations already stand out. First, the deterministic checks caught the
 test gaming was blocked and handled through the author, architecture violations and type errors stopped
 the agent. Second, several checks were green while blind: a configuration rule, an ignore pattern and a
 dependency audit each covered less than they appeared to. Each was found by another check or a review, which
-argues for checking the checks. Third, the most costly incident --- the stub recogniser --- was a failure to
-communicate, not to compute; it was fixed by adding a hook that turns the reminder into a mechanism. The
+argues for checking the checks. Third, the most costly incident (the stub recogniser) was a failure of
+communication; it was fixed by adding a hook that turns the reminder into a mechanism. The
 quantitative analysis will show how often such incidents occur relative to the volume of work.
 
 \section{Discussion}\label{sec:eval-discussion}
 
 \paragraph{Two probabilistic systems under one discipline} The thesis deals with two systems that can pass a
 test without doing the right thing. The coding agent can make tests pass by changing them; the recogniser can
-reject a correct reading or accept a wrong one, and an adapted model can show a gain that comes from
-leakage rather than learning. The remedies have the same shape: deterministic external
+reject a correct reading or accept a wrong one. An adapted model can show a gain that comes from
+leakage. The remedies have the same shape: deterministic external
 checks that the system cannot edit, a log of every decision, and an escalation path to a human. For the
-agent these are frozen tests, layer contracts and STOP verdicts; for the model they are the decision trace,
-the ``the bot was wrong'' button, teacher annotation, a frozen test set, and a
+agent these are write-protected tests, layer contracts and stop verdicts. For the model they are the decision trace,
+the ``the bot was wrong'' button, teacher annotation, a held-out test set, and a
 ``not sure'' outcome with a controlled false-rejection rate.
 
 \paragraph{What a tutor can and cannot claim} The literature and the preliminary checks support a modest
@@ -292,14 +298,18 @@ a teacher needs to review a verdict.
 
 \section{Limitations}\label{sec:eval-limits}
 
-The pilot is small and closed, so its results describe the participants rather than all Russian-speaking
-beginners. Annotators see the tutor's answer, which may inflate agreement with B0. The test set is small --- about ten learners --- so intervals for RQ-2 will
-be wide, and the best configuration's gain on these learners need not transfer to other Russian speakers or to
-later lessons of the book. The model was trained on Qur'anic
-recitation, whereas pages 10--37 of the book contain syllables and words that are not Qur'anic; results are
+The pilot is small and closed, so its results describe only the participants among Russian-speaking
+beginners. Annotators see the tutor's answer, which may inflate agreement with B0. The test set is small (opened at 200 or more annotated attempts), so intervals for
+RQ-2 will be wide. A learner may have attempts in both the training and the test part. The best configuration's
+gain therefore need not transfer to new learners, to other Russian speakers or to later lessons of the book.
+
+According to its model card, the model was trained largely on synthetic speech
+\cite{SRC-169}. Pages 10--37 of the book contain syllables and words that are not Qur'anic; results are
 therefore reported by material type. The boundary between reading and pronunciation errors is set by the
-annotation rule, and teachers may disagree on borderline cases. The effect of the tool on learning is not measured in the thesis; the agentic optimization tries many configurations, so the search runs only on the validation part and the log of every configuration is published. The similarity score used for verdicts is coarse on long lines. The
+annotation rule, and teachers may disagree on borderline cases. The effect of the tool on learning is not measured in the thesis. The agentic optimization tries many configurations, so the search runs only on the validation part and the log of every configuration is published.
+
+The behaviour of the margin-based decision on long lines has not been assessed \pending{assess}. The
 case study of the harness has one developer, one project and an author who is also the evaluator; it is
-illustrative, not comparative. Finally, the curriculum text transcribed from the scan is still awaiting full
+only illustrative. Finally, the curriculum text transcribed from the scan is still awaiting full
 human verification; every attempt stores the curriculum version, so attempts affected by a later correction
 can be identified and excluded.

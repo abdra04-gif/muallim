@@ -4,8 +4,9 @@
 % reading/pronunciation errors, RQ-2 under a fixed budget, scope of checks by error taxonomy
 % (docs/research/error-taxonomy.md). Previous version — git history.
 % Topic, hypothesis and RQs — ADR-0064, ADR-0078. Sources — SRC-NNN in sources.bib.
-% Layout as the thesis (IU GIA Regulations, cl. 6.8): 14 pt, black Times, margins 25/20 mm.
-\documentclass[a4paper,14pt]{extarticle}
+% Layout: black Times and 25/20 mm margins as in the thesis, but 11 pt and 1.15 spacing, so that the text with
+% references fits 4–5 pages (2026-11-28; cl. 6.8 of the Regulations does not govern the proposal).
+\documentclass[a4paper,11pt]{extarticle}
 \newcommand{\mainlang}{english}
 \newcommand{\docstyle}{thesis}
 \input{preamble}
@@ -13,6 +14,10 @@
 \hypersetup{pdftitle={Thesis Proposal: \thesisShortEn},pdfauthor={\thesisAuthorEn}}
 \fancyhead[R]{\small\headfamily\color{textmuted}Thesis proposal · \thesisAuthorEn}
 \setcounter{secnumdepth}{2}
+
+\usepackage{float}
+\setstretch{1.15}
+\AtBeginBibliography{\small}
 
 \begin{document}
 \thispagestyle{plain}
@@ -38,7 +43,7 @@ aligns the two to find where they differ \cite{SRC-031}. Several tools already d
 mistakes in recitation, but it is closed, so its accuracy on beginners cannot be verified \cite{SRC-046}.
 QVoice gives non-native learners character-level feedback on Arabic pronunciation \cite{SRC-150}. Open models
 such as Quran Muaalem recognise phonemes, yet they are trained on expert reciters and their quality drops on
-speech with errors: the phoneme error rate (PER) is 0.54\,\% on the authors' test set and 5.78\,\% on
+speech with errors. The phoneme error rate (PER) is 0.54\,\% on the authors' test set and 5.78\,\% on
 qdat\_bench, which contains real recitation errors \cite{SRC-002}. Whether these tools work for adult
 beginners reading primer material is unknown; checking this is the first research question.
 
@@ -46,8 +51,8 @@ beginners reading primer material is unknown; checking this is the first researc
 the way, and a group class has no time to go through each learner's difficulties. To our knowledge, no
 existing dataset or benchmark covers adult beginners learning to read Arabic as a foreign language at the
 primer stage, with phoneme-level teacher annotation that separates reading errors from pronunciation errors.
-The closest corpus, RetaSy, contains recitations of non-Arabic speakers but records only the reader's
-country, not their native language \cite{SRC-032}. Without such data, the quality of existing models on these
+The closest corpus, RetaSy, contains recitations of non-Arabic speakers but of the reader's
+background it records only the country \cite{SRC-032}. Without such data, the quality of existing models on these
 learners can be neither measured nor improved.
 
 \section{Research questions}
@@ -98,23 +103,26 @@ teacher adds the cause.
   \item \emph{Data:} a Telegram bot built on the lessons of \emph{al-Muallim ath-Thani} collects recordings
     with participants' consent; pilot with 20--40 adults over 4--6 weeks. Two teachers annotate each
     recording phoneme by phoneme: the expected sign, what was heard (substitution, deletion, insertion
-    or a wrong attribute) and its position; for each error, clear or hidden, and the cause. Learners are split into training, development and test sets, so no learner appears in two
-    sets.
-  \item \emph{Baselines}, fixed in advance: (B0) a Quran speech-to-text model whose transcript is compared
-    with the reference text; (B1) the IQRA 2026 phoneme recognition baseline \cite{SRC-031,SRC-066};
-    (B2) a Harf-Speech-style pipeline: phonetizer, speech-to-phoneme model and alignment \cite{SRC-149};
-    (B3) Quran Muaalem as is \cite{SRC-002}.
-  \item \emph{Agentic pipeline optimization:} a coding agent repeatedly changes the pipeline, evaluates it
-    on the development set and keeps what improves it \cite{SRC-067}. It searches over the speech model,
-    phoneme representation, alignment, decision thresholds, a verifier and adaptation of models on the
-    training learners (such as LoRA fine-tuning \cite{SRC-111}). The number of runs is fixed in advance, the
+    or a wrong attribute) and its position; for each error, clear or hidden, and the cause.
+  \item \emph{Split:} individual attempts are divided into training, validation and test parts; about 30\,\% of them
+    go to the test part by a rule fixed before training. One learner may appear both in the test and in training. Metrics are
+    therefore computed per learner and then averaged, and transfer to new learners is not tested separately.
+  \item \emph{Baseline configurations}, fixed in advance: B0 and the best single off-the-shelf model according to
+    RQ-1. B0 consists of the open MostafaMaroof model without fine-tuning and a rule that uses thresholds to choose
+    between the correct reading of a line and typical errors \cite{SRC-169}. Candidates to compare
+    in RQ-1 (the list is to be approved): a Quran speech-to-text model; the IQRA 2026 phoneme recognition
+    baseline \cite{SRC-031,SRC-066}; a Harf-Speech-style pipeline \cite{SRC-149}.
+  \item \emph{Agentic pipeline optimization:} a coding agent repeatedly changes the pipeline, evaluates it by
+    5-fold cross-validation inside the training part and keeps what improves it \cite{SRC-067}. It searches over
+    the speech model, phoneme representation, alignment, decision thresholds, a verifier and adaptation of models
+    on the training attempts (such as LoRA fine-tuning \cite{SRC-111}). The number of runs is fixed in advance, the
     agent has no access to the test set, and every configuration tried is logged: without a held-out set,
     agents tend to maximise the metric by memorising the data \cite{SRC-067}.
-  \item \emph{Evaluation:} the best configuration is compared with the baselines once, on the frozen test
-    set. The main metric is the F1 score of error detection against the teachers' annotation, as in
+  \item \emph{Evaluation:} the best configuration is compared with the baseline configurations once, on the
+    held-out test set. The main metric is the F1 score of error detection against the teachers' annotation, as in
     IQRA 2026 \cite{SRC-031}. We also report precision, recall, false rejections (correct reading flagged as
     wrong), false acceptances (missed errors) and PER, for reading and pronunciation errors separately and
-    for isolated letters, syllables, words and Quranic text: isolated letters are much harder for
+    for isolated letters, syllables, words and Quranic text. Isolated letters are much harder for
     off-the-shelf models \cite{SRC-151}.
 \end{itemize}
 
@@ -127,8 +135,8 @@ teacher adds the cause.
     the error: reading or pronunciation (makhraj and sifat).
   \item \emph{Benchmark:} measured accuracy of existing Arabic and Quranic speech models on real beginner
     speech, by error type and by level (letter, syllable, word, Quranic text).
-  \item \emph{Pipeline:} an error detection pipeline assembled by agentic pipeline optimization, its gain
-    over the baselines on learners it has never seen, and the log of all configurations tried.
+  \item \emph{Pipeline:} an error detection pipeline assembled by agentic pipeline optimization, its difference
+    from the baseline configurations on the test attempts, and the log of all configurations tried.
   \item \emph{Tool:} a Telegram bot that uses the pipeline to support practice between classes.
 \end{enumerate}
 
@@ -138,7 +146,9 @@ Quran Muaalem recognises phonemes and articulatory attributes of Quranic recitat
 QuranMB and IQRA 2026 benchmarks address Arabic mispronunciation detection \cite{SRC-004,SRC-031}. In
 IQRA 2026 the best system reached $F1=0.72$ against 0.44 for the baseline, and systems that used real
 mispronounced speech, only 1,333 utterances or about 1.5 hours, outperformed those relying on synthetic errors
-alone \cite{SRC-031}; this supports our bet on a small curated dataset. Harf-Speech assembles the whole
+alone \cite{SRC-031}. This supports our bet on a small curated dataset.
+
+Harf-Speech assembles the whole
 pipeline from the reference text to phoneme alignment, and its scores correlate with the ratings of speech
 therapists at $r=0.79$ \cite{SRC-149}. QVoice already offers non-native learners pronunciation practice with
 feedback \cite{SRC-150}, so a practice tool by itself is not new. On isolated Arabic letters, an off-the-shelf
@@ -157,7 +167,7 @@ teacher.
 
 \section{Work plan and schedule}
 
-\begin{table}[ht]
+\begin{table}[H] % таблица остаётся под своим заголовком, а не уезжает за список источников
 \centering\small
 \begin{tabularx}{\linewidth}{@{}P{3.2cm}L@{}}
 \toprule
@@ -170,10 +180,10 @@ Nov--Dec 2026 & \textbf{2. Data collection} starts in a closed pilot (5--10 acqu
   bot is refined based on their feedback \\
 November 2026 & \textbf{3. Annotation} rules prepared. Chapter 2 (Literature Review) drafted; Chapters 1--2
   to the supervisor for feedback \\
-December 2026 & Chapters 1--2 revised and submitted to Moodle (deadline 10 December); baselines, budget and
-  analysis plan fixed; Chapter 3 (Methodology) started \\
+December 2026 & Chapters 1--2 revised and submitted to Moodle (deadline 10 December); list of models
+  to compare, budget and analysis plan fixed; Chapter 3 (Methodology) started \\
 Jan--Mar 2027 & \textbf{2. Data collection:} pilot with 20--40 adults, 4--6 weeks. \textbf{3. Annotation} by
-  two teachers; test set frozen in February. RQ-1 evaluation in March. Chapter 3 finished; Chapter 4
+  two teachers; the rule for selecting test attempts is fixed before the first training. RQ-1 evaluation in March. Chapter 3 finished; Chapter 4
   (Implementation) written in parallel \\
 April 2027 & \textbf{4. Optimization:} model adaptation and agentic pipeline optimization; single test-set
   run (RQ-2). Chapter 5 (Results) started \\

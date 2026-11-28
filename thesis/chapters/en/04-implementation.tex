@@ -12,7 +12,7 @@ the development harness, and Section~\ref{sec:impl-verification} the verificatio
 
 Figure~\ref{fig:context} shows the system in its context. A learner talks to the tutor through the Telegram
 Bot API, using buttons and voice messages. The tutor takes lessons from a curriculum built from the book,
-sends the learner's audio to the Quran Muaalem recogniser, and stores attempts, errors and annotations in
+sends the learner's audio to the MostafaMaroof model, and stores attempts, errors and annotations in
 PostgreSQL; audio files are kept in a separate store and only with consent. A researcher works with the data
 through a command-line tool that builds reports, prepares annotation packages and exports datasets.
 Annotators, two teachers, label attempts either in Telegram or in spreadsheet packages.
@@ -35,30 +35,35 @@ the main technologies and the reason for each choice.
 Concern & Choice & Reason \\
 \midrule
 Messenger & Telegram, aiogram 3 & Audience already uses it; voice messages; asynchronous, typed library. \\
-Recogniser & Quran Muaalem \cite{SRC-003} & Open, phoneme-level, with articulatory attributes. \\
-Dependency injection & dishka \cite{SRC-008} & Application and request scopes; aiogram integration. \\
+Recogniser & MostafaMaroof, wav2vec2 \cite{SRC-169} & Open (Apache-2.0), phoneme-level. \\
+Dependency injection & dishka & Application and request scopes; aiogram integration. \\
 Database & PostgreSQL 16, SQLAlchemy Core, Alembic & Research data with migrations; SQLite in tests. \\
-Architecture checks & import-linter \cite{SRC-009} & Layer contracts enforced in CI and by the agent's
+Architecture checks & import-linter & Layer contracts enforced in CI and by the agent's
 stop hook. \\
 Quality & pytest, Hypothesis, mypy --strict, ruff & Fast tests without model or network; strict types. \\
 Packaging & uv, Docker & Lock file; reproducible image; model as an optional extra. \\
 \bottomrule
 \end{tabularx}
+
+\smallskip
+\raggedright\footnotesize Documentation: dishka \url{https://dishka.readthedocs.io/};
+import-linter \url{https://import-linter.readthedocs.io/}. Accessed 17 October 2026.
 \end{table}
 
 \section{Curriculum from the book}\label{sec:impl-curriculum}
 
 \paragraph{Edition and transcription} The 2010 Almetyevsk edition \cite{SRC-040} was chosen because it is a
-complete modern edition issued by a Muslim board, follows the orthography of the Medina mushaf --- the same
-orthography as the model's data --- and its letter order agrees with an independent Uzbek edition, which
+complete modern edition issued by a Muslim board and follows the orthography of the Medina mushaf (the same
+orthography as the model's data). Its letter order also agrees with an independent Uzbek edition, which
 indicates that the order is Maksudi's own. The exercise pages 10--85 were transcribed line by line. The
 scan of the book is kept locally and outside version control and the bot: the edition is copyrighted, so
 the tutor contains only the Arabic exercises and its own explanations, never the Russian text of the book.
 
-\paragraph{From pages to lessons} A lesson corresponds to a section of the book; long sections are split
-into parts of at most eight lines. A card corresponds to a printed line and stores its page and line
+\paragraph{From pages to lessons} A curriculum lesson corresponds to a section of the book; long sections are
+split into parts of at most eight lines. The learner, however, goes through the book page by page. The learner's
+lesson is one of 76 pages (pp.~10--85), while curriculum lessons serve to track progress and review. A card corresponds to a printed line and stores its page and line
 number, so every attempt can be traced back to the book. Table~\ref{tab:book} shows the result: the whole
-book in nine parts, 124 lessons and 797 cards.
+book in nine parts, 124 lessons and 914 cards.
 
 \begin{table}[ht]
 \centering\small
@@ -69,7 +74,7 @@ book in nine parts, 124 lessons and 797 cards.
 Part & Lessons & Cards & Pages \\
 \midrule
 1. Introduction (alphabet) & 1 & 5 & 10 \\
-2. Letters and short vowels & 28 & 128 & 10--24 \\
+2. Letters and short vowels & 28 & 245 & 10--24 \\
 3. Long vowels & 7 & 50 & 25--29 \\
 4. \emph{Shadda} and \emph{tanwin} & 7 & 52 & 30--34 \\
 5. Hamza, article, \emph{sukun} & 9 & 62 & 35--42 \\
@@ -78,7 +83,7 @@ Part & Lessons & Cards & Pages \\
 8. Pausing and \emph{madd} & 11 & 78 & 63--74 \\
 9. Suras & 29 & 193 & 75--85 \\
 \midrule
-Total & 124 & 797 & 10--85 \\
+Total & 124 & 914 & 10--85 \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -89,9 +94,9 @@ cards, and then the book's lines. Lines marked ``pay attention'' in the book, wh
 sounds, are flagged as minimal pairs. A ``signs'' screen explains the vowel marks and other symbols before
 they are needed.
 
-\paragraph{Qur'anic examples} From page 38 onwards the book quotes the Qur'an. Instead of copying vowel
-marks from the scan, each of the 139 Qur'anic lines was matched to the Medina mushaf text by its consonantal
-skeleton and taken from the mushaf with its sura and verse reference \cite{SRC-041}; two lines with no match
+\paragraph{Qur'anic examples} From page 38 onwards the book quotes the Qur'an. Their vowel marks come from the
+mushaf: each of the 139 Qur'anic lines was matched to the Medina mushaf text by its consonantal
+skeleton and taken from it with its sura and verse reference \cite{SRC-003}. Two lines with no match
 were transcribed from the scan. This reduces errors in the most sensitive part of the content.
 
 \paragraph{Versioning and verification} The curriculum is stored as YAML generated by a build script from the
@@ -100,7 +105,7 @@ exact text the learner saw even if the curriculum later changes; the bot refuses
 changed without a new version. Lines transcribed from the scan carry a \texttt{verified: false} flag until the
 author has checked them against the scan; content changes are a human-only zone.
 
-\paragraph{Skill map (design)} The same curriculum yields a skill map that ties an error to a letter, a vowel sign and a lesson: a skill is a ``letter + vowel or sign $\to$ sound'' correspondence in the order the
+\paragraph{Skill map (design)} The same curriculum yields a skill map that ties an error to a letter, a vowel sign and a lesson. A skill is a ``letter + vowel or sign $\to$ sound'' correspondence in the order the
 book introduces it, and the matrix $Q$ marks which skills each line exercises. The map is derived automatically
 from the lines' canonical phonemes and lessons, so it changes together with the curriculum and carries its
 version; manual editing of skills is a human zone, like the content itself.
@@ -113,7 +118,7 @@ The code is organised in layers with fixed directions of dependency (Figure~\ref
 layer contains the assessment rules, error kinds, curriculum model and grading policy and uses only the
 Python standard library. The application layer contains use cases and \emph{ports}, the interfaces through
 which use cases reach the outside world: recogniser, repositories, audio store, reading guide. The
-infrastructure layer implements the ports with PostgreSQL, Muaalem, ffmpeg and YAML; the presentation layer
+infrastructure layer implements the ports with PostgreSQL, MostafaMaroof, ffmpeg and YAML. The presentation layer
 contains the Telegram handlers and screens; the research layer builds reports and exports; and the bootstrap
 layer holds configuration, the dependency-injection container and the entry points. Five import-linter
 contracts enforce these rules, for example that the domain imports nothing else and that the presentation
@@ -129,9 +134,9 @@ layer never imports infrastructure.
 
 Layers answer who may depend on whom; bounded contexts answer what the code is about. The same printed line
 is a card in \emph{Learning by the book}, a reference in \emph{Reading assessment} and an attempt's subject in
-\emph{Research}. Five contexts were identified: learning by the book (order, lessons, progress), references
-(the model reading, where a teacher's recording takes precedence over a reciter's), reading assessment
-(phonemes, errors, verdict, explanation), learner and consent (pseudonym, consent, deletion; the Telegram ID
+\emph{Research}. Five contexts were identified. Three of them are learning by the book (order, lessons, progress), references
+(the model reading, where a teacher's recording takes precedence over a reciter's) and reading assessment
+(phonemes, errors, verdict, explanation). The other two are learner and consent (pseudonym, consent, deletion; the Telegram ID
 lives only here), and research (decision trace, disputes, annotation, reports, dataset). The assessment
 context knows nothing about who the learner is or whether they consented, and reports know nothing about
 Telegram.
@@ -156,56 +161,52 @@ Figure~\ref{fig:pipeline} shows how one attempt is processed.
 \end{figure}
 
 \paragraph{Recognition} The voice message (OGG/Opus, at most 60\,s) is converted by ffmpeg to 16\,kHz mono.
-The Muaalem adapter recognises phonemes and attributes and phonetises the card's text into canonical
-phonemes under fixed reading parameters: the Hafs reading with all \emph{madd} lengths set to four counts.
-Because a beginner may either stop at the end of a line or read on, two references are produced: with pause
-(\emph{waqf}) and with continuation (\emph{wasl}); both are acceptable \cite{SRC-002,SRC-062}.
+The tutor uses the \texttt{wav2vec2-arabic-phoneme-asr} model by MostafaMaroof \cite{SRC-169} at a pinned
+revision. A phonetiser turns the card's text into phonemes under the Hafs reading and produces the correct
+readings: with continuation (\emph{wasl}) and with pause (\emph{waqf}) \cite{SRC-003}. A card of separate
+syllables is read only with continuation, with every vowel.
 
-\paragraph{Alignment and score} The recognised sequence is aligned with each reference using a
-longest-matching-block alignment. The score is the similarity ratio of the two sequences, scaled to 0--100;
-the best-scoring reference is kept, and all candidates are stored. The score is deliberately simple; it is
-not the phoneme error rate, and its weakness on long lines --- a few errors in a long line still give a high
-ratio --- is one reason why RQ-1 is evaluated per phoneme rather than by verdict alone.
+\paragraph{Card variants} From the correct reading the typical errors are built (Table~\ref{tab:errors}), plus a
+separate rival: a syllable with a different, dissimilar letter. Which errors are searched for depends on the
+lesson, so only what has been taught is checked. For each variant the log-probability of the variant given the
+recording is computed from the model output (CTC).
 
-\paragraph{Error classification} Each non-matching segment becomes a typed error with its position, its
-syllable and the expected and heard phonemes. Table~\ref{tab:errors} lists the ten kinds. Two rules encode
-methodological decisions taken by the author: an echo (\emph{qalqala}) at a stop is not counted as a
-beginner's error, and a deletion that can be shifted without changing the result is aligned to start at a
-consonant, so that the learner sees ``the syllable \emph{ta} is missing'' rather than ``the vowel of
-\emph{ka} and the letter \emph{t} are missing''. A separate check recognises a line that was not read to the
-end and reports the unread part as one item instead of a list of missing sounds.
+\paragraph{Decision} A domain rule takes the decision; the model only supplies the scores. The margin is the difference between the
+log-probabilities of the correct reading and of the best error. At a margin of at least $0$ the attempt passes,
+from $-4$ to $0$ the learner is asked to read again, and below $-4$ it is an error. For the ``other syllable''
+rival the thresholds are $-3$ and $-6$.
+
+A request to repeat is given at most once in a row: the second time the attempt passes and goes to a teacher.
+Errors of \emph{madd} and \emph{shadda} give only a soft hint. A separate rule checks that the last vowel of a
+card with several syllables is read clearly.
 
 \begin{table}[ht]
 \centering\small
-\caption{Error kinds produced by the assessment.}
+\caption{Error kinds searched for by the check.}
 \label{tab:errors}
 \begin{tabularx}{\linewidth}{@{}P{4.6cm}L@{}}
 \toprule
 Kind & Meaning \\
 \midrule
-letter substitution & one consonant instead of another (e.g.\ \ar{س} for \ar{ص}) \\
-vowel substitution & one short vowel instead of another \\
-sound substitution & any other one-for-one replacement \\
-fragment substitution & several sounds replaced \\
-\emph{madd} too short & a long vowel not held \\
-\emph{madd} too long & a short vowel stretched \\
+other vowel & one short vowel instead of another \\
 vowel missing & a short vowel omitted \\
-\emph{shadda} missing & a doubled consonant not doubled \\
-sound missing & a sound omitted \\
-extra sound & a sound inserted \\
+look-alike letter & a similar consonant instead of the right one (e.g.\ \ar{س} for \ar{ص}) \\
+\emph{madd} too short & a long vowel not held (soft hint) \\
+\emph{shadda} missing & a doubled consonant not doubled (soft hint) \\
+other syllable & a different, dissimilar letter was read \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
-\paragraph{Verdict} A grading policy turns the score and the errors into one of three verdicts:
-\emph{excellent} (score $\ge90$ and no errors), \emph{passed} (score $\ge80$) or \emph{failed}. A card is
-mastered when its best score reaches the pass threshold, and a lesson is complete when all its cards are
-mastered. The thresholds are methodological decisions and can be changed only by the author; the
+\paragraph{Verdict} The outcome is turned into one of four verdicts: \emph{excellent} (passed with no hints),
+\emph{passed} (with a soft hint), \emph{again} and \emph{failed}. A card is mastered with the verdict
+\emph{excellent} or \emph{passed}, including a pass after a repeated request, and a lesson is complete when all
+its cards are mastered. The thresholds are methodological decisions and can be changed only by the author; the
 thresholds used are stored in every attempt.
 
-\paragraph{Decision trace} Each attempt records the references and their scores, the recognised phonemes,
-the raw model output, the thresholds, the versions of code, curriculum and model, the learner's language and
-the processing time, in one transaction with the detected errors and an interaction event. A failed
+\paragraph{Decision trace} Each attempt records the correct readings, the margins, the winning variant,
+the model's greedy transcription, the thresholds, the versions of code, curriculum and model, the learner's language and
+the processing time. All of this is saved in one transaction with the detected errors and an interaction event. A failed
 recognition does not change the learner's card; it is logged with its stage (decoding or model) and the
 learner is asked to try again (QAS-04).
 
@@ -232,24 +233,28 @@ book line is rendered as an image with the Scheherazade New font, the lesson's l
 \paragraph{Error review} After an attempt the learner sees the line with the erroneous syllables
 highlighted (Figure~\ref{fig:screens}b) and a short review. Each item is a \emph{place}: the syllables
 affected by an error, shown as ``how it should sound $\to$ how you said it'' in transcription, with a
-half-sentence hint. Clear errors (wrong letter or vowel) come before length errors; at most three places are
-listed, the rest are marked on the image; detailed articulation advice is folded under ``more''; and the
+half-sentence hint. An error in the letter of the lesson comes first. After it, clear errors (wrong letter or
+vowel) come before length errors. The text lists at most two items, and the rest are marked on the image.
+Detailed articulation advice is folded under ``more'', and the
 review ends with one line: listen to the reference and read the line again. This format follows the feedback
 literature reviewed in Section~\ref{sec:lr-capt} and replaced an earlier version that listed every phoneme
-and overwhelmed beginners. Praise is given for the task (``this syllable is now correct'') rather than for
-the person.
+and overwhelmed beginners. Praise is given for the task only (``this syllable is now correct'').
 
 \paragraph{Transcription} A transcription in Russian letters helps a beginner but can become a crutch. As a
 compromise between the author's request and teachers' advice, the ``how it reads'' hint on a card is hidden
 under a spoiler, so the learner tries the letters first. The transcription follows the scholarly
-Krachkovsky system in simplified form: a dot below for emphatic and pharyngeal consonants, a line below for
-interdentals, and signs for \emph{'ayn} and hamza, so that \ar{ص} and \ar{س} remain distinct \cite{SRC-051}.
+Krachkovsky system in simplified form. It uses a dot below for emphatic and pharyngeal consonants, a line below
+for interdentals, and signs for \emph{'ayn} and hamza. This keeps \ar{ص} and \ar{س}
+distinct.\footnote{Arabic--Russian practical transcription (in Russian),
+\url{https://ru.wikipedia.org/wiki/Арабско-русская_практическая_транскрипция} (accessed 17 October 2026).}
 
 \paragraph{Reference audio} Every card with sound has a ``listen'' button. A teacher's recording, which
 teachers can record directly in the bot, takes precedence. Otherwise verses play a per-verse
-recording by a reciter \cite{SRC-145} with silence trimmed at both ends, and letters and syllables play
-ready-made teaching recordings in which each sound is pronounced on its own rather than cut out of fluent
-reading \cite{SRC-144}; a person listens to the recordings before use. Speech synthesis was rejected because it does not reproduce tajwid correctly.
+recording by a reciter with silence trimmed at both ends.\footnote{\url{https://everyayah.com/data/Alafasy_128kbps/}
+(accessed 23 October 2026).} Letters and syllables play ready-made teaching recordings in which each sound is
+pronounced separately.\footnote{Al-Qaida an-Nuraniya, read by Muhammad
+Farouk al-Ra'i, \url{https://archive.org/details/qaaedahnorania} (accessed 23 October 2026).} A person listens to
+the recordings before use. Speech synthesis was rejected because it does not reproduce tajwid correctly.
 
 \paragraph{Other features} A ``the bot was wrong'' button lets the learner dispute a verdict with a reason;
 disputed attempts go first into the annotation queue. Short consolidation questions (``how is this syllable
@@ -269,19 +274,19 @@ everywhere.
 
 \paragraph{Annotation} Annotators work either in Telegram or with an exported package (a CSV file and the
 audio). In Telegram, access is limited to a list of annotators or a one-time invitation code valid for a day
-and revocable at once; rights are checked on every button press, recordings are sent so that they cannot be
-forwarded or saved, and the annotator never sees who the learner is. Imports are strict: one invalid row
+and revocable at once. Rights are checked on every button press, recordings are sent so that they cannot be
+forwarded or saved. The annotator never sees who the learner is. Imports are strict: one invalid row
 rejects the file, repeats add nothing, and a corrected label is added with history. Each label stores the
-annotator code, the guide version, its source and the time spent. The error type --- reading, pronunciation or
-``unclear'' (Section~\ref{sec:method-s1}) --- is added to the corrected phoneme; the rule with examples from the
-book is approved by a human, and the annotation field is a schema change (TD-FN-76).
+annotator code, the guide version, its source and the time spent. The error type (reading, pronunciation or
+``unclear'', Section~\ref{sec:method-s1}) is added to the corrected phoneme; the rule with examples from the
+book is approved by a human, and the annotation field requires a schema change.
 
 \paragraph{Metrics and exports} The metrics module computes phoneme-level TA/TR/FA/FR, precision, recall, F1,
 diagnosis accuracy, FAR and FRR, Cohen's $\kappa$, Krippendorff's $\alpha$ (tested against the worked example
 in Krippendorff's paper \cite{SRC-065}), response-time percentiles, recognition failures and retention.
 Datasets are exported only for consenting learners, under pseudonyms, with \texttt{truth.csv} and
 \texttt{predictions.csv} in the Iqra'Eval format, so that results can be compared with the shared task
-tooling \cite{SRC-066}.
+tooling.\footnote{\url{https://github.com/Iqra-Eval/interspeech_IqraEval} (accessed 18 October 2026).}
 
 \paragraph{Safety of data} Backups include checksums and are verified; a restore checks hashes, asks for
 confirmation and runs in one transaction. A verification command compares the database with the audio store
@@ -291,16 +296,15 @@ consent.
 \section{Training and evaluation pipeline}\label{sec:impl-training}
 
 \begin{notebox}
-This section describes the pipeline as designed (technical-debt item TD-FN-72); the code is written in
+This section describes the pipeline as designed; the code is written in
 November--December 2026 and debugged on open data before the pilot. What already exists in version 0.6.0
 is stated explicitly.
 \end{notebox}
 
-\paragraph{What already exists} Every attempt stores the raw model output with per-phoneme confidence and
-attribute probabilities, the canonical variants, the recognised phonemes, the model version and the
-SHA-256 of the audio, and annotations store the corrected phonemes. These are the training pairs and the
-features for B1: nothing has to be recomputed. The recogniser sits behind a port, and adding a second
-recogniser has already shown that a new model plugs in without changing the domain
+\paragraph{What already exists} Every attempt stores the model's greedy transcription, the margins and scores of
+the best variants, the canonical variants, the model version and the SHA-256 of the audio, and annotations store
+the corrected phonemes. These are the training pairs. Per-phoneme features for B1 are recomputed from the stored
+recording with the same model revision. The model sits behind an application port
 (Section~\ref{sec:impl-architecture}).
 
 \paragraph{Export and split} An export command assembles the training and test parts by the fixed split
@@ -308,11 +312,11 @@ salt and writes a datasheet \cite{SRC-123} and fingerprints next to them: of the
 of each part and of the annotation-guide version. Test attempts and their labels are stored in a directory that a hook forbids
 the agent to read; the evaluator loads them itself.
 
-\paragraph{B1} Per-phoneme features are built from the stored model output; training and calibration run on
+\paragraph{B1} Per-phoneme features are built from the stored recording with the same model revision; training and calibration run on
 a CPU. The chosen threshold, the level $\varepsilon$ and the fingerprint of the calibration set are written
 into the model version, so every B1 verdict is reproducible.
 
-\paragraph{B2} LoRA fine-tuning runs outside the bot on a GPU (university cluster or cloud, TD-FN-74); only a
+\paragraph{B2} LoRA fine-tuning runs outside the bot on a GPU (university cluster or cloud); only a
 small file of adapter weights reaches the bot. B2's model version includes the hash of the base model, of
 the adapter and of the training set, so every attempt graded by B2 can be traced to the data the model was
 trained on.
@@ -329,25 +333,25 @@ and optional, the buttons are not coloured so as not to nudge, and the tutor wor
 consent deletes recordings and their annotations; ``delete my data'' removes every row and file of the learner.
 Logs contain pseudonyms and attempt identifiers but no Telegram IDs, message texts, audio or phonemes; a
 filter removes secrets such as the bot token; consent, deletion and annotation events are written only to the
-database, not to logs. Tests enforce these rules.
+database. Tests enforce these rules.
 
 \paragraph{Threat model} A STRIDE analysis covers spoofing (identity only from Telegram-signed user IDs; no
-inbound ports thanks to long polling), tampering (audio addressed by SHA-256; restore with verification;
-frozen tests against test gaming), information disclosure (pseudonymised exports; the agent reads learner
-data only locally and cannot modify originals or read secrets and the test part; files with owner-only permissions), denial of service (60-second limit) and
+inbound ports thanks to long polling) and tampering (audio addressed by SHA-256; restore with verification;
+write-protected tests against test gaming). It also covers information disclosure (pseudonymised exports; the agent reads learner
+data only locally and cannot modify originals or read secrets and the test part; files with owner-only permissions). Finally, it covers denial of service (60-second limit) and
 elevation of privilege (parameterised queries, dependency audit, a non-root container, and a hook that blocks
 non-existent packages).
 
-\paragraph{Closed pilot and security debt} Some measures --- encryption at rest, a hosting decision, formal
-operator status --- depend on institutional decisions. Rather than delay all work, the project runs a closed
+\paragraph{Closed pilot and security debt} Some measures (encryption at rest, a hosting decision, formal
+operator status) depend on institutional decisions. To keep the work moving, the project runs a closed
 pilot and records each postponed measure as a technical-debt item with an explicit trigger: items marked
 ``before strangers'' must be closed before anyone outside the closed circle is invited.
 
 \section{The development harness}\label{sec:impl-harness}
 
-The tutor was built by one author with Claude Code. The harness around the agent has four layers: context
+The tutor was built by one author with Claude Code. The harness around the agent has four layers. They are context
 (instructions, decisions and requirements the agent must know), enforcement (hooks executed by the
-environment, not by the model), roles (sub-agents with narrow tasks and limited rights) and the human
+environment), roles (sub-agents with narrow tasks and limited rights) and the human
 (decisions that cannot be delegated). Figure~\ref{fig:harness} shows the loop.
 
 \begin{figure}[ht]
@@ -393,7 +397,7 @@ notify & notification & Desktop notification when the agent waits for the human.
 
 \paragraph{Test-driven phases} A change goes through explicit phases. In the \emph{tests} phase a test-writer
 sub-agent writes failing tests and a test auditor checks that they can catch errors; the author accepts the
-tests. In the \emph{implementation} phase tests are frozen by the guard hook and the implementer writes code
+tests. In the \emph{implementation} phase tests are write-protected by the guard hook and the implementer writes code
 until all checks pass. Changing an accepted test requires going back to the tests phase with the author's
 consent; the journals record each such case.
 
@@ -401,13 +405,13 @@ consent; the journals record each such case.
 scribe) may change only their own areas; reviewers (code reviewer, architecture guardian, security auditor,
 test auditor, consistency auditor, direction reviewer) have no write access. The direction reviewer checks
 whether a change does what the author asked and stays within the agent's authority; when in doubt it must
-return STOP with questions for the author rather than a guess. A bot driver walks through the real handlers
+stop and return questions to the author. A bot driver walks through the real handlers
 in a console mode without Telegram, secrets or the learner database, and a learner simulator reads the
 interface as a beginner would, with the caveat that simulated students are not real ones
 \cite{SRC-083}.
 
 \paragraph{Decisions and journals} When there is a choice, the agent must present two to four options with
-pros and cons instead of choosing silently; the chosen and rejected options are recorded in an ADR. Fifty
+pros and cons; the chosen and rejected options are recorded in an ADR. Fifty
 ADRs exist, including rejected ideas such as Redis, webhooks, a Mini App and speech synthesis. Each session
 ends with a summary of requests, decisions, deviations and unverified items. Commits are prepared by a
 dedicated command that runs the checks, audits documentation consistency and asks the author to confirm each
@@ -416,13 +420,16 @@ commit and push.
 \section{Verification}\label{sec:impl-verification}
 
 The test suite runs in under a minute without the model or the network and currently has 736 passing tests.
-It combines unit tests of the domain, integration tests of repositories on SQLite (and PostgreSQL in CI),
-end-to-end tests of the bot flow through the dispatcher, architecture tests (layer contracts, migrations
+It combines unit tests of the domain, integration tests of repositories on SQLite (and PostgreSQL in CI) and
+end-to-end tests of the bot flow through the dispatcher. There are architecture tests (layer contracts, migrations
 match the schema, every use case is registered, logs contain no forbidden fields, documents link to existing
-files) and property-based tests that must hold for any reference and any model output: reading exactly the
-reference gives a perfect result; the score stays within 0--100 and every error points into the reference;
-the assessment is deterministic; ``excellent'' is given only without errors; an unread tail points to an
-existing syllable; and the best reference is the closest one, the first on ties \cite{SRC-096}. The suite
+files). There are also property-based tests that must hold for any reference and any model output. Reading exactly
+the reference gives a perfect result; the score stays within 0--100 and every error points into the reference;
+the assessment is deterministic. ``Excellent'' is given only without errors; an unread tail points to an
+existing syllable; and the best reference is the closest one, the first on ties.\footnote{The Hypothesis library,
+\url{https://hypothesis.readthedocs.io/} (accessed 18 October 2026).}
+
+The suite
 runs 300 random cases per property; a one-off run with 5\,000 cases per property found no violation. Line coverage is above
 97\,\% with a CI minimum of 80\,\%; mypy runs in strict mode. Continuous integration adds secret scanning,
 dependency vulnerability audit, declared-dependency checks, a static check of the workflows themselves and a
