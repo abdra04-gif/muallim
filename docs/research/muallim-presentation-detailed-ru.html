@@ -241,6 +241,13 @@ pre.json .l3 { background: #DDEFE6; }
 .demo .card2 { background: #FFFFFF; padding: 12px 20px; display: flex; flex-direction: column; gap: 6px; }
 .demo .card2.bot { border-left: 8px solid #C9622F; }
 .demo .card2.cls { border-left: 8px solid #1F6F55; }
+.card2.why { border-left: 8px solid #8A7A3C; background: #F6F5F0; margin-top: 6px; }
+.card2.why { padding: 8px 16px; gap: 2px; }
+.card2.why .lbl { font-size: 18px; }
+.card2.why .v { font-size: 20px; }
+.card2.why .s { font-size: 17px; line-height: 1.3; }
+.card2.why .n { font-size: 16px; color: #56635C; }
+
 .demo .asked { font-family: 'Noto Naskh Arabic', serif; font-size: 56px; line-height: 1.1; }
 .demo .v { font-size: 30px; font-weight: 600; }
 .demo .s { font-size: 24px; color: #46534C; line-height: 1.35; }
@@ -380,6 +387,47 @@ td.y { background: #DDEFE6; } td.n { background: #FBE3D6; } td.p { background: #
   var st = {letter: 'ba', vowel: 1, student: 3};
   function btn(parent, label, on, cls, fn) { var b = document.createElement('button'); b.textContent = label; b.className = (cls || '') + (on ? ' on' : ''); b.onclick = function (e) { e.stopPropagation(); fn(); }; parent.appendChild(b); }
   function esc(s) { return String(s).replace(/[&<>]/g, function (c) { return {'&': '&amp;', '<': '&lt;', '>': '&gt;'}[c]; }); }
+
+  var WHY = document.documentElement.lang === 'ru' ? {
+    t: 'Почему так', sys: 'заданное слышат {n} из 5 систем',
+    letter_substitution: 'другая буква: {b} вместо {a}',
+    madd_too_long: 'гласная протянута (тут бот часто слишком строг)',
+    madd_too_short: 'долгая гласная прозвучала коротко',
+    vowel_substitution: 'другая огласовка: бот услышал {b}',
+    vowel_missing: 'бот не услышал огласовку', sound_missing: 'бот не услышал часть звуков',
+    extra_sound: 'лишний звук после слога',
+    fragment_substitution: 'бот услышал совсем другое ({b})',
+    sound_substitution: 'бот услышал другой звук', shadda_missing: 'нет удвоения',
+    hiCls: 'проверяющий: прозвучало заданное', loCls: 'проверяющий: прозвучало {b}', midCls: 'проверяющий не уверен',
+    vOk: 'Прочитано верно.', vStudent: 'Скорее всего, ошибся ученик: почти все системы слышат другое.',
+    vBot: 'Скорее всего, ошибся бот, а не ученик.', vTeacher: 'Спорно — решит учитель.',
+    note: 'Подсказка по ответам систем, не мнение учителя.'
+  } : {
+    t: 'Why', sys: '{n} of 5 systems heard the target',
+    letter_substitution: 'another letter: {b} instead of {a}',
+    madd_too_long: 'vowel stretched (the bot is often too strict here)',
+    madd_too_short: 'a long vowel sounded short',
+    vowel_substitution: 'another vowel: the bot heard {b}',
+    vowel_missing: 'the bot did not hear the vowel', sound_missing: 'the bot did not hear part of the sounds',
+    extra_sound: 'an extra sound after the syllable',
+    fragment_substitution: 'the bot heard something else ({b})',
+    sound_substitution: 'the bot heard another sound', shadda_missing: 'no doubling',
+    hiCls: 'checker: the target was said', loCls: 'checker: {b} was said', midCls: 'checker unsure',
+    vOk: 'Read correctly.', vStudent: 'Most likely the learner erred: almost all systems hear something else.',
+    vBot: 'Most likely the bot erred, not the learner.', vTeacher: 'Unclear — a teacher decides.',
+    note: 'A hint from the systems’ outputs, not a teacher’s opinion. Recordings: open set (schoolchildren), not our learners.'
+  };
+  function why(it, c) {
+    var a = it.text.charAt(0), b = c.out.muaalem || '—';
+    var okN = ['muaalem', 'maroof', 'espeak', 'tarteel', 'whisper'].filter(function (k) { return c.ok[k]; }).length;
+    var A = '<bdi class="ar2">' + esc(a) + '</bdi>';
+    var lines = c.bot.errors.map(function (k) { var B = '<bdi class="ar2">' + esc(k === 'letter_substitution' ? b.charAt(0) : b) + '</bdi>'; return (WHY[k] || k).replace('{a}', A).replace('{b}', B); });
+    lines.push(c.cls.decision === 'accept' ? WHY.hiCls : c.cls.decision === 'error' ? WHY.loCls.replace('{b}', '<bdi class="ar2">' + esc(c.cls.best) + '</bdi>') : WHY.midCls);
+    lines.push(WHY.sys.replace('{n}', okN));
+    var botOk = c.bot.verdict !== 'failed', clsOk = c.cls.decision === 'accept';
+    var v = botOk && clsOk ? WHY.vOk : !clsOk && c.cls.decision === 'error' && okN <= 1 ? WHY.vStudent : !botOk && clsOk && okN >= 2 ? WHY.vBot : WHY.vTeacher;
+    return '<div class="card2 why"><p class="lbl">' + WHY.t + '</p><p class="v">' + v + '</p><p class="s">' + lines.join(' · ') + '</p><p class="s n">' + WHY.note + '</p></div>';
+  }
   function draw() {
     var dl = document.getElementById('dl'), dv = document.getElementById('dv'), ds = document.getElementById('ds'), dr = document.getElementById('dr');
     dl.innerHTML = ''; dv.innerHTML = ''; ds.innerHTML = '';
@@ -395,6 +443,7 @@ td.y { background: #DDEFE6; } td.n { background: #FBE3D6; } td.p { background: #
       '<div class="card2 bot"><p class="lbl">' + L.bot + '</p><p class="v">' + L[c.bot.verdict] + ' · ' + L.score + ' ' + c.bot.score + ' ' + L.of + '</p><p class="s">Muaalem ' + L.heard + ': <span class="ar2">' + esc(c.out.muaalem || '—') + '</span> → ' + errs + '</p></div>' +
       '<div class="card2 cls"><p class="lbl">' + L.cls + '</p><p class="v">' + dec + '</p><p class="s">' + L.p + ': ' + c.cls.p.toFixed(2).replace('.', L.dec) + '</p></div>' +
       '<div class="card2"><p class="lbl">' + L.other + '</p><table>' + others + '</table></div>';
+    var dw = document.getElementById('dw'); if (!dw) { dw = document.createElement('div'); dw.id = 'dw'; document.querySelector('.demo .ctl').appendChild(dw); } dw.innerHTML = why(it, c);
   }
   draw();
 })();

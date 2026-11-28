@@ -1,0 +1,1525 @@
+<title>Муаллим изнутри</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;700&family=PT+Serif:wght@700&family=Amiri:wght@400;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Учебник проекта: левая колонка — оглавление книги, справа — страницы-главы; акцент — чернила-бирюза, выделение «важно» — охра */
+:root{
+  --bg:#f5f7f6; --paper:#ffffff; --ink:#16232a; --muted:#56656c; --line:#d9e1df;
+  --accent:#0d6a61; --accent-soft:#e1f0ed; --warn:#9a5b0b; --warn-soft:#fbf0dc;
+  --code-bg:#eef2f1; --good:#1f7a3a; --bad:#b0362b;
+  --f-body:"Golos Text",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-head:"PT Serif",Georgia,"Times New Roman",serif;
+  --f-ar:"Amiri","Geeza Pro","Traditional Arabic",serif;
+  --f-mono:"JetBrains Mono",ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0f1719; --paper:#152124; --ink:#e4ecea; --muted:#9aaba8; --line:#28393c;
+  --accent:#5cc2b5; --accent-soft:#193633; --warn:#e3ad5c; --warn-soft:#33281a;
+  --code-bg:#1b2a2d; --good:#6fcf8a; --bad:#ef8a7e; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0f1719; --paper:#152124; --ink:#e4ecea; --muted:#9aaba8; --line:#28393c;
+  --accent:#5cc2b5; --accent-soft:#193633; --warn:#e3ad5c; --warn-soft:#33281a;
+  --code-bg:#1b2a2d; --good:#6fcf8a; --bad:#ef8a7e; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font:16px/1.6 var(--f-body)}
+a{color:var(--accent);text-underline-offset:2px}
+a:focus-visible,button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.wrap{display:grid;grid-template-columns:270px minmax(0,1fr);gap:40px;max-width:1240px;margin:0 auto;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:28px 80px}
+nav.toc{position:sticky;top:calc(env(safe-area-inset-top,0px) + 20px);align-self:start;max-height:calc(100vh - 40px);overflow:auto;padding-right:6px}
+.brand{font:700 22px/1.2 var(--f-head);margin:0 0 4px}
+.brand-sub{color:var(--muted);font-size:13px;margin:0 0 18px}
+.toc ol{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+.toc a{display:flex;gap:10px;align-items:baseline;padding:6px 8px;border-radius:6px;color:var(--ink);text-decoration:none;font-size:14.5px}
+.toc a:hover{background:var(--accent-soft)}
+.toc .n{font:600 12px var(--f-mono);color:var(--muted);min-width:22px}
+.toc .done .n{color:var(--good)}
+.toc .done .n::after{content:" ✓"}
+.toc .group{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:14px 8px 4px}
+main{min-width:0}
+section.mod{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:28px clamp(18px,4vw,40px);margin-bottom:28px;scroll-margin-top:20px}
+.eyebrow{font:600 12px var(--f-mono);letter-spacing:.06em;text-transform:uppercase;color:var(--accent);margin:0 0 6px}
+h1,h2,h3{font-family:var(--f-head);text-wrap:balance;line-height:1.25}
+h1{font-size:clamp(28px,4vw,38px);margin:0 0 10px}
+h2{font-size:26px;margin:0 0 6px}
+h3{font-size:19px;margin:28px 0 8px}
+p,li{max-width:72ch}
+.lead{font-size:17.5px;color:var(--muted);margin-top:0}
+.meta{display:flex;flex-wrap:wrap;gap:8px 16px;color:var(--muted);font-size:13.5px;margin:0 0 18px}
+.tbl{overflow-x:auto;margin:12px 0 16px;border:1px solid var(--line);border-radius:8px}
+table{border-collapse:collapse;width:100%;font-size:14.5px;font-variant-numeric:tabular-nums}
+th,td{text-align:left;vertical-align:top;padding:8px 12px;border-bottom:1px solid var(--line)}
+th{background:var(--code-bg);font-weight:600;font-size:13px}
+tr:last-child td{border-bottom:0}
+td.num,th.num{text-align:right;white-space:nowrap}
+code{font:13.5px var(--f-mono);background:var(--code-bg);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+pre{font:13px/1.55 var(--f-mono);background:var(--code-bg);padding:14px 16px;border-radius:8px;overflow-x:auto;margin:10px 0 14px}
+pre code{background:none;padding:0}
+.out{border-left:3px solid var(--accent);background:var(--accent-soft)}
+.ar{font-family:var(--f-ar);font-size:1.35em;direction:rtl;unicode-bidi:isolate}
+.note,.warn{border-radius:8px;padding:14px 18px;margin:16px 0}
+.note{background:var(--accent-soft)}
+.warn{background:var(--warn-soft)}
+.warn strong:first-child{color:var(--warn)}
+.note p,.warn p{margin:6px 0}
+.pill{display:inline-block;font:600 11.5px var(--f-mono);padding:2px 8px;border-radius:99px;border:1px solid var(--line);color:var(--muted);white-space:nowrap}
+.pill.now{border-color:var(--accent);color:var(--accent)}
+.pill.next{border-color:var(--warn);color:var(--warn)}
+.pill.part{border-color:var(--muted);color:var(--ink);border-style:dashed}
+.lvl{font-family:var(--f-mono);color:var(--warn);white-space:nowrap}
+.check{display:flex;align-items:center;gap:10px;margin-top:22px;padding-top:16px;border-top:1px dashed var(--line);font-size:14.5px}
+.check input{width:18px;height:18px;accent-color:var(--accent)}
+details{border:1px solid var(--line);border-radius:8px;padding:10px 14px;margin:8px 0}
+details summary{cursor:pointer;font-weight:600}
+details[open] summary{margin-bottom:6px}
+.qa summary{font-weight:500}
+.qa summary b{font-family:var(--f-mono);color:var(--accent);margin-right:6px}
+.flow{font:12.5px/1.45 var(--f-mono);white-space:pre}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin:12px 0}
+.cols>div{border:1px solid var(--line);border-radius:8px;padding:14px 16px;min-width:0}
+.cols h4{margin:0 0 6px;font-size:15px}
+.cols p{margin:0;font-size:14.5px}
+.top-tools{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:0 0 18px}
+.btn{font:500 13.5px var(--f-body);border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:6px;padding:6px 12px;cursor:pointer}
+.btn:hover{border-color:var(--accent)}
+@media (max-width:860px){
+  .wrap{grid-template-columns:minmax(0,1fr);gap:16px;padding-block:16px 60px}
+  nav.toc{position:static;max-height:none}
+  .toc ol{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+  section.mod{padding:20px 16px}
+}
+@media (prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
+</style>
+
+<div class="wrap">
+<nav class="toc" aria-label="Оглавление">
+  <p class="brand">Муаллим изнутри</p>
+  <p class="brand-sub">Курс автора: от нуля до ответов комиссии. Состояние на 20.11.2026.</p>
+  <ol id="toc">
+    <li class="group">Начало</li>
+    <li><a href="#start"><span class="n">00</span>Картина за 15 минут</a></li>
+    <li><a href="#plan"><span class="n">··</span>План на 10 недель</a></li>
+    <li class="group">Техника</li>
+    <li><a href="#m1"><span class="n">01</span>Основы: Python, SQL, git</a></li>
+    <li><a href="#m2"><span class="n">02</span>Как устроен бот</a></li>
+    <li><a href="#code"><span class="n">03</span>Код бота изнутри</a></li>
+    <li><a href="#m3"><span class="n">04</span>Модель и обучение</a></li>
+    <li><a href="#life"><span class="n">05</span>Жизнь голосового</a></li>
+    <li><a href="#m4"><span class="n">06</span>Практикум на Python</a></li>
+    <li><a href="#ops"><span class="n">07</span>Эксплуатация и право</a></li>
+    <li class="group">Диплом</li>
+    <li><a href="#m5"><span class="n">08</span>Мой диплом изнутри</a></li>
+    <li><a href="#m6"><span class="n">09</span>Статьи и зачем они</a></li>
+    <li><a href="#m7"><span class="n">10</span>Бизнес-часть и живой показ</a></li>
+    <li><a href="#m8"><span class="n">11</span>Защита: вопросы и ответы</a></li>
+    <li class="group">Справка</li>
+    <li><a href="#numbers"><span class="n">№</span>Шпаргалка цифр</a></li>
+    <li><a href="#terms"><span class="n">Aa</span>Словарь RU · EN · AR</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<!-- ============ 00 ============ -->
+<section class="mod" id="start">
+  <p class="eyebrow">00 · Начало</p>
+  <h1>Как устроен мой бот и что мне нужно знать</h1>
+  <p class="lead">Курс для автора, который пока не знает Python, баз данных и устройства распознавания речи, но должен понимать проект целиком и отвечать на вопросы комиссии. Отмечайте пройденные модули галочкой внизу каждого раздела: отметки хранятся только в вашем браузере.</p>
+  <div class="meta"><span>Версия бота 0.6.0</span><span>87 решений (ADR)</span><span>107 файлов тестов</span><span>15 миграций базы</span><span>фаза 3: 8 904 записи</span></div>
+
+  <div class="warn">
+    <p><strong>Главное изменение ноября 2026 — модель.</strong> 19 ноября решено (ADR-0086, ADR-0087): для новичков бот будет слушать моделью <b>MostafaMaroof</b> (<code>wav2vec2-arabic-phoneme-asr</code>, по автору Мустафе Маруфу) способом «варианты карточки». Muaalem остаётся в коде, но для новичков будет выключена до режима таджвида.</p>
+    <p><span class="pill now">сейчас в коде</span> Muaalem · <span class="pill next">следующий шаг</span> перенос MostafaMaroof в бот (<code>/feature</code>, уровень L).</p>
+    <p>На защите говорите так: «начали с Muaalem, измерили на записях учеников, перешли на MostafaMaroof, потому что…». Это сильная сторона работы.</p>
+  </div>
+
+  <h3>Что вы могли не учесть — восемь вещей, о которых спросят</h3>
+  <div class="tbl"><table>
+    <tr><th>Что</th><th>Почему важно</th><th>Где подробно</th></tr>
+    <tr><td>Голос сохраняется только при согласии; ADR-0085 предлагает «строку-уведомление», а Telegram требует явного активного согласия для ML</td><td>без явного согласия нельзя ни обучать, ни публиковать</td><td><a href="#ops">07</a></td></tr>
+    <tr><td>Бот работает на вашем ноутбуке</td><td>закрыли крышку — бот молчит; на защите это оценка C</td><td><a href="#ops">07</a>, <a href="#m7">10</a></td></tr>
+    <tr><td>Копии базы и голосов не по расписанию и не зашифрованы</td><td>сломается диск — пропадёт весь пилот</td><td><a href="#life">05</a>, шаг ③</td></tr>
+    <tr><td>Данных будет мало: около 5 часов речи</td><td>полное дообучение рискованно; план — пороги, проверщик, LoRA, агентная оптимизация</td><td><a href="#life">05</a>, шаг ⑥</td></tr>
+    <tr><td>Обученную модель нельзя «разучить» запись ученика</td><td>это надо честно написать в согласии</td><td><a href="#life">05</a>, шаг ⑪</td></tr>
+    <tr><td>В главе 3 B0 — Muaalem, а бот переходит на MostafaMaroof</td><td>текст и бот отвечают на «что такое B0?» по-разному</td><td><a href="#m5">08</a></td></tr>
+    <tr><td>Учитель видит ответ бота при разметке</td><td>может соглашаться по подсказке — главная угроза валидности</td><td><a href="#life">05</a>, шаг ④</td></tr>
+    <tr><td>«كَطَبَ» вместо «كَتَبَ» сейчас получает «засчитано»</td><td>пороги считают долю совпавших звуков, а не тяжесть ошибки</td><td><a href="#m4">06</a>, задание 1</td></tr>
+  </table></div>
+
+  <h3>Проект одной фразой</h3>
+  <p>Telegram-бот, в котором русскоязычный взрослый учится читать по-арабски по букварю «Аль-Муаллим ас-Сани»: читает строку книги голосом, бот распознаёт звуки, находит ошибки и объясняет их по-русски. Каждая попытка сохраняется, чтобы преподаватели её разметили и мы измерили, насколько точно машина находит ошибки новичков.</p>
+
+  <h3>Что происходит, когда ученик отправляет голосовое</h3>
+<pre class="flow">Ученик        Telegram              Наш бот (Python)                       Хранилище
+  │ 🎤 голосовое  │                       │                                     │
+  ├──────────────►│ сервер хранит .ogg    │                                     │
+  │               │◄── «есть новое?» ─────┤ 1. long polling (aiogram)           │
+  │               ├──── сообщение ───────►│ 2. какая карточка на экране         │
+  │               │◄──── скачать файл ────┤ 3. ffmpeg: .ogg → 16 000 чисел/с    │
+  │               │                       │ 4. модель: звук → фонемы            │
+  │               │                       │ 5. сравнить с эталоном → ошибки     │
+  │               │                       │ 6. пороги → балл и вердикт          │
+  │               │                       │ 7. текст ошибки по-русски           │
+  │               │                       ├── попытка, ошибки, аудио ──────────►│ PostgreSQL
+  │               │◄──── ответ ученику ───┤ 8. разбор «как надо → как у тебя»   │ + файлы
+  │◄──────────────┤                       │                                     │</pre>
+  <p>Так бот работает <b>сейчас</b> (Muaalem: «записать, что услышано, и сравнить»). <b>После перехода</b> шаги 4–6 заменит проверка «варианты карточки»: бот заранее составит верное чтение и типичные ошибки, а модель скажет, на что запись похожа больше. Ответов три: «засчитано», «ошибка» с местом, «прочитай ещё раз».</p>
+
+  <h3>Из чего сделан бот</h3>
+  <div class="tbl"><table>
+    <tr><th>Что</th><th>Чем</th><th>Зачем, простыми словами</th></tr>
+    <tr><td>Язык</td><td>Python 3.12</td><td>на нём написаны почти все модели речи и библиотека для Telegram</td></tr>
+    <tr><td>Telegram</td><td>aiogram 3</td><td>получает сообщения и отправляет ответы</td></tr>
+    <tr><td>Распознавание сейчас</td><td>Quran Muaalem (<code>quran-muaalem</code>, <code>quran-transcript</code>)</td><td>голос → последовательность звуков (фонем)</td></tr>
+    <tr><td>Распознавание после перехода</td><td>MostafaMaroof (wav2vec 2.0 XLSR-53, <code>transformers</code>)</td><td>на какой вариант карточки похожа запись</td></tr>
+    <tr><td>Звук</td><td>ffmpeg</td><td>голосовое Telegram → формат, который понимает модель</td></tr>
+    <tr><td>База данных</td><td>PostgreSQL 16</td><td>ученики, попытки, ошибки, разметка учителей</td></tr>
+    <tr><td>База из Python</td><td>SQLAlchemy 2 + asyncpg</td><td>запросы к базе на Python</td></tr>
+    <tr><td>Изменения схемы</td><td>Alembic</td><td>миграции: записанные шаги, как менялись таблицы</td></tr>
+    <tr><td>Сборка программы</td><td>dishka</td><td>соединяет части бота (внедрение зависимостей)</td></tr>
+    <tr><td>Учебная программа</td><td>YAML в <code>curriculum/</code></td><td>книга по урокам и строкам, тексты объяснений</td></tr>
+    <tr><td>Пакеты</td><td>uv</td><td>ставит библиотеки и запускает команды</td></tr>
+    <tr><td>Проверки</td><td>pytest, ruff, mypy, import-linter</td><td>тесты, стиль, типы, слои</td></tr>
+    <tr><td>Запуск базы</td><td>Docker</td><td>PostgreSQL в «контейнере» на Mac</td></tr>
+  </table></div>
+
+  <h3>Три мысли, которые надо запомнить</h3>
+  <ol>
+    <li><b>Бот не угадывает, что прочитал ученик.</b> Он знает, какая строка на экране, и проверяет, прочитана ли она.</li>
+    <li><b>Готовые модели обучены не на наших учениках.</b> Muaalem — на чтецах-экспертах, MostafaMaroof — на наборе IqraEval (во многом синтетическая речь). Как они работают на взрослых русскоязычных новичках, никто не измерял. Это RQ-1.</li>
+    <li><b>Попытка — единица данных.</b> Каждая попытка хранит полный след: что было на экране, что услышала модель, какие пороги действовали, какая версия модели. Из этого получится датасет (RQ-2).</li>
+  </ol>
+  <div class="note"><p><b>Ссылки на файлы проекта</b> ведут в ваш приватный репозиторий на GitHub (<code>abdra04-gif/muallim</code>), открываются, когда вы вошли в GitHub. В VS Code тот же файл найдёт <code>⌘P</code> и путь.</p></div>
+  <label class="check"><input type="checkbox" id="done-start" data-mod="start"> Прочитал, могу пересказать путь голосового</label>
+</section>
+
+<!-- ============ PLAN ============ -->
+<section class="mod" id="plan">
+  <p class="eyebrow">План</p>
+  <h2>12 недель, около часа в день</h2>
+  <div class="tbl"><table>
+    <tr><th class="num">Неделя</th><th>Что делать</th><th>Результат недели</th></tr>
+    <tr><td class="num">1</td><td>Раздел 00 + модуль 01: Python — переменные, функции, списки, словари</td><td>читаете простую функцию в <code>domain/</code></td></tr>
+    <tr><td class="num">2</td><td>Python: классы, <code>dataclass</code>, <code>enum</code>, импорты; модуль 06, задания 1–2</td><td>понимаете <code>domain/policy.py</code></td></tr>
+    <tr><td class="num">3</td><td>SQL и PostgreSQL; модуль 06, задание 5</td><td>сами пишете <code>SELECT</code> к <code>attempts</code></td></tr>
+    <tr><td class="num">4</td><td>git, терминал, uv, асинхронность</td><td>запускаете <code>make try</code> и понимаете вывод</td></tr>
+    <tr><td class="num">5</td><td>Модуль 02: Telegram, aiogram, слои, база проекта</td><td>рисуете схему бота по памяти</td></tr>
+    <tr><td class="num">6</td><td>Модуль 03: четыре фрагмента кода, хуки и агенты</td><td>объясняете <code>recitation.py</code> построчно</td></tr>
+    <tr><td class="num">7</td><td>Модуль 04: звук, нейросети, CTC, wav2vec 2.0, фаза 3</td><td>объясняете 76 % и его оговорки</td></tr>
+    <tr><td class="num">8</td><td>Модуль 05: жизнь голосового, все 11 шагов; модуль 06, задания 3–4</td><td>проводите одну запись от микрофона до новой модели</td></tr>
+    <tr><td class="num">9</td><td>Модуль 07: сервер, копии, угрозы, законы</td><td>отвечаете, где живут данные и кто за них отвечает</td></tr>
+    <tr><td class="num">10</td><td>Модуль 08: свой диплом; модуль 09: пять главных статей</td><td>называете цель, задачи, объект, предмет, новизну</td></tr>
+    <tr><td class="num">11</td><td>Модуль 10: бизнес-часть и живой показ</td><td>сценарий показа на 2 минуты</td></tr>
+    <tr><td class="num">12</td><td>Модуль 11: репетиция защиты (<code>/defense-drill</code>)</td><td>отвечаете на 40 вопросов без шпаргалки</td></tr>
+  </table></div>
+  <h3>Как учиться с агентом</h3>
+  <ul>
+    <li>Открывайте файл из курса и спрашивайте: «объясни эту строку», «что будет, если убрать это».</li>
+    <li>«Проверь меня по модулю 02» — агент задаст вопросы и не будет подсказывать.</li>
+    <li>Прочитали статью — напишите своими словами, что поняли: навык <code>reading-cycle</code> оформит карточку.</li>
+    <li><code>make try a='"/start" "▶ Начать" "🎤"'</code> показывает бота в терминале без Telegram.</li>
+  </ul>
+</section>
+
+<!-- ============ 01 ============ -->
+<section class="mod" id="m1">
+  <p class="eyebrow">01 · Техника</p>
+  <h2>Основы: Python, базы данных, git, терминал</h2>
+  <p class="lead">Цель — читать код проекта и понимать, что делает строка. Профессиональным программистом становиться не нужно.</p>
+
+  <h3>Python <span class="pill">2 недели</span></h3>
+  <div class="tbl"><table>
+    <tr><th>Тема</th><th>Пример в проекте</th></tr>
+    <tr><td>Переменные, числа, строки</td><td><code>pass_threshold: int = 80</code> в <a href="https://github.com/abdra04-gif/muallim/blob/main/src/muallim/domain/policy.py">domain/policy.py</a></td></tr>
+    <tr><td>Условия <code>if / else</code></td><td><code>GradingPolicy.verdict()</code>: какой вердикт при каком балле</td></tr>
+    <tr><td>Функции <code>def</code>, <code>return</code></td><td><code>assess(reference, heard)</code> в <a href="https://github.com/abdra04-gif/muallim/blob/main/src/muallim/domain/assessment.py">domain/assessment.py</a></td></tr>
+    <tr><td>Классы, <code>@dataclass</code>, <code>Enum</code></td><td><code>Verdict</code> (excellent, passed, failed), <code>ErrorKind</code> (10 видов ошибок)</td></tr>
+    <tr><td>Модули и <code>import</code></td><td>почему <code>domain/</code> не импортирует <code>infrastructure/</code> (модуль 02)</td></tr>
+    <tr><td>Типы (<code>str</code>, <code>int | None</code>)</td><td>везде; проверяет <code>mypy --strict</code></td></tr>
+    <tr><td>Исключения <code>try / except</code></td><td><a href="https://github.com/abdra04-gif/muallim/blob/main/src/muallim/presentation/telegram/handlers/voice.py">handlers/voice.py</a>: что делать, если модель не распознала запись</td></tr>
+    <tr><td>Асинхронность <code>async / await</code></td><td><code>async def on_voice(...)</code></td></tr>
+    <tr><td>Тесты <code>pytest</code></td><td><a href="https://github.com/abdra04-gif/muallim/blob/main/tests/unit/test_assessment.py">tests/unit/test_assessment.py</a></td></tr>
+  </table></div>
+  <div class="tbl"><table>
+    <tr><th>Курс или видео</th><th>Язык</th><th>Зачем</th></tr>
+    <tr><td><a href="https://stepik.org/course/58852">«Поколение Python» для начинающих (Stepik)</a></td><td>RU</td><td>лучший бесплатный старт с задачами; минимум — первые 4 модуля</td></tr>
+    <tr><td><a href="https://stepik.org/course/67">«Программирование на Python» (Stepik)</a></td><td>RU</td><td>короче, хорошо даёт основы</td></tr>
+    <tr><td><a href="https://education.yandex.ru/handbook/python">Хендбук Яндекса по Python</a></td><td>RU</td><td>учебник по главам</td></tr>
+    <tr><td><a href="https://cs50.harvard.edu/python/">CS50P, Гарвард</a></td><td>EN</td><td>видеолекции с субтитрами; лекция 8 — классы</td></tr>
+    <tr><td><a href="https://docs.python.org/3/tutorial/">Официальный учебник Python</a></td><td>EN</td><td>справочник</td></tr>
+    <tr><td><a href="https://realpython.com/async-io-python/">Async IO in Python (Real Python)</a></td><td>EN</td><td>что такое <code>async/await</code></td></tr>
+    <tr><td><a href="https://www.youtube.com/results?search_query=asyncio+python+%D0%B4%D0%BB%D1%8F+%D0%BD%D0%B0%D1%87%D0%B8%D0%BD%D0%B0%D1%8E%D1%89%D0%B8%D1%85">YouTube: «asyncio python для начинающих»</a></td><td>RU</td><td>видео по асинхронности</td></tr>
+  </table></div>
+  <div class="note"><p><b>Почему боту нужен async.</b> Бот одновременно ждёт сообщения многих учеников, базу и модель. Без async пока проверяется голосовое одного, другой ждёт. Тяжёлую модель запускают в отдельном потоке: <code>asyncio.to_thread(self._run, …)</code> в <a href="https://github.com/abdra04-gif/muallim/blob/main/src/muallim/infrastructure/asr/muaalem.py">infrastructure/asr/muaalem.py</a>.</p></div>
+
+  <h3>Базы данных и SQL <span class="pill">1 неделя</span></h3>
+  <div class="tbl"><table>
+    <tr><th>Понятие</th><th>Простыми словами</th><th>В проекте</th></tr>
+    <tr><td>Таблица, строка, столбец</td><td>как лист Excel, но со строгими правилами</td><td><code>attempts</code>: строка = попытка</td></tr>
+    <tr><td>Первичный ключ</td><td>номер, который никогда не повторяется</td><td><code>attempts.id</code> (UUID)</td></tr>
+    <tr><td>Внешний ключ</td><td>ссылка на строку другой таблицы</td><td><code>attempts.learner_id → learners.id</code></td></tr>
+    <tr><td><code>ON DELETE CASCADE</code></td><td>удалил ученика — удалились его попытки</td><td>право на удаление (ADR-0010)</td></tr>
+    <tr><td><code>CHECK</code></td><td>база сама не пустит неверное значение</td><td><code>score BETWEEN 0 AND 100</code> (ADR-0055)</td></tr>
+    <tr><td><code>SELECT … WHERE</code>, <code>JOIN</code>, <code>GROUP BY</code></td><td>достать, соединить, посчитать по группам</td><td>отчёты в <a href="https://github.com/abdra04-gif/muallim/tree/main/analytics/sql">analytics/sql/</a></td></tr>
+    <tr><td>Индекс</td><td>оглавление для быстрого поиска</td><td><code>index=True</code> у <code>learner_id</code></td></tr>
+    <tr><td>Транзакция</td><td>все изменения вместе или ни одного</td><td>попытка и её ошибки сохраняются вместе</td></tr>
+    <tr><td>Миграция</td><td>записанный шаг изменения схемы</td><td><a href="https://github.com/abdra04-gif/muallim/tree/main/migrations/versions">migrations/versions/</a>, Alembic</td></tr>
+    <tr><td>Роли и права</td><td>кто что может делать</td><td>владелец, бот, просмотр (ADR-0054)</td></tr>
+  </table></div>
+  <div class="tbl"><table>
+    <tr><th>Курс</th><th>Язык</th></tr>
+    <tr><td><a href="https://stepik.org/course/63054">Интерактивный тренажёр по SQL (Stepik)</a></td><td>RU</td></tr>
+    <tr><td><a href="https://sqlbolt.com">SQLBolt — уроки в браузере</a></td><td>EN</td></tr>
+    <tr><td><a href="https://postgrespro.ru/education/books/sqlprimer">Моргунов «PostgreSQL. Основы языка SQL» (Postgres Pro, бесплатно)</a></td><td>RU</td></tr>
+    <tr><td><a href="https://postgrespro.ru/docs/postgresql">Документация PostgreSQL на русском</a></td><td>RU</td></tr>
+    <tr><td><a href="https://www.youtube.com/results?search_query=SQL+%D0%B4%D0%BB%D1%8F+%D0%BD%D0%B0%D1%87%D0%B8%D0%BD%D0%B0%D1%8E%D1%89%D0%B8%D1%85+PostgreSQL">YouTube: «SQL для начинающих PostgreSQL»</a></td><td>RU</td></tr>
+  </table></div>
+  <p>Практика в проекте — ноутбуки в <a href="https://github.com/abdra04-gif/muallim/tree/main/notebooks">notebooks/</a> со входом «только чтение» (ADR-0067). Как смотреть данные — <a href="https://github.com/abdra04-gif/muallim/blob/main/docs/data/browsing.md">docs/data/browsing.md</a>, как писать запросы — <a href="https://github.com/abdra04-gif/muallim/blob/main/docs/data/sql-guide.md">docs/data/sql-guide.md</a>.</p>
+
+  <h3>Терминал, git, uv, Docker <span class="pill">1 неделя</span></h3>
+  <div class="tbl"><table>
+    <tr><th>Инструмент</th><th>Что делает</th><th>Где учить</th></tr>
+    <tr><td>Терминал</td><td>команды текстом: <code>cd</code>, <code>ls</code>, <code>make …</code></td><td><a href="https://www.youtube.com/results?search_query=%D1%82%D0%B5%D1%80%D0%BC%D0%B8%D0%BD%D0%B0%D0%BB+macOS+%D0%B4%D0%BB%D1%8F+%D0%BD%D0%B0%D1%87%D0%B8%D0%BD%D0%B0%D1%8E%D1%89%D0%B8%D1%85">YouTube: терминал macOS</a></td></tr>
+    <tr><td>git</td><td>история изменений, коммиты, ветки</td><td><a href="https://git-scm.com/book/ru/v2">Pro Git на русском</a> (главы 1–3), игра <a href="https://learngitbranching.js.org/?locale=ru_RU">Learn Git Branching</a></td></tr>
+    <tr><td>uv</td><td>ставит библиотеки, запускает Python</td><td><a href="https://docs.astral.sh/uv/">docs.astral.sh/uv</a></td></tr>
+    <tr><td>make</td><td>короткие имена длинных команд</td><td>прочитайте <a href="https://github.com/abdra04-gif/muallim/blob/main/Makefile">Makefile</a></td></tr>
+    <tr><td>Docker</td><td>PostgreSQL в контейнере (<code>make db-up</code>)</td><td><a href="https://www.youtube.com/results?search_query=Docker+%D0%B7%D0%B0+20+%D0%BC%D0%B8%D0%BD%D1%83%D1%82">YouTube: Docker за 20 минут</a></td></tr>
+  </table></div>
+  <div class="warn"><p><strong>Ветки.</strong> В основной папке <code>main</code> может отставать от GitHub (20.11 отставала на 9 коммитов — там и было решение о модели). Проверка: <code>git log --oneline main..origin/main</code>. Обновить: <code>git pull</code>.</p></div>
+
+  <h3>Как устроено качество кода</h3>
+  <div class="tbl"><table>
+    <tr><th>Проверка</th><th>Что ловит</th><th>Почему важно для диплома</th></tr>
+    <tr><td><code>pytest</code></td><td>код делает не то</td><td>поведение бота проверяется автоматически</td></tr>
+    <tr><td><code>ruff</code>, <code>mypy --strict</code></td><td>стиль, типы</td><td>меньше падений у учеников</td></tr>
+    <tr><td><code>import-linter</code></td><td>нарушение слоёв</td><td>архитектуру проверяет машина (ADR-0002)</td></tr>
+    <tr><td><code>pip-audit</code>, <code>gitleaks</code></td><td>уязвимые библиотеки, секреты</td><td>безопасность данных учеников</td></tr>
+    <tr><td>TDD с фазами</td><td>агент не может подогнать тесты</td><td>ADR-0011; SRC-027: агенты правят тесты, чтобы пройти</td></tr>
+  </table></div>
+  <details><summary>Самопроверка</summary><ul>
+    <li>Какой вердикт при балле 85 без ошибок? (прочитайте <code>GradingPolicy.verdict()</code>)</li>
+    <li>Почему у попытки ученик хранится ключом, а не именем?</li>
+    <li>Зачем миграции, если таблицу можно изменить руками?</li>
+  </ul></details>
+  <label class="check"><input type="checkbox" id="done-m1" data-mod="m1"> Модуль 01 пройден</label>
+</section>
+
+<!-- ============ 02 ============ -->
+<section class="mod" id="m2">
+  <p class="eyebrow">02 · Техника</p>
+  <h2>Как устроен бот: Telegram, архитектура, база данных</h2>
+  <p class="lead">Цель — нарисовать бота по памяти и показать, в каком файле происходит каждый шаг. Главный документ — <a href="https://github.com/abdra04-gif/muallim/blob/main/docs/architecture/overview.md">docs/architecture/overview.md</a>.</p>
+
+  <h3>Что происходит в Telegram</h3>
+  <p>Бот — обычная программа с секретным <b>токеном</b> от @BotFather. Сообщение ученика попадает на сервер Telegram, а бот каждые несколько секунд спрашивает «есть новое?» — это <b>long polling</b>. Второй способ, <b>webhook</b>, требует публичного сервера с HTTPS; на время пилота отклонён (ADR-0008).</p>
+  <div class="tbl"><table>
+    <tr><th>Понятие</th><th>Что это</th><th>Где в проекте</th></tr>
+    <tr><td>Update</td><td>любое событие: сообщение, нажатие кнопки</td><td>aiogram раздаёт обработчикам</td></tr>
+    <tr><td>Voice</td><td>файл OGG/Opus, у него есть <code>file_id</code>; скачивается отдельно</td><td><code>bot.download(m.voice, …)</code></td></tr>
+    <tr><td>Inline-кнопки, CallbackQuery</td><td>кнопки под сообщением и их нажатия</td><td><a href="https://github.com/abdra04-gif/muallim/blob/main/src/muallim/presentation/telegram/keyboards.py">keyboards.py</a>, <a href="https://github.com/abdra04-gif/muallim/tree/main/src/muallim/presentation/telegram/handlers">handlers/</a></td></tr>
+    <tr><td>Редактирование сообщения</td><td>экран меняется, чат не засоряется</td><td>«одно окно» (ADR-0024)</td></tr>
+    <tr><td>FSM</td><td>бот помнит, на каком шаге разговора человек</td><td>учитель, разметчик (ADR-0049)</td></tr>
+    <tr><td>Команды</td><td><code>/start</code>, <code>/annotate</code></td><td><a href="https://github.com/abdra04-gif/muallim/blob/main/src/muallim/presentation/telegram/handlers/commands.py">handlers/commands.py</a></td></tr>
+  </table></div>
+  <div class="tbl"><table>
+    <tr><th>Что прочитать</th><th>Язык</th></tr>
+    <tr><td><a href="https://mastergroosha.github.io/aiogram-3-guide/">MasterGroosha «Пишем Telegram-ботов с aiogram 3.x»</a> — главы «Знакомство», «Сообщения», «Кнопки», «FSM»</td><td>RU</td></tr>
+    <tr><td><a href="https://docs.aiogram.dev/">Документация aiogram</a></td><td>EN</td></tr>
+    <tr><td><a href="https://core.telegram.org/bots">Telegram: Bots, введение для разработчиков</a></td><td>EN</td></tr>
+    <tr><td><a href="https://core.telegram.org/bots/api">Справочник Bot API</a></td><td>EN</td></tr>
+    <tr><td><a href="https://telegram.org/tos/bot-developers">Условия для разработчиков ботов</a>, §4.3: данные для ML — только с явного согласия (SRC-033)</td><td>EN</td></tr>
+  </table></div>
+
+  <h3>Слои архитектуры</h3>
+  <p>Каждый слой знает только о нижних. Это проверяет машина: если домен импортирует базу, проверка падает (ADR-0002).</p>
+<pre class="flow">┌───────────────────────────────────────────────────────────┐
+│ bootstrap      — склейка: конфиг, DI (di.py), запуск      │
+├───────────────────────────────────────────────────────────┤
+│ presentation   — Telegram: обработчики, кнопки, тексты    │
+│ research       — отчёты, разметка, датасет                │
+├───────────────────────────────────────────────────────────┤
+│ infrastructure — PostgreSQL, модель, ffmpeg, файлы, YAML  │
+├───────────────────────────────────────────────────────────┤
+│ application    — сценарии (use_cases) и порты (ports)     │
+├───────────────────────────────────────────────────────────┤
+│ domain         — правила оценки, ошибки, пороги           │
+│                  (только стандартный Python)              │
+└───────────────────────────────────────────────────────────┘</pre>
+  <div class="tbl"><table>
+    <tr><th>Слой</th><th>Папка</th><th>Отвечает на вопрос</th></tr>
+    <tr><td>domain</td><td><a href="https://github.com/abdra04-gif/muallim/tree/main/src/muallim/domain">src/muallim/domain/</a></td><td>как правильно оценить чтение?</td></tr>
+    <tr><td>application</td><td><a href="https://github.com/abdra04-gif/muallim/tree/main/src/muallim/application">src/muallim/application/</a></td><td>что бот делает по шагам?</td></tr>
+    <tr><td>infrastructure</td><td><a href="https://github.com/abdra04-gif/muallim/tree/main/src/muallim/infrastructure">src/muallim/infrastructure/</a></td><td>чем конкретно это делается?</td></tr>
+    <tr><td>presentation</td><td><a href="https://github.com/abdra04-gif/muallim/tree/main/src/muallim/presentation/telegram">src/muallim/presentation/telegram/</a></td><td>как показать в Telegram?</td></tr>
+    <tr><td>research</td><td><a href="https://github.com/abdra04-gif/muallim/tree/main/src/muallim/research">src/muallim/research/</a></td><td>что видит исследователь?</td></tr>
+    <tr><td>bootstrap</td><td><a href="https://github.com/abdra04-gif/muallim/tree/main/src/muallim/bootstrap">src/muallim/bootstrap/</a></td><td>как всё собрать и запустить?</td></tr>
+  </table></div>
+
+  <h3>Порты и адаптеры: почему модель можно заменить</h3>
+  <p><b>Порт</b> — описание того, что нужно сценарию: «что-то с методом <code>recognize(audio, text)</code>» (<code>PronunciationRecognizer</code> в <a href="https://github.com/abdra04-gif/muallim/blob/main/src/muallim/application/ports/recognition.py">application/ports/recognition.py</a>). <b>Адаптер</b> — конкретная реализация: <code>MuaalemRecognizer</code>, заглушка <code>StubRecognizer</code>. Что подставить, решает одно место — функция <code>recognizer</code> в <a href="https://github.com/abdra04-gif/muallim/blob/main/src/muallim/bootstrap/di.py">bootstrap/di.py</a>.</p>
+  <p>Поэтому <b>переход на MostafaMaroof — новый адаптер рядом и выбор в <code>di.py</code></b>. Сценарии, база и Telegram не меняются (ADR-0006, ADR-0087 п. 2). Хороший ответ на вопрос «а если появится модель лучше?».</p>
+  <p><b>DI</b> — части программы не создают друг друга сами, их «вручает» контейнер (dishka, ADR-0003). Тесты вручают заглушки вместо модели и базы, поэтому идут меньше 10 секунд.</p>
+  <div class="tbl"><table>
+    <tr><th>Про такую архитектуру</th><th>Язык</th></tr>
+    <tr><td><a href="https://www.cosmicpython.com/book/preface.html">Cosmic Python (Architecture Patterns with Python)</a> — ровно наш подход; введение и главы 1–4</td><td>EN</td></tr>
+    <tr><td><a href="https://www.youtube.com/results?search_query=%D1%87%D0%B8%D1%81%D1%82%D0%B0%D1%8F+%D0%B0%D1%80%D1%85%D0%B8%D1%82%D0%B5%D0%BA%D1%82%D1%83%D1%80%D0%B0+%D0%BF%D1%80%D0%BE%D1%81%D1%82%D1%8B%D0%BC%D0%B8+%D1%81%D0%BB%D0%BE%D0%B2%D0%B0%D0%BC%D0%B8">YouTube: «чистая архитектура простыми словами»</a></td><td>RU</td></tr>
+    <tr><td><a href="https://www.youtube.com/results?search_query=hexagonal+architecture+ports+and+adapters">YouTube: hexagonal architecture, ports and adapters</a></td><td>EN</td></tr>
+  </table></div>
+  <p><b>Смысловые области.</b> Строка книги в «Обучении» — эталон в «Оценке» — попытка в «Исследовании». Оценка не знает, кто ученик; отчёты не знают о Telegram. Поэтому данные исследования отделены от личных данных.</p>
+
+  <h3>Путь голосового по файлам — выучить</h3>
+  <div class="tbl"><table>
+    <tr><th class="num">Шаг</th><th>Что происходит</th><th>Файл</th></tr>
+    <tr><td class="num">1</td><td>aiogram вызывает обработчик</td><td><code>handlers/voice.py</code>, <code>on_voice</code></td></tr>
+    <tr><td class="num">2</td><td>какая карточка на экране (хранится в БД)</td><td><code>use_cases/screen.py</code>, <code>learner_settings</code> (ADR-0061)</td></tr>
+    <tr><td class="num">3</td><td>можно ли её читать (правило, алфавит — только смотреть)</td><td><code>item.is_checkable</code></td></tr>
+    <tr><td class="num">4</td><td>скачать файл, показать «Слушаю…»</td><td><code>bot.download</code>, <code>texts.LISTENING</code></td></tr>
+    <tr><td class="num">5</td><td>OGG → 16 000 чисел в секунду, один канал</td><td><a href="https://github.com/abdra04-gif/muallim/blob/main/src/muallim/infrastructure/audio/ffmpeg.py">infrastructure/audio/ffmpeg.py</a></td></tr>
+    <tr><td class="num">6</td><td>текст карточки → эталонные фонемы</td><td><code>muaalem.py: _references</code> (<code>quran-transcript</code>)</td></tr>
+    <tr><td class="num">7</td><td>модель: звук → «что услышано»</td><td><code>muaalem.py: recognize → _run</code></td></tr>
+    <tr><td class="num">8</td><td>выравнивание эталона и услышанного → ошибки</td><td><code>domain/assessment.py: assess</code> (<code>difflib.SequenceMatcher</code>)</td></tr>
+    <tr><td class="num">9</td><td>балл и вердикт (80 — засчитано, 90 без ошибок — отлично)</td><td><code>domain/policy.py: GradingPolicy</code></td></tr>
+    <tr><td class="num">10</td><td>текст объяснения по-русски</td><td><a href="https://github.com/abdra04-gif/muallim/blob/main/curriculum/feedback.ru.yaml">curriculum/feedback.ru.yaml</a>, <code>application/feedback.py</code></td></tr>
+    <tr><td class="num">11</td><td>сохранить попытку, ошибки, аудио, след решения</td><td><code>infrastructure/db/</code>: <code>attempts</code>, <code>detected_errors</code></td></tr>
+    <tr><td class="num">12</td><td>разбор группами: «как надо → как у тебя»</td><td><code>application/breakdown.py</code>, <code>views.py</code> (ADR-0070)</td></tr>
+  </table></div>
+  <p>После перехода на MostafaMaroof шаги 6–9 заменит проверка «варианты карточки» (модуль 04). Шаги 1–5 и 10–12 останутся.</p>
+
+  <h3>База данных проекта</h3>
+  <p>PostgreSQL 16, схема — <a href="https://github.com/abdra04-gif/muallim/blob/main/src/muallim/infrastructure/db/tables.py">infrastructure/db/tables.py</a>, каждый столбец описан в <a href="https://github.com/abdra04-gif/muallim/blob/main/docs/data/data-dictionary.md">docs/data/data-dictionary.md</a> (прочитать целиком), картинка — <a href="https://github.com/abdra04-gif/muallim/blob/main/docs/architecture/diagrams/04-er.svg">04-er.svg</a>.</p>
+  <div class="tbl"><table>
+    <tr><th>Группа</th><th>Таблица</th><th>Что хранит</th></tr>
+    <tr><td>Ученик</td><td><code>learners</code></td><td>внутренний ID, псевдоним; Telegram ID — только здесь</td></tr>
+    <tr><td></td><td><code>learner_names</code>, <code>learner_profiles</code></td><td>имя; анкета: возраст-группа, пол, родной язык (ADR-0081)</td></tr>
+    <tr><td></td><td><code>consents</code></td><td>согласие: когда, на что, версия текста</td></tr>
+    <tr><td></td><td><code>learner_settings</code></td><td>настройки и что на экране</td></tr>
+    <tr><td>Программа</td><td><code>curriculum_items</code></td><td>снимок программы: карточка, страница, строка, версия (ADR-0023)</td></tr>
+    <tr><td>Попытки</td><td><code>attempts</code></td><td><b>главная таблица</b>: одно голосовое на одну карточку</td></tr>
+    <tr><td></td><td><code>detected_errors</code></td><td>ошибки попытки и текст, который увидел ученик</td></tr>
+    <tr><td></td><td><code>learner_reports</code></td><td>жалобы «Бот ошибся» (ADR-0020)</td></tr>
+    <tr><td>Разметка</td><td><code>annotations</code>, <code>annotation_marks</code></td><td>что сказал учитель о попытке и о каждом звуке</td></tr>
+    <tr><td></td><td><code>annotators</code>, <code>annotator_invites</code></td><td>кто размечает, коды доступа</td></tr>
+    <tr><td>Упражнения</td><td><code>quiz_answers</code>, <code>sura_reading*</code></td><td>«Закрепление»; чтение суры целиком</td></tr>
+    <tr><td>События</td><td><code>interaction_events</code></td><td>нажатия и переходы — для анализа отсева</td></tr>
+  </table></div>
+  <div class="tbl"><table>
+    <tr><th>Столбец <code>attempts</code></th><th>Зачем для исследования</th></tr>
+    <tr><td><code>item_id</code>, <code>curriculum_version</code></td><td>какую строку книги читали, в какой версии</td></tr>
+    <tr><td><code>reference_phonemes</code> / <code>heard_phonemes</code></td><td>что должно было прозвучать / что услышала модель</td></tr>
+    <tr><td><code>model_output</code>, <code>candidates</code></td><td>сырой ответ модели: вердикт можно пересчитать без модели</td></tr>
+    <tr><td><code>policy</code></td><td>какие пороги действовали</td></tr>
+    <tr><td><code>model_version</code>, <code>app_version</code></td><td>результаты разных версий не смешиваются</td></tr>
+    <tr><td><code>score</code>, <code>verdict</code></td><td>что увидел ученик</td></tr>
+    <tr><td><code>audio_sha256</code></td><td>отпечаток файла: запись не подменили (<code>make verify</code>)</td></tr>
+    <tr><td><code>processing_ms</code></td><td>сколько ждал ученик</td></tr>
+  </table></div>
+  <h3>Безопасность данных</h3>
+  <ul>
+    <li>Три входа в базу: владелец, бот, только просмотр (ADR-0054).</li>
+    <li>Удаление по просьбе пишется в журнал вне базы, чтобы после восстановления из копии удалить снова.</li>
+    <li>В выгрузках — псевдонимы, без Telegram ID и имён. Логи без персональных данных, это проверяет тест (ADR-0027).</li>
+    <li>Отложенное по безопасности — <a href="https://github.com/abdra04-gif/muallim/blob/main/docs/tech-debt.md">docs/tech-debt.md</a> (T1 блокирует пилот с незнакомыми).</li>
+    <li>Согласие: ADR-0085 (предложено); для публикации датасета нужно отдельное явное согласие (SRC-033).</li>
+  </ul>
+  <h3>Учебная программа</h3>
+  <div class="tbl"><table>
+    <tr><th>Что</th><th>Где</th></tr>
+    <tr><td>Книга: с. 10–85, 125 уроков, у каждой строки страница</td><td><a href="https://github.com/abdra04-gif/muallim/blob/main/curriculum/course.ru.yaml">curriculum/course.ru.yaml</a> из <code>scripts/book/</code></td></tr>
+    <tr><td>Объяснения ошибок</td><td><code>feedback.ru.yaml</code>, <code>lexicon.ru.yaml</code></td></tr>
+    <tr><td>Эталонные записи</td><td><code>curriculum/audio/</code> (только человек, ADR-0018, ADR-0068)</td></tr>
+    <tr><td>Урок = страница книги</td><td><code>curriculum/book_pages/</code> (ADR-0084)</td></tr>
+  </table></div>
+  <details><summary>Самопроверка</summary><ul>
+    <li>Чем long polling отличается от webhook и почему взяли polling?</li>
+    <li>Что нужно изменить, чтобы бот слушал другой моделью? Какие файлы не изменятся?</li>
+    <li>В каких столбцах <code>attempts</code> видно, что вердикт можно пересчитать без модели?</li>
+    <li>Что будет, если ученик удалил данные, а базу восстановили из копии?</li>
+  </ul></details>
+  <label class="check"><input type="checkbox" id="done-m2" data-mod="m2"> Модуль 02 пройден</label>
+</section>
+
+<!-- ============ 03 CODE ============ -->
+<section class="mod" id="code">
+  <p class="eyebrow">03 · Техника</p>
+  <h2>Код бота изнутри: читаем настоящие файлы</h2>
+  <p class="lead">Четыре главных фрагмента кода с объяснением каждой строки. Если вы их понимаете, вы понимаете, как работает бот. Все фрагменты взяты из проекта 20.11.2026 без изменений, только укорочены.</p>
+
+  <h3>Карта главных файлов</h3>
+<pre class="flow">src/muallim/
+├── domain/                     правила, без интернета и базы
+│   ├── assessment.py           сравнение «эталон ↔ услышано», 10 видов ошибок (ErrorKind)
+│   ├── policy.py               пороги 80/90 → вердикт (Verdict)
+│   ├── curriculum.py           уроки и карточки книги
+│   ├── phonetics.py, arabic.py буквы, огласовки, слоги
+│   └── annotation.py           правила разметки, GUIDE_VERSION
+├── application/
+│   ├── ports/                  что нужно от внешнего мира (recognition.py, storage.py …)
+│   ├── use_cases/recitation.py СЦЕНАРИЙ «ученик прочитал карточку» — сердце бота
+│   ├── feedback.py             текст каждой ошибки
+│   └── breakdown.py            разбор группами для экрана
+├── infrastructure/
+│   ├── asr/muaalem.py          адаптер модели Muaalem (stub.py — заглушка)
+│   ├── audio/ffmpeg.py         OGG → 16 кГц
+│   ├── audio/file_store.py     хранение записей по SHA-256
+│   └── db/tables.py            19 таблиц базы
+├── presentation/telegram/
+│   ├── handlers/voice.py       приём голосового
+│   ├── texts.py                ВСЕ тексты ученику (только человек)
+│   └── keyboards.py            кнопки
+├── research/dataset.py         выгрузка датасета
+└── bootstrap/
+    ├── config.py               настройки из .env
+    ├── di.py                   какой адаптер подставить
+    └── main.py                 запуск</pre>
+
+  <h3>Фрагмент 1. Порт распознавания — «договор» с любой моделью</h3>
+  <p><a href="https://github.com/abdra04-gif/muallim/blob/main/src/muallim/application/ports/recognition.py">application/ports/recognition.py</a></p>
+<pre><code>@dataclass(frozen=True, slots=True)
+class Recognition:
+    heard: str                                  # распознанные фонемы
+    references: tuple[tuple[str, str], ...]     # ("wasl", …), ("waqf", …)
+    model_version: str
+    audio_duration_ms: int
+    raw: Mapping[str, Any] = field(default_factory=dict)  # всё, что модель отдала сверх фонем
+
+class PronunciationRecognizer(Protocol):
+    async def recognize(self, audio: bytes, text: str) -> Recognition:
+        """audio — запись из Telegram (OGG/Opus), text — арабский текст карточки."""</code></pre>
+  <div class="tbl"><table>
+    <tr><th>Строка</th><th>Что значит</th></tr>
+    <tr><td><code>@dataclass(frozen=True)</code></td><td>«ящик с полями», который нельзя изменить после создания: результат распознавания никто случайно не подправит</td></tr>
+    <tr><td><code>references</code>: wasl и waqf</td><td>два эталона: чтение слитно и с остановкой в конце (ADR-0007). Бот выбирает тот, к которому чтение ближе</td></tr>
+    <tr><td><code>model_version</code></td><td>строка вида <code>quran-muaalem==0.2.2@01a1ef9;…</code> — попадёт в каждую попытку</td></tr>
+    <tr><td><code>raw</code></td><td>сырой ответ модели (уверенность по звукам, признаки) — сохраняется в <code>attempts.model_output</code></td></tr>
+    <tr><td><code>class …(Protocol)</code></td><td>описание «чего-то с методом <code>recognize</code>». Любой класс с таким методом подходит: Muaalem, заглушка, будущий MostafaMaroof</td></tr>
+    <tr><td><code>async def</code></td><td>метод можно ждать, не останавливая остальных учеников</td></tr>
+  </table></div>
+
+  <h3>Фрагмент 2. Где и как лежит голосовое</h3>
+  <p><a href="https://github.com/abdra04-gif/muallim/blob/main/src/muallim/infrastructure/audio/file_store.py">infrastructure/audio/file_store.py</a></p>
+<pre><code>def path_for(self, sha256: str) -> Path:
+    if len(sha256) != 64 or not all(c in "0123456789abcdef" for c in sha256):
+        raise ValueError("Некорректный SHA-256")       # защита от path traversal
+    return self.root / sha256[:2] / f"{sha256}.ogg"
+
+async def save(self, audio: bytes) -> str:
+    sha = hashlib.sha256(audio).hexdigest()
+    path = self.path_for(sha)
+    if not path.exists():
+        await asyncio.to_thread(self._write, path, audio)
+    return sha
+
+def _write(path, audio):
+    path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+    tmp = path.with_suffix(".tmp")
+    tmp.write_bytes(audio)
+    tmp.chmod(0o600)
+    tmp.replace(path)    # атомарно: недописанный файл не появится под настоящим именем</code></pre>
+  <div class="tbl"><table>
+    <tr><th>Идея</th><th>Простыми словами</th></tr>
+    <tr><td>Имя файла = SHA-256 содержимого</td><td>«отпечаток пальца» файла из 64 символов. Одинаковые записи не дублируются; если файл подменить, отпечаток не совпадёт с тем, что в базе (<code>make verify</code> это ловит)</td></tr>
+    <tr><td><code>data/audio/7f/7f3a…c1.ogg</code></td><td>первые два символа — подпапка, чтобы в одной папке не было десятков тысяч файлов</td></tr>
+    <tr><td>Проверка 64 hex-символов</td><td>никто не подсунет имя вида <code>../../.env</code> и не прочитает чужой файл</td></tr>
+    <tr><td><code>0o600</code> / <code>0o700</code></td><td>права: читать и писать может только владелец компьютера</td></tr>
+    <tr><td><code>.tmp</code> → <code>replace</code></td><td>сначала пишем во временный файл, потом одним движением переименовываем: при сбое не останется «половинки» записи</td></tr>
+    <tr><td>Формат</td><td>оригинальный OGG/Opus из Telegram, без обработки</td></tr>
+  </table></div>
+
+  <h3>Фрагмент 3. Сердце бота: сценарий «ученик прочитал карточку»</h3>
+  <p><a href="https://github.com/abdra04-gif/muallim/blob/main/src/muallim/application/use_cases/recitation.py">application/use_cases/recitation.py</a>, метод <code>execute</code> (укорочено):</p>
+<pre><code>item = self.curriculum.item(item_id) if item_id else self.cards.current(learner)
+started = time.perf_counter()
+try:
+    recognition = await self.recognizer.recognize(audio, item.text)     # ① модель
+except RecognitionError as error:
+    await self.events.record("recognition_failed", learner.id,
+                             {"item_id": item.id, "stage": error.stage, ...})
+    await self.uow.commit()
+    raise                                                                # ② сбой — в журнал
+best, candidates = assess_variants(recognition.references, recognition.heard)  # ③ оценка
+
+# Запись храним только с согласия ученика (FR-09)
+audio_sha = await self.audio.save(audio) if learner.research_consent else None  # ④
+
+attempt = Attempt(id=..., learner_id=learner.id, item_id=item.id,
+    curriculum_version=self.curriculum.version,
+    model_version=recognition.model_version,
+    assessment=best.assessment, verdict=self.policy.verdict(best.assessment),
+    audio_sha256=audio_sha, processing_ms=..., reference_variant=best.variant,
+    candidates=candidates, model_output=dict(recognition.raw),
+    policy=self.policy, app_version=self.build.version, ...)            # ⑤ полный след
+await self.attempts.add(attempt, renderer.render(errors, reference))    # ⑥ в базу
+await self.events.record("attempt_assessed", learner.id, {...})</code></pre>
+  <ol>
+    <li><b>① Модель</b> вызывается через порт: сценарий не знает, Muaalem это или заглушка.</li>
+    <li><b>② Сбой</b> не теряется: событие <code>recognition_failed</code> с этапом (<code>decode</code> или <code>model</code>), без текста ошибки и без личных данных. Так считается доля сбоев (NFR-REL-02).</li>
+    <li><b>③ Оценка</b> по двум эталонам (слитно и с остановкой); выбирается лучший.</li>
+    <li><b>④ Согласие решает, сохранится ли голос.</b> Без согласия бот проверяет чтение, но файл не пишет: в попытке <code>audio_sha256</code> пустой.</li>
+    <li><b>⑤ Полный след</b>: версии программы, модели и кода, пороги, сырой ответ модели, все варианты. Через год любой вердикт можно объяснить и пересчитать.</li>
+    <li><b>⑥ Сохранение</b> попытки вместе с текстами ошибок, которые увидел ученик, — в одной транзакции.</li>
+  </ol>
+
+  <h3>Фрагмент 4. Где выбирается модель</h3>
+  <p><a href="https://github.com/abdra04-gif/muallim/blob/main/src/muallim/bootstrap/di.py">bootstrap/di.py</a>:</p>
+<pre><code>@provide
+def recognizer(self) -> PronunciationRecognizer:
+    if self.settings.asr_backend == "stub":
+        return StubRecognizer()
+    from muallim.infrastructure.asr.muaalem import MuaalemRecognizer
+    recognizer = MuaalemRecognizer(device=self.settings.asr_device)
+    recognizer.load()               # модель грузится один раз при запуске бота
+    return recognizer</code></pre>
+  <p>Чтобы подключить MostafaMaroof, появится файл <code>infrastructure/asr/maroof.py</code> с классом, у которого есть <code>recognize</code>, и ещё одна ветка здесь по настройке <code>asr_backend</code>. Остальной бот не меняется. <code>asr_device</code>: <code>auto</code>, <code>cpu</code>, <code>mps</code> (видеоядро Mac), <code>cuda</code> (видеокарта NVIDIA на сервере).</p>
+
+  <h3>Настройки: что лежит в <code>.env</code></h3>
+  <p>Файл <code>.env</code> хранит секреты и настройки; в git его нет, агенту читать его запрещено. Поля описаны в <a href="https://github.com/abdra04-gif/muallim/blob/main/src/muallim/bootstrap/config.py">bootstrap/config.py</a>:</p>
+  <div class="tbl"><table>
+    <tr><th>Поле</th><th>Что это</th></tr>
+    <tr><td><code>bot_token</code></td><td>ключ бота от @BotFather. Тип <code>SecretStr</code>: в логах печатается как <code>**********</code></td></tr>
+    <tr><td><code>database_url</code></td><td>адрес базы и вход бота (роль <code>muallim_app</code>)</td></tr>
+    <tr><td><code>asr_backend</code>, <code>asr_device</code></td><td>какая модель и на чём считать</td></tr>
+    <tr><td><code>audio_dir</code></td><td>куда класть записи (по умолчанию <code>data/audio</code>)</td></tr>
+    <tr><td><code>pass_threshold</code>, <code>excellent_threshold</code></td><td>пороги 80 и 90 (меняет только человек)</td></tr>
+    <tr><td><code>teacher_ids</code>, <code>annotator_ids</code></td><td>Telegram ID учителей и разметчиков</td></tr>
+    <tr><td><code>log_file</code>, <code>log_level</code></td><td><code>logs/bot.log</code>, ротация 3 × 10 МБ</td></tr>
+  </table></div>
+
+  <h3>Тесты: как читать</h3>
+<pre><code>def test_qalqala_at_stop_is_not_an_error() -> None:
+    result = assess("بَ", "بَڇ")
+    assert result.errors == ()
+    assert result.score < 100  # точность честно ниже, но ошибкой новичку не считается</code></pre>
+  <p>Имя теста — правило словами: «калькаля на остановке — не ошибка». <code>assert</code> — «должно быть так, иначе тест красный». Три вида тестов: <code>tests/unit/</code> (правила домена), <code>tests/integration/</code> (с базой SQLite в памяти), <code>tests/architecture/</code> (слои, логи без личных данных, тексты ученику только в <code>texts.py</code>). Подделки модели и базы — <code>tests/fakes.py</code>.</p>
+
+  <h3>Хуки и агенты — часть методики диссертации</h3>
+  <p>Хук — маленькая программа, которую Claude Code запускает сам перед действием агента или после него. Хук может запретить действие. Это и есть «механические проверки, которые защищают код и эксперименты» из главы 3.</p>
+  <div class="tbl"><table>
+    <tr><th>Хук</th><th>Когда</th><th>Что делает</th></tr>
+    <tr><td><code>guard.py</code></td><td>перед действием</td><td>правила, которые агент не может нарушить: тесты в фазе impl, <code>.env</code>, <code>data/</code>, уничтожение базы</td></tr>
+    <tr><td><code>human_zones.py</code></td><td>перед правкой</td><td>зоны человека (контент, тексты, пороги) — только с подтверждения</td></tr>
+    <tr><td><code>dep_check.py</code></td><td>перед установкой</td><td>новая библиотека проверяется на PyPI (защита от выдуманных пакетов)</td></tr>
+    <tr><td><code>git_guard.py</code></td><td>перед коммитом</td><td>только безопасные и проверенные коммиты, без force push</td></tr>
+    <tr><td><code>stop_gate.py</code></td><td>перед концом работы</td><td>не даёт закончить, пока архитектура, типы и тесты не зелёные</td></tr>
+    <tr><td><code>doc_sync.py</code></td><td>перед концом работы</td><td>изменили одно — напомнит обновить связанное</td></tr>
+    <tr><td><code>format_python.py</code></td><td>после правки .py</td><td>автоформат и сообщение об ошибках ruff</td></tr>
+    <tr><td><code>stub_notice.py</code></td><td>после запуска</td><td>бот на заглушке → агент обязан сказать человеку</td></tr>
+    <tr><td><code>session_lock.py</code></td><td>начало сессии</td><td>основную папку правит одна сессия, остальные — в копиях</td></tr>
+    <tr><td><code>session_context.py</code>, <code>log_prompt.py</code>, <code>notify.py</code></td><td>начало сессии, каждый запрос</td><td>сводка состояния; журнал ваших запросов в <code>docs/journal/prompts/</code>; уведомление macOS</td></tr>
+  </table></div>
+  <p>22 агента-ревьюера в <code>.claude/agents/</code>: каждый проверяет одно (архитектура, ошибки кода, тесты, безопасность, педагогика, тексты глазами новичка) и ничего не меняет — только отчёт. Описание — <a href="https://github.com/abdra04-gif/muallim/blob/main/docs/process/agent-harness.md">docs/process/agent-harness.md</a>.</p>
+  <details><summary>Самопроверка</summary><ul>
+    <li>Что будет с голосовым ученика без согласия? В какой строке кода это решается?</li>
+    <li>Почему файл называется отпечатком SHA-256, а не именем ученика?</li>
+    <li>Что нужно написать, чтобы подключить новую модель? Какие файлы не изменятся?</li>
+    <li>Зачем хук <code>stop_gate</code>, если тесты и так есть?</li>
+  </ul></details>
+  <label class="check"><input type="checkbox" id="done-code" data-mod="code"> Модуль 03 пройден</label>
+</section>
+
+<!-- ============ 03 ============ -->
+<section class="mod" id="m3">
+  <p class="eyebrow">04 · Техника</p>
+  <h2>Модель распознавания речи и как мы будем её обучать</h2>
+  <p class="lead">Цель — объяснить, что делает модель, почему мы сменили Muaalem на MostafaMaroof, что значат наши цифры и как будет устроено обучение. Все цифры — <a href="https://github.com/abdra04-gif/muallim/blob/main/docs/research/PHASE_3_EXPERIMENTAL_RESULTS.md">PHASE_3_EXPERIMENTAL_RESULTS.md</a>.</p>
+
+  <h3>Звук для компьютера</h3>
+  <div class="tbl"><table>
+    <tr><th>Понятие</th><th>Простыми словами</th><th>У нас</th></tr>
+    <tr><td>Частота дискретизации</td><td>сколько раз в секунду записываем громкость</td><td>16 000 (16 кГц): так учились все наши модели</td></tr>
+    <tr><td>Отсчёт</td><td>одно число — громкость в один момент</td><td>1 секунда = 16 000 чисел</td></tr>
+    <tr><td>OGG/Opus</td><td>сжатый формат голосовых Telegram</td><td>ffmpeg распаковывает в числа</td></tr>
+    <tr><td>Спектрограмма</td><td>картинка: какие частоты звучат в каждый момент</td><td>так на звук смотрят люди; сеть учится сама</td></tr>
+    <tr><td>Фонема</td><td>звук, который различает слова: «ба» и «бу» — разные</td><td>модели выдают фонемы, а не буквы</td></tr>
+  </table></div>
+  <div class="note"><p><b>Почему фонемы, а не слова.</b> Обычный распознаватель (Whisper, Tarteel) угадывает слово и пишет его правильно, даже если ученик прочитал неправильно, и этим прячет ошибку. В нашем опыте Whisper написал огласовку в 3 записях из 840; Whisper large-v3 даёт WER 98,78 % на Коране с огласовками (SRC-172).</p></div>
+
+  <h3>Нейросеть за пять минут</h3>
+  <ol>
+    <li><b>Нейросеть</b> — большая формула с миллионами чисел-весов. Вход — звук, выход — вероятности звуков в каждый момент.</li>
+    <li><b>Обучение</b> — показали пример с ответом, посчитали ошибку (функция потерь), чуть изменили веса (градиентный спуск). Миллионы раз.</li>
+    <li><b>Самообучение</b> — сначала модель слушает тысячи часов речи без подписей и угадывает закрытые кусочки. Так учились wav2vec 2.0 и w2v-BERT 2.0.</li>
+    <li><b>Дообучение</b> — потом на небольшом подписанном наборе её учат конкретной задаче, например выдавать арабские фонемы.</li>
+    <li><b>CTC</b> — способ учить без разметки, в какую миллисекунду звучит звук: каждые ~20 мс модель говорит «звук X» или «пусто». Тот же CTC умеет посчитать, <b>насколько вероятна заданная строка звуков</b> для записи. На этом построены «варианты карточки».</li>
+  </ol>
+
+  <h3>Наши модели</h3>
+  <div class="tbl"><table>
+    <tr><th></th><th>Muaalem <span class="pill now">в коде сейчас</span></th><th>MostafaMaroof <span class="pill next">решено, ADR-0087</span></th></tr>
+    <tr><td>Hugging Face</td><td><a href="https://huggingface.co/obadx/muaalem-model-v3_2">obadx/muaalem-model-v3_2</a></td><td><a href="https://huggingface.co/MostafaMaroof/wav2vec2-arabic-phoneme-asr">MostafaMaroof/wav2vec2-arabic-phoneme-asr</a></td></tr>
+    <tr><td>Основа</td><td>w2v-BERT 2.0 (Meta), многоуровневый CTC: фонемы + 10 признаков звука</td><td>wav2vec 2.0 XLSR-53 (Meta, 53 языка), 0,3 млрд параметров</td></tr>
+    <tr><td>На чём училась</td><td>~848 ч чтения Корана экспертами-мужчинами</td><td>обучающая часть IqraEval, много синтетической речи</td></tr>
+    <tr><td>Лицензия</td><td>MIT (модель), QML 1.0 (код)</td><td>Apache-2.0</td></tr>
+    <tr><td>Сильная сторона</td><td>знает таджвид: гунна, ихфа, калькаля</td><td>мягче к длине, лучше на огласовке и буквах</td></tr>
+    <tr><td>Слабая для новичка</td><td>строго ждёт длину по правилам Корана</td><td>слабо различает похожие буквы; таджвида нет</td></tr>
+    <tr><td>Источник</td><td>SRC-002, SRC-003</td><td>SRC-169</td></tr>
+  </table></div>
+
+  <h3>Видео и курсы</h3>
+  <div class="tbl"><table>
+    <tr><th>Что</th><th>Язык</th></tr>
+    <tr><td><a href="https://www.3blue1brown.com/topics/neural-networks">3Blue1Brown: что такое нейронная сеть</a> · <a href="https://www.youtube.com/results?search_query=3Blue1Brown+%D0%BD%D0%B5%D0%B9%D1%80%D0%BE%D0%BD%D0%BD%D0%B0%D1%8F+%D1%81%D0%B5%D1%82%D1%8C+%D0%BD%D0%B0+%D1%80%D1%83%D1%81%D1%81%D0%BA%D0%BE%D0%BC">русская озвучка на YouTube</a> — серии 1–3</td><td>EN / RU</td></tr>
+    <tr><td><a href="https://education.yandex.ru/handbook/ml">Хендбук Яндекса по машинному обучению</a></td><td>RU</td></tr>
+    <tr><td><a href="https://www.youtube.com/results?search_query=Deep+Learning+School+%D0%9C%D0%A4%D0%A2%D0%98">Deep Learning School (МФТИ), бесплатный курс</a></td><td>RU</td></tr>
+    <tr><td><a href="https://developers.google.com/machine-learning/crash-course">Google ML Crash Course</a> — раздел про классификацию: precision, recall</td><td>EN</td></tr>
+    <tr><td><a href="https://huggingface.co/learn/audio-course">Hugging Face Audio Course</a> — главы 1 и 3; <a href="https://huggingface.co/learn/audio-course/chapter3/ctc">глава про CTC</a></td><td>EN</td></tr>
+    <tr><td><a href="https://distill.pub/2017/ctc/">Sequence Modeling with CTC (Distill), наглядно</a></td><td>EN</td></tr>
+    <tr><td><a href="https://jonathanbgn.com/2021/09/30/illustrated-wav2vec-2.html">Illustrated wav2vec 2.0</a></td><td>EN</td></tr>
+    <tr><td><a href="https://huggingface.co/blog/fine-tune-wav2vec2-english">Дообучение wav2vec2 на своих данных, с кодом</a> — так будем учить MostafaMaroof</td><td>EN</td></tr>
+    <tr><td><a href="https://huggingface.co/blog/fine-tune-w2v2-bert">Дообучение w2v-BERT 2.0 на малых данных</a> — основа Muaalem</td><td>EN</td></tr>
+    <tr><td><a href="https://karpathy.ai/zero-to-hero.html">Karpathy «Neural Networks: Zero to Hero»</a> — если захотите глубже</td><td>EN</td></tr>
+  </table></div>
+
+  <h3>Два способа проверять чтение</h3>
+  <div class="cols">
+    <div><h4>А. «Записать и сравнить» <span class="pill now">сейчас</span></h4><p>Модель свободно пишет, что услышала; бот выравнивает это с эталоном (<code>difflib</code>) и считает ошибки. Каждую ошибку модели бот выдаёт за ошибку ученика. На 840 слогах бот сегодня засчитал бы верное чтение 14 раз из 100, чаще всего ругая за «протянутую гласную»: Muaalem пишет долгую гласную в 411 записях из 840.</p></div>
+    <div><h4>Б. «Варианты карточки» <span class="pill next">решено</span></h4><p>Для карточки «<span class="ar">بَ</span>» бот составляет варианты: верно «ба», «би», «бу», «б» без гласной, похожая буква, другой слог. Модель оценивает каждый. Разница «верный − лучший неверный»: ≥ 0 — засчитано; от −4 до 0 — прочитай ещё раз (не больше раза подряд); ниже −4 — ошибка с местом. Так делала система HAFSS в 2006 году (SRC-164).</p></div>
+  </div>
+  <p><b>Строго:</b> огласовка, похожая буква, пропуск гласной, лишняя гласная на сукуне. <b>Мягко, подсказкой:</b> шадда и мадд. <b>Никогда не ошибка:</b> протянутая гласная на отдельной букве. <b>Не проверяется:</b> таджвид. Встраиваем сначала уроки 1–41.</p>
+
+  <h3>Что мы измерили — выучить цифры и оговорки</h3>
+  <p>Данные: открытый набор <a href="https://huggingface.co/datasets/Reinjin/Pelafalan_Huruf_Hijaiyah">Pelafalan_Huruf_Hijaiyah</a> (SRC-170) — 8 904 записи учеников индонезийского пансиона, 28 букв × 3 огласовки = 84 слога. <b>Это не наши ученики.</b></p>
+  <div class="tbl"><table>
+    <tr><th>Шаг 1: пять готовых моделей, 840 записей</th><th class="num">Буква и огласовка верны</th></tr>
+    <tr><td>MostafaMaroof</td><td class="num">50,0 %</td></tr>
+    <tr><td>facebook espeak (универсальная, IPA)</td><td class="num">49,6 %</td></tr>
+    <tr><td>Muaalem</td><td class="num">39,4 %</td></tr>
+    <tr><td>Tarteel (Whisper на Коране)</td><td class="num">24,5 %</td></tr>
+    <tr><td>Whisper small</td><td class="num">0,1 %</td></tr>
+  </table></div>
+  <div class="tbl"><table>
+    <tr><th>Шаг 2: способы проверки, проверщик не слышал ученика</th><th class="num">Верное засчитано</th></tr>
+    <tr><td>Бот сегодня (Muaalem, способ А)</td><td class="num">14 %</td></tr>
+    <tr><td>Свободная запись (MostafaMaroof)</td><td class="num">47 %</td></tr>
+    <tr><td>Проверка каждого звука (выравнивание + GOP)</td><td class="num">63 %</td></tr>
+    <tr><td>Варианты карточки на Muaalem</td><td class="num">62 %</td></tr>
+    <tr><td><b>Варианты карточки на MostafaMaroof</b></td><td class="num"><b>76 %</b></td></tr>
+    <tr><td>Обученный классификатор 84 слогов (только слоги, пропускает похожие буквы)</td><td class="num">88–91 %</td></tr>
+  </table></div>
+  <div class="tbl"><table>
+    <tr><th>200 верно прочитанных аятов</th><th class="num">MostafaMaroof</th><th class="num">Muaalem</th></tr>
+    <tr><td>Огласовка / похожая буква / сукун</td><td class="num">99 / 99,8 / 99,2</td><td class="num">94 / 93,5 / 99,7</td></tr>
+    <tr><td>Шадда / мадд</td><td class="num">94,8 / 93,6</td><td class="num">33,6 / 43,3</td></tr>
+    <tr><td>Поругано зря</td><td class="num">5 из 100</td><td class="num">82 из 100</td></tr>
+  </table></div>
+  <p>Почему Muaalem проигрывает: она права <b>для чтеца</b> (ждёт мадд в 2–4 счёта и удержание шадды), а новичок читает медленно и неровно. Это не ошибка перевода, проверено (§11.8e). При строгих порогах 0 / −4 ошибка огласовки проскакивает 3 раза из 100, верный слог зря назван ошибкой 8 раз из 100. С соперником «другой слог» чужой слог засчитывается 1 раз из 100 вместо 18, но верных сразу засчитано 69 вместо 76.</p>
+  <div class="warn"><p><strong>Чего эти цифры не доказывают</strong> — говорить на защите самому, до вопроса:</p><ul>
+    <li>ученики не наши: индонезийские школьники, а не взрослые русскоязычные;</li>
+    <li>метка — что ученика <b>попросили</b> прочитать, а не что <b>услышал учитель</b>; ошибки симулированы записями других учеников;</li>
+    <li>MostafaMaroof училась на IqraEval: на соседних данных её цифры могут быть завышены;</li>
+    <li>на женских и детских голосах модели не проверены;</li>
+    <li>решающий шаг — наши записи с разметкой учителя (RQ-1).</li>
+  </ul></div>
+
+  <h3>Метрики</h3>
+  <div class="tbl"><table>
+    <tr><th>Метрика</th><th>Простыми словами</th><th>Пример у нас</th></tr>
+    <tr><td>Accuracy</td><td>сколько ответов совпало с правдой</td><td>«верное засчитано 76 %»</td></tr>
+    <tr><td>Precision</td><td>из названных ошибками — сколько правда ошибки</td><td>ложные «ошибка» отбивают желание учиться</td></tr>
+    <tr><td>Recall</td><td>из настоящих ошибок — сколько найдено</td><td>пропущенная ошибка закрепляется</td></tr>
+    <tr><td>F1</td><td>одно число из precision и recall</td><td>IqraEval: ≈ 0,40–0,44; IQRA 2026: лучший 0,72</td></tr>
+    <tr><td>FAR / FRR</td><td>ошибку засчитали / верное назвали ошибкой</td><td>3 % и 8 % при порогах 0 / −4</td></tr>
+    <tr><td>PER</td><td>доля неверных фонем</td><td>Muaalem: 0,54 % на экспертах, 5,78 % на qdat_bench</td></tr>
+    <tr><td>Каппа Коэна κ</td><td>согласие сверх случайного</td><td>κ «учитель–учитель» против κ «модель–учитель»</td></tr>
+    <tr><td>Бутстрэп-ДИ</td><td>диапазон, где скорее всего настоящее значение</td><td>«76 % [74; 78]» вместо голого «76 %»</td></tr>
+    <tr><td>Калибровка (ECE)</td><td>«уверена на 90 %» — права ли в 90 % случаев</td><td>нужна для «прочитай ещё раз» (SRC-112)</td></tr>
+  </table></div>
+  <p>Каждую метрику можно посчитать руками — модуль 06, задания 3–4.</p>
+
+  <h3>Как мы будем обучать модель</h3>
+  <p>Сейчас обучать нельзя: нет записей новичков с ошибками и разметкой учителя, а обучение на верном чтении чтецов не научит слышать ошибки новичков (ADR-0087).</p>
+  <div class="tbl"><table>
+    <tr><th class="num">Шаг</th><th>Что</th><th>Документ</th></tr>
+    <tr><td class="num">1</td><td>Перенести MostafaMaroof и «варианты карточки» в бот, уроки 1–41</td><td>ADR-0087 п. 7</td></tr>
+    <tr><td class="num">2</td><td>Экран согласия, в том числе на обучение и публикацию</td><td>ADR-0085, <a href="https://github.com/abdra04-gif/muallim/blob/main/docs/research/RESEARCH_SUMMARY.md">RESEARCH_SUMMARY §4</a></td></tr>
+    <tr><td class="num">3</td><td>Пилот: 20–40 учеников, 4–6 недель</td><td><a href="https://github.com/abdra04-gif/muallim/blob/main/docs/roadmap.md">roadmap</a> 1.3</td></tr>
+    <tr><td class="num">4</td><td>Два учителя размечают: какой вариант реально прозвучал</td><td>ADR-0065, ADR-0080, <a href="https://github.com/abdra04-gif/muallim/blob/main/docs/data/annotation-guide.md">annotation-guide.md</a></td></tr>
+    <tr><td class="num">5</td><td><b>Разбить по ученикам</b> на обучение / проверку / тест; список теста — отпечаток SHA-256 до обучения</td><td>roadmap 1.5b, SRC-122</td></tr>
+    <tr><td class="num">6</td><td>RQ-1: готовые модели против учителей</td><td>roadmap 1.5</td></tr>
+    <tr><td class="num">7</td><td>Обучить; сравнить с <code>baseline_840.csv</code> строка в строку и на 200 аятах</td><td>ADR-0087 п. 5</td></tr>
+    <tr><td class="num">8</td><td>RQ-2: агентная оптимизация конвейера, тест — один раз</td><td>roadmap 1.5c, SRC-067</td></tr>
+  </table></div>
+  <div class="tbl"><table>
+    <tr><th>Способ улучшить</th><th>Что это</th><th>Источник</th></tr>
+    <tr><td>B1: проверщик поверх модели</td><td>маленькая модель по выходам большой решает «верно / неверно»</td><td>ADR-0051, SRC-115</td></tr>
+    <tr><td>B2: дообучение LoRA</td><td>основные веса заморожены, учатся маленькие добавки</td><td>SRC-111</td></tr>
+    <tr><td>Полное дообучение</td><td>меняются все веса; ~5–6 ГБ только на веса и оптимизатор</td><td>ADR-0087 п. 6</td></tr>
+    <tr><td>Пополнение данных</td><td>ускорить/замедлить запись (0,9 / 1,0 / 1,1)</td><td>SRC-120</td></tr>
+    <tr><td>Синтетические ошибки</td><td>подменить звуки, чтобы модель видела ошибки</td><td>SRC-119, SRC-132</td></tr>
+    <tr><td>Отказ от ответа</td><td>при сомнении — «прочитай ещё раз»</td><td>SRC-117, SRC-114</td></tr>
+  </table></div>
+  <p><b>Риск — катастрофическое забывание</b> (SRC-118): модель выучит ошибки новичков и разучится слышать верное чтение. Поэтому после обучения проверка на 200 верных аятах. <b>Где учить:</b> M1 8 ГБ хватает на пороги, но не на дообучение → сервер университета или аренда видеокарты. Голоса — персональные данные: в чужое облако только записи с согласием.</p>
+  <p><b>RQ-2, агентная оптимизация.</b> Конвейер — цепочка «модель → способ проверки → пороги → правила». ИИ-агент в цикле «изменить → измерить на проверочной части → оставить или откатить» ищет лучшую комбинацию при заданном бюджете. Тест он не видит; лучшую конфигурацию один раз сравнивают с B0 на замороженном тесте. Образец — статья научного руководителя SRC-067, где агенты делились на обобщающих и подгоняющих под метрику.</p>
+  <details><summary>Самопроверка</summary><ul>
+    <li>Почему Whisper не подходит для проверки огласовок?</li>
+    <li>Объясните «варианты карточки» человеку, который не знает, что такое CTC.</li>
+    <li>Почему MostafaMaroof, если Muaalem «знает Коран лучше»?</li>
+    <li>Три оговорки к цифре 76 %.</li>
+    <li>Что такое утечка данных и как мы от неё защищаемся?</li>
+    <li>Почему нельзя дообучить модель уже сейчас?</li>
+  </ul></details>
+  <label class="check"><input type="checkbox" id="done-m3" data-mod="m3"> Модуль 04 пройден</label>
+</section>
+
+<!-- ============ 05 LIFECYCLE ============ -->
+<section class="mod" id="life">
+  <p class="eyebrow">05 · Техника</p>
+  <h2>Жизнь голосового: от микрофона до новой модели в боте</h2>
+  <p class="lead">Весь путь одной записи: где она хранится, как попадает к учителю, как из неё получается датасет, как идёт обучение и как обновлённая модель оказывается в боте. У каждого шага метка: <span class="pill now">есть</span> работает в проекте, <span class="pill part">частично</span>, <span class="pill next">план</span> решено, но не сделано.</p>
+
+<pre class="flow">  ① запись      ② хранение        ③ копия          ④ разметка         ⑤ выгрузка
+ Telegram ──► data/audio/ + БД ──► data/backups/ ──► учитель A1, A2 ──► data/exports/&lt;дата&gt;/
+                                                                             │
+  ⑩ возврат и откат   ⑨ теневой запуск   ⑧ оценка        ⑦ обучение     ⑥ разбиение
+ бот на новой ◄────── B0 видит ученик ◄── тест один ◄─── видеокарта ◄─── по ученикам,
+ модели               новая — рядом       раз            (вуз/аренда)     тест заморожен
+
+  ⑪ отзыв согласия: удалить везде, где мы можем; следующая модель — без этого ученика</pre>
+
+  <h3>① Запись <span class="pill now">есть</span></h3>
+  <p>Ученик нажимает микрофон в Telegram. Телефон сжимает голос кодеком Opus в файл OGG (несколько десятков килобайт на короткую запись). Файл лежит на сервере Telegram; бот получает только <code>file_id</code> и скачивает файл отдельно (для ботов есть предел скачивания — 20 МБ). Длинную запись карточки бот обрезает до 60 секунд (<code>ffmpeg -t 60</code>), чтобы никто не «завалил» его огромным файлом.</p>
+  <div class="note"><p><b>Чего вы могли не знать:</b> копия голосового остаётся у Telegram независимо от нас. Об этом должен сказать текст согласия (открытый вопрос OQ-01 в модели угроз).</p></div>
+
+  <h3>② Хранение <span class="pill now">есть</span></h3>
+  <div class="tbl"><table>
+    <tr><th>Что</th><th>Где</th><th>Как защищено</th></tr>
+    <tr><td>Голосовой файл, без обработки</td><td><code>data/audio/7f/7f3a…c1.ogg</code> (имя — SHA-256)</td><td>только с согласия; права 0600; <code>data/</code> вне git; агенту читать нельзя</td></tr>
+    <tr><td>Попытка: что читали, что услышано, вердикт, версии</td><td>PostgreSQL, таблица <code>attempts</code></td><td>роли базы; ученик — псевдонимом</td></tr>
+    <tr><td>Ошибки и тексты, которые увидел ученик</td><td><code>detected_errors</code></td><td>каскадное удаление вместе с учеником</td></tr>
+    <tr><td>Кто ученик</td><td><code>learners</code> (Telegram ID), <code>learner_names</code> (имя) — отдельно</td><td>в выгрузки и отчёты не попадает</td></tr>
+  </table></div>
+  <p>Связь записи и попытки — поле <code>attempts.audio_sha256</code>. Команда <code>make verify</code> сверяет базу и папку: нет ли попыток без файлов, лишних файлов и файлов с неверным отпечатком.</p>
+
+  <h3>③ Резервная копия <span class="pill part">частично</span></h3>
+  <p><code>make backup</code> делает папку <code>data/backups/&lt;дата_время&gt;/</code>: дамп базы (<code>db.dump</code>), все записи (<code>audio.tar.gz</code>), журнал удалений и файл <code>SHA256SUMS</code> с отпечатками. Скрипт сам проверяет, что дамп читается; неудачная копия получает суффикс <code>-FAILED</code>. Перед каждой миграцией база копируется автоматически.</p>
+  <div class="warn"><p><strong>Не сделано:</strong> копия по расписанию и копия вне ноутбука (TD-FN-14); копии не зашифрованы (TD-SEC-17). Если ноутбук украдут или диск сломается, пропадут все голоса пилота. Закрыть до пилота с незнакомыми.</p></div>
+
+  <h3>④ Разметка учителем <span class="pill now">есть</span> <span class="pill next">изменится</span></h3>
+  <p>Два способа, оба пишут в таблицы <code>annotations</code> и <code>annotation_marks</code>:</p>
+  <div class="cols">
+    <div><h4>В Telegram</h4><p>Учитель пишет боту <code>/annotate</code>, слушает запись, видит строку книги и ответ бота. Кнопки: «Бот прав», «Чисто», «Исправить» — отметить букву или слог и что прозвучало (ADR-0079, ADR-0080).</p></div>
+    <div><h4>Пакетом в Excel</h4><p><code>uv run muallim-research annotation-export --annotator A1 --limit 50</code> → папка <code>tasks.csv</code> + записи. Отдать <b>на зашифрованной флешке</b>, получить <code>tasks.csv</code> назад, загрузить <code>annotation-import</code>; папку удалить у обоих.</p></div>
+  </div>
+  <p>Каждую попытку размечают <b>оба</b> учителя (A1 и A2), каждая метка хранит версию руководства (сейчас 3.0). Главное поле для обучения — <code>corrected_phonemes</code>: <b>что прозвучало на самом деле</b>, по мнению учителя. После перехода на «варианты карточки» учитель будет выбирать, какой вариант прозвучал (ADR-0087 п. 5).</p>
+  <div class="warn"><p><strong>Слабое место, о котором спросит оппонент:</strong> учитель видит ответ бота и может с ним соглашаться по подсказке. Ответ дизайна: согласие «учитель–учитель» считается рядом с «модель–учитель», отдельно по засчитанным и не засчитанным попыткам; для теста предусмотрена слепая разметка (TD-FN-73).</p></div>
+
+  <h3>⑤ Выгрузка датасета <span class="pill now">есть</span> <span class="pill next">публичный выпуск</span></h3>
+  <p><code>uv run muallim-research dataset-export</code> → <code>data/exports/&lt;дата&gt;/</code> (вне git):</p>
+  <div class="tbl"><table>
+    <tr><th>Файл</th><th>Что внутри</th></tr>
+    <tr><td><code>manifest.jsonl</code></td><td>одна попытка — одна строка: <code>attempt_id</code>, <code>audio_sha256</code>, версии модели и программы, эталон, услышанное, метки учителей, ответы анкеты (без имени)</td></tr>
+    <tr><td><code>truth.csv</code>, <code>predictions.csv</code></td><td>формат соревнования IqraEval: что сказал учитель / что сказала модель — можно сравнить с чужими результатами</td></tr>
+    <tr><td><code>phonemes.csv</code></td><td>каждый ожидаемый звук: ожидалось, услышала модель, услышал учитель, итог (верно принято, верно отклонено, ложная тревога, пропуск)</td></tr>
+    <tr><td><code>audio/</code></td><td>сами записи</td></tr>
+  </table></div>
+  <p>Для статьи фиксируются имя папки выгрузки и git-коммит. Публичный выпуск на Hugging Face описан в <a href="https://github.com/abdra04-gif/muallim/blob/main/docs/research/PHASE_4_DATASET_SPECIFICATION.md">PHASE_4_DATASET_SPECIFICATION.md</a>: папки <code>train / validation / test / unlabelled</code>, папка на каждого диктора (легко удалить при отзыве), <code>SHA256SUMS</code>, <code>CHANGELOG.md</code>, карточка датасета (SRC-123). До публикации не хватает семи вещей; главные — отдельное согласие на публикацию, коды дикторов только для выпуска, удаление вопроса о намазе.</p>
+  <p><b>Три слоя записи, которые никогда не перезаписывают друг друга:</b> что должно быть прочитано (из книги) · что услышала модель · что услышали учителя. Если учителя разошлись, оба ответа остаются в данных.</p>
+
+  <h3>⑥ Разбиение по ученикам <span class="pill next">план</span></h3>
+  <ul>
+    <li><b>Единица — ученик, а не запись.</b> Все попытки одного человека — в одной части. Иначе модель «узнает голос» и покажет завышенный результат.</li>
+    <li>Около 70 % учеников — обучение и проверка, 30 % — тест (ADR-0051); поровну по родному языку и активности.</li>
+    <li><b>Заморозка теста:</b> список тестовых учеников пишется в файл, от файла считается SHA-256 и коммитится в git <b>до</b> обучения. Потом любой может проверить, что тест не меняли.</li>
+    <li>200 записей оценки (ADR-0087 п. 5) в обучение не попадают никогда.</li>
+    <li>Одни и те же строки книги есть во всех частях — так задумано: задача — новые <b>голоса</b> на известном тексте.</li>
+  </ul>
+  <div class="warn"><p><strong>Реалистичный объём (оценка, не измерение):</strong> 30 учеников × 200 попыток × 3 секунды ≈ 5 часов речи, из них размечена часть. Для сравнения: пример Hugging Face дообучает модель на 14 часах. Значит, <b>полное дообучение на наших данных рискованно</b>: модель может просто запомнить учеников. Поэтому в плане сначала дешёвые шаги — пороги, проверщик B1, LoRA, агентная оптимизация (RQ-2) — и проверка на 200 аятах против забывания.</p></div>
+
+  <h3>⑦ Обучение <span class="pill next">план</span></h3>
+  <p><b>Ключевая идея.</b> Модель учится на парах «запись ученика → что прозвучало по мнению учителя». Если ученик сказал «би» вместо «ба», учитель отметил «би», и модель учится слышать <b>«би»</b>. Так она начинает различать ошибки новичков, а не подгонять всё под правильный текст.</p>
+  <div class="tbl"><table>
+    <tr><th>Шаг</th><th>Что происходит</th></tr>
+    <tr><td>Перенос данных</td><td>на сервер университета или арендованную видеокарту, только записи с согласием на обучение, зашифрованно; после обучения — удалить с чужой машины</td></tr>
+    <tr><td>Подготовка</td><td>OGG → 16 кГц; текст ответа учителя → номера звуков в алфавите модели (переводчик <code>to_maroof.py</code> уже есть для эталонов)</td></tr>
+    <tr><td>Запуск</td><td>библиотека <code>transformers</code>: модель <code>Wav2Vec2ForCTC</code>, функция потерь CTC, <code>Trainer</code></td></tr>
+    <tr><td>Эпоха</td><td>модель один раз прошла все обучающие записи; обычно 10–30 эпох</td></tr>
+    <tr><td>Проверка после эпохи</td><td>PER и ошибки на проверочных учениках; лучшая эпоха сохраняется (контрольная точка, checkpoint)</td></tr>
+    <tr><td>Переобучение</td><td>на обучении всё лучше, на проверке хуже → модель запоминает, а не учится; остановиться</td></tr>
+    <tr><td>Результат</td><td>папка с весами (~1,2 ГБ для 0,3 млрд параметров в float32) и её SHA-256</td></tr>
+  </table></div>
+  <p>Набросок, как это выглядит в коде. <b>Такого файла в проекте ещё нет</b>; для LoRA понадобится библиотека <code>peft</code> — новая зависимость, решает человек.</p>
+<pre><code>from transformers import Wav2Vec2ForCTC, Wav2Vec2Processor, TrainingArguments, Trainer
+
+name = "MostafaMaroof/wav2vec2-arabic-phoneme-asr"
+processor = Wav2Vec2Processor.from_pretrained(name)       # звук → числа, звуки → номера
+model = Wav2Vec2ForCTC.from_pretrained(name, ctc_loss_reduction="mean")
+model.freeze_feature_encoder()     # нижние слои «слуха» не трогаем: мало данных
+
+args = TrainingArguments(
+    output_dir="runs/maroof-ft-1",
+    per_device_train_batch_size=8,      # сколько записей за один шаг
+    gradient_accumulation_steps=2,      # копить шаги, если не хватает памяти
+    learning_rate=3e-5,                 # маленький шаг: не разрушить знания модели
+    num_train_epochs=15,
+    eval_strategy="epoch", save_strategy="epoch",
+    load_best_model_at_end=True,        # взять лучшую эпоху по проверке
+    fp16=True,                          # половинная точность на видеокарте
+)
+trainer = Trainer(model=model, args=args, train_dataset=train, eval_dataset=valid,
+                  data_collator=collator, compute_metrics=per_metric)
+trainer.train()</code></pre>
+  <div class="tbl"><table>
+    <tr><th>Слово</th><th>Значение</th></tr>
+    <tr><td>learning rate</td><td>насколько сильно менять веса за шаг. Слишком большой — модель «забудет» всё, слишком маленький — не научится</td></tr>
+    <tr><td>batch</td><td>сколько записей модель видит за один шаг</td></tr>
+    <tr><td>freeze</td><td>заморозить часть сети: она не меняется, учится меньше параметров</td></tr>
+    <tr><td>LoRA</td><td>заморозить всю сеть и добавить маленькие обучаемые «вставки»: мало памяти, меньше риск забывания (SRC-111)</td></tr>
+    <tr><td>augmentation</td><td>из одной записи сделать несколько: ускорить, замедлить (SRC-120)</td></tr>
+    <tr><td>seed</td><td>число, от которого зависит случайность; записываем, чтобы повторить опыт</td></tr>
+  </table></div>
+
+  <h3>⑧ Оценка <span class="pill next">план</span></h3>
+  <ol>
+    <li>Сравнить с моделью до обучения строка в строку: <code>results/baseline_840.csv</code> (840 слогов фазы 3).</li>
+    <li>Проверить на 200 верных аятах: не стала ли ругать верное чтение (забывание, SRC-118). Порог: PER растёт не больше чем на 1 процентный пункт.</li>
+    <li>Только после этого — <b>один раз</b> открыть замороженный тест; метрики с бутстрэп-интервалами по ученикам.</li>
+    <li>Записать карточку модели: на чём училась, отпечаток обучающей выборки, отпечаток весов, результаты, ограничения.</li>
+  </ol>
+
+  <h3>⑨ Теневой запуск <span class="pill next">план, ADR-0051</span></h3>
+  <p>Новая модель сначала работает «в тени»: ученик получает ответ от старой (B0), а новая после ответа проверяет ту же запись и пишет свой вердикт рядом. Ученик ничего не замечает. Через несколько недель видно, где новая лучше на <b>свежих</b> учениках, которых не было в обучении. Для хранения второго вердикта нужна правка схемы базы — решает автор.</p>
+
+  <h3>⑩ Обновление бота и откат <span class="pill part">частично</span></h3>
+  <ul>
+    <li>Веса — в отдельной папке или приватном репозитории Hugging Face с номером ревизии; бот загружает конкретную ревизию, а не «последнюю».</li>
+    <li>В <code>.env</code> меняется <code>asr_backend</code>, бот перезапускается.</li>
+    <li>В каждой новой попытке — новый <code>model_version</code>, поэтому отчёты делят результаты по версиям и не смешивают старую модель с новой. <span class="pill now">есть</span></li>
+    <li><b>Откат</b> — вернуть настройку и перезапустить: старые веса не удаляются.</li>
+    <li>Раз в неделю GitHub проверяет, не выпустил ли автор Muaalem новую ревизию (<code>model-revision.yml</code>, <code>make model-check</code>). <span class="pill now">есть</span></li>
+    <li>Git-теги на каждый выпуск: <code>pilot-2027-01</code>, <code>dataset-v1</code>, <code>model-v1</code> (roadmap).</li>
+  </ul>
+
+  <h3>⑪ Отзыв согласия <span class="pill now">есть</span> <span class="pill next">для выпусков</span></h3>
+  <p>Ученик нажимает «Удалить» в <code>/privacy</code>: запись в журнал удалений <code>data/erasures/</code> (до удаления в базе) → каскадное удаление в базе → удаление файлов. Если базу потом восстановят из старой копии, <code>muallim-research reapply-erasures</code> удалит снова (ADR-0054). <code>make verify</code> находит копии в пакетах разметки и выгрузках.</p>
+  <div class="warn"><p><strong>Что нельзя отменить — и это надо честно сказать в согласии:</strong> модель, которая уже обучена на записи, «разучить» нельзя. Правило: следующая версия модели обучается заново без этого ученика. Копии уже скачанного открытого датасета вернуть нельзя (SRC-177, PHASE_5 §8.4).</p></div>
+  <details><summary>Самопроверка</summary><ul>
+    <li>Пройдите все 11 шагов вслух для одной записи «ба», прочитанной как «би».</li>
+    <li>Почему делим по ученикам? Что такое отпечаток теста и зачем его коммитить?</li>
+    <li>Почему на 5 часах речи полное дообучение рискованно?</li>
+    <li>Чем теневой запуск лучше сразу включённой новой модели?</li>
+    <li>Что произойдёт с моделью, если ученик отзовёт согласие после обучения?</li>
+  </ul></details>
+  <label class="check"><input type="checkbox" id="done-life" data-mod="life"> Модуль 05 пройден</label>
+</section>
+
+<!-- ============ 04 PRACTICE ============ -->
+<section class="mod" id="m4">
+  <p class="eyebrow">06 · Техника</p>
+  <h2>Практикум на Python: потрогать свой бот руками</h2>
+  <p class="lead">Пять маленьких заданий. Каждое запущено 20.11.2026, ниже — настоящий вывод. Сохраните код в файл (например, <code>~/Desktop/try1.py</code>) и запустите в папке проекта: <code>cd ~/Desktop/muallim && uv run python ~/Desktop/try1.py</code>.</p>
+
+  <h3>Задание 1. Как бот оценивает чтение (код проекта)</h3>
+  <p>Берём настоящие функции бота <code>assess</code> и <code>GradingPolicy</code> и подаём им эталон и «услышанное».</p>
+<pre><code>from muallim.domain.assessment import assess
+from muallim.domain.policy import GradingPolicy
+
+policy = GradingPolicy()          # пороги: 80 — засчитано, 90 без ошибок — отлично
+examples = [
+    ("كَتَبَ", "كَتَبَ"),   # прочитано верно
+    ("كَتَبَ", "كَطَبَ"),   # ت заменена на ط
+    ("صَ", "سَ"),           # твёрдая ص заменена на обычную س
+    ("كَتَبَ", "كَتَ"),     # не дочитал последний слог
+]
+for reference, heard in examples:
+    a = assess(reference, heard)
+    errors = [(e.kind.value, e.expected, e.heard) for e in a.errors]
+    print(reference, "→", heard, "| балл:", a.score,
+          "| вердикт:", policy.verdict(a).value, "|", errors)</code></pre>
+<pre class="out"><code>كَتَبَ → كَتَبَ | балл: 100 | вердикт: excellent | []
+كَتَبَ → كَطَبَ | балл: 83 | вердикт: passed | [('letter_substitution', 'ت', 'ط')]
+صَ → سَ | балл: 50 | вердикт: failed | [('letter_substitution', 'ص', 'س')]
+كَتَبَ → كَتَ | балл: 80 | вердикт: passed | [('sound_missing', 'ب', ''), ('vowel_missing', 'َ', '')]</code></pre>
+  <div class="warn"><p><strong>Заметьте и будьте готовы объяснить.</strong> «<span class="ar">كَطَبَ</span>» вместо «<span class="ar">كَتَبَ</span>» получает 83 балла и вердикт «засчитано», хотя буква перепутана. Так устроен способ А: балл — это сходство строк, а «passed» значит «засчитано, есть неточности» (ошибка показывается ученику). В коротком слоге та же ошибка — 50 баллов и «failed». Это один из доводов за способ Б, где ошибка в букве оценивается сама по себе, а не через долю совпавших звуков. Пороги — решение человека (<code>domain/policy.py</code>).</p></div>
+
+  <h3>Задание 2. «Варианты карточки» в десяти строках</h3>
+  <p>Упрощённая логика способа Б. Оценки модели здесь придуманы для примера; в боте их даст MostafaMaroof.</p>
+<pre><code>def answer(scores: dict[str, float], correct: str) -> str:
+    best_wrong = max(v for k, v in scores.items() if k != correct)
+    margin = scores[correct] - best_wrong        # «верный − лучший неверный»
+    if margin >= 0:
+        return f"засчитано (разница {margin:+.1f})"
+    if margin >= -4:
+        return f"прочитай ещё раз (разница {margin:+.1f})"
+    wrong = max((k for k in scores if k != correct), key=scores.get)
+    return f"ошибка: похоже на «{wrong}» (разница {margin:+.1f})"
+
+# Пример: логарифм вероятности, чем ближе к нулю, тем лучше
+print(answer({"ба": -3.1, "би": -7.9, "бу": -8.4, "б": -9.0}, "ба"))
+print(answer({"ба": -6.0, "би": -4.5, "бу": -9.2, "б": -8.8}, "ба"))
+print(answer({"ба": -12.3, "би": -4.1, "бу": -9.0, "б": -8.1}, "ба"))</code></pre>
+<pre class="out"><code>засчитано (разница +4.8)
+прочитай ещё раз (разница -1.5)
+ошибка: похоже на «би» (разница -8.2)</code></pre>
+  <p>Попробуйте поменять пороги 0 и −4: строже — меньше пропущенных ошибок, но больше «ругани зря». Это и есть выбор, который сделан в ADR-0087 п. 4.</p>
+
+  <h3>Задание 3. Precision, recall, F1, FAR, FRR своими руками</h3>
+  <p>Пусть учитель проверил 200 попыток. «Положительный» случай — в попытке есть ошибка.</p>
+<pre><code>tp, fp, fn, tn = 40, 10, 20, 130   # бот нашёл верно / ругал зря / пропустил / верно засчитал
+precision = tp / (tp + fp)
+recall    = tp / (tp + fn)
+f1        = 2 * precision * recall / (precision + recall)
+far = fn / (tp + fn)   # ошибку засчитали (ложно принято)
+frr = fp / (fp + tn)   # верное назвали ошибкой (ложно отклонено)
+print(f"precision={precision:.2f} recall={recall:.2f} F1={f1:.2f} FAR={far:.2f} FRR={frr:.2f}")</code></pre>
+<pre class="out"><code>precision=0.80 recall=0.67 F1=0.73 FAR=0.33 FRR=0.07</code></pre>
+
+  <h3>Задание 4. Каппа Коэна и доверительный интервал</h3>
+<pre><code>import random
+
+# Два учителя размечают 100 попыток: «ошибка» или «верно»
+a = ["ошибка"]*30 + ["верно"]*60 + ["ошибка"]*5 + ["верно"]*5
+b = ["ошибка"]*30 + ["верно"]*60 + ["верно"]*5  + ["ошибка"]*5
+n  = len(a)
+po = sum(x == y for x, y in zip(a, b)) / n                              # согласие
+pe = sum((a.count(k)/n) * (b.count(k)/n) for k in set(a) | set(b))     # случайное
+print(f"согласие={po:.2f} случайное={pe:.2f} kappa={(po-pe)/(1-pe):.2f}")
+
+# Бутстрэп: 76 верных из 100 — насколько точно мы знаем 76 %?
+random.seed(1)
+results = [1]*76 + [0]*24
+means = sorted(sum(random.choices(results, k=100)) / 100 for _ in range(2000))
+print(f"доля={sum(results)/100:.2f}, 95% ДИ [{means[50]:.2f}; {means[1949]:.2f}]")</code></pre>
+<pre class="out"><code>согласие=0.90 случайное=0.55 kappa=0.78
+доля=0.76, 95% ДИ [0.67; 0.84]</code></pre>
+  <p>Вывод для защиты: на 100 записях «76 %» на самом деле значит «где-то от 67 до 84 %». В фазе 3 интервал уже, потому что записей тысячи. В диссертации гипотеза H1.1 требует κ ≥ 0,6 между учителями. В настоящем анализе бутстрэп кластерный: выбирают учеников, а не записи, потому что попытки одного ученика похожи.</p>
+
+  <h3>Задание 5. SQL к своей базе (только чтение)</h3>
+  <p>В ноутбуке из <code>notebooks/</code> или в расширении PostgreSQL в VS Code (вход «просмотр», ADR-0067):</p>
+<pre><code>-- Сколько попыток с каждым вердиктом
+SELECT verdict, count(*) FROM attempts GROUP BY verdict;
+
+-- Какие ошибки бот находит чаще всего
+SELECT e.kind, count(*) AS n
+FROM detected_errors e
+JOIN attempts a ON a.id = e.attempt_id
+GROUP BY e.kind
+ORDER BY n DESC;</code></pre>
+  <p>Готовые отчёты — <a href="https://github.com/abdra04-gif/muallim/tree/main/analytics/sql">analytics/sql/</a> (12 файлов), запуск — <code>make report</code>.</p>
+
+  <h3>Ещё попробовать</h3>
+  <ul>
+    <li><code>make try a='"/start"'</code> — пройти бота в терминале; сверить экран с <code>texts.py</code>.</li>
+    <li><code>uv run pytest -q tests/unit/test_assessment.py</code> — тесты оценки; найти тест про калькалю и прочитать, почему это не ошибка.</li>
+    <li>Открыть <a href="https://github.com/abdra04-gif/muallim/tree/main/docs/research/phase3">docs/research/phase3/</a> и найти, каким скриптом посчитаны 76 %.</li>
+  </ul>
+  <label class="check"><input type="checkbox" id="done-m4" data-mod="m4"> Практикум выполнен</label>
+</section>
+
+<!-- ============ 07 OPS ============ -->
+<section class="mod" id="ops">
+  <p class="eyebrow">07 · Техника</p>
+  <h2>Эксплуатация, безопасность и право</h2>
+  <p class="lead">Где бот работает, что будет, если он упадёт, как защищены данные и какие законы касаются проекта. Документы: <a href="https://github.com/abdra04-gif/muallim/blob/main/docs/security/threat-model.md">threat-model.md</a>, <a href="https://github.com/abdra04-gif/muallim/blob/main/docs/security/privacy.md">privacy.md</a>, <a href="https://github.com/abdra04-gif/muallim/blob/main/docs/tech-debt.md">tech-debt.md</a>.</p>
+
+  <h3>Где и как работает бот</h3>
+  <div class="tbl"><table>
+    <tr><th>Вопрос</th><th>Ответ сейчас</th><th>Что надо до пилота и защиты</th></tr>
+    <tr><td>Где запущен</td><td>на вашем MacBook Air M1 8 ГБ: <code>make db-up</code> (база в Docker) + <code>make run</code></td><td>сервер: где — открытый вопрос OQ-08, от него зависит, какой закон о данных действует</td></tr>
+    <tr><td>Что будет, если закрыть ноутбук</td><td>бот перестаёт отвечать; сообщения ждут на сервере Telegram и придут после запуска</td><td>постоянный компьютер или сервер; на защите — обязательно</td></tr>
+    <tr><td>Сколько ждёт ученик</td><td>модель на слог ≈ 0,2 с на ноутбуке; время каждой попытки — <code>attempts.processing_ms</code></td><td>замерить на сервере под нагрузкой</td></tr>
+    <tr><td>Если модель упала</td><td>ученик видит просьбу прочитать ещё раз; сбой пишется событием <code>recognition_failed</code></td><td>—</td></tr>
+    <tr><td>Как смотреть, что происходит</td><td><code>make logs</code> — последние строки <code>logs/bot.log</code>; строка запуска с версиями</td><td>оповещение о падении</td></tr>
+    <tr><td>Образ для сервера</td><td><code>Dockerfile</code> с непривилегированным пользователем; CI собирает образ при каждом push</td><td>—</td></tr>
+  </table></div>
+  <p><b>Где думает модель.</b> Muaalem на Mac считает на видеоядре (<code>mps</code>), на сервере — на <code>cuda</code> или процессоре. Обе модели — 0,3–0,6 млрд параметров: для ответа ученику видеокарта не обязательна, для обучения — обязательна.</p>
+
+  <h3>Что проверяется автоматически на GitHub</h3>
+  <div class="tbl"><table>
+    <tr><th>Проверка</th><th>Когда</th><th>Что делает</th></tr>
+    <tr><td><code>ci.yml</code></td><td>каждый push</td><td>стиль, типы, слои, тесты с покрытием, зависимости, уязвимости (<code>pip-audit</code>), сборка Docker-образа</td></tr>
+    <tr><td><code>model-revision.yml</code></td><td>понедельник, 06:00 UTC</td><td>не обновилась ли модель Muaalem на Hugging Face; если да — письмо</td></tr>
+    <tr><td><code>links.yml</code></td><td>понедельник</td><td>живы ли внешние ссылки в документах</td></tr>
+  </table></div>
+  <p><b>Воспроизводимость:</b> <code>uv.lock</code> фиксирует точные версии всех библиотек; ревизия модели закреплена; версия кода, программы и модели пишется в каждую попытку. Через год проект можно собрать таким же.</p>
+
+  <h3>Модель угроз (STRIDE) — коротко</h3>
+  <p>Что защищаем: голоса учеников, связку «Telegram ID ↔ псевдоним», токен и пароль базы, целостность данных исследования, учебный контент (ошибка в огласовке — ученики учатся неправильно).</p>
+  <div class="tbl"><table>
+    <tr><th>Угроза</th><th>Мера</th><th></th></tr>
+    <tr><td>Чужой выдаёт себя за ученика</td><td>ученик определяется только по <code>from_user.id</code>, который подписывает Telegram</td><td><span class="pill now">есть</span></td></tr>
+    <tr><td>Подделка входящих запросов</td><td>long polling: у бота нет открытых портов</td><td><span class="pill now">есть</span></td></tr>
+    <tr><td>Подмена аудио задним числом</td><td>имя = SHA-256, отпечаток в базе, <code>make verify</code></td><td><span class="pill now">есть</span></td></tr>
+    <tr><td>Удаление таблиц по ошибке</td><td>роль бота без прав на изменение схемы; хук <code>guard.py</code>; копия перед миграцией</td><td><span class="pill now">есть</span></td></tr>
+    <tr><td>SQL-инъекция</td><td>только параметризованные запросы SQLAlchemy</td><td><span class="pill now">есть</span></td></tr>
+    <tr><td>Токен в git или логах</td><td><code>.env</code> вне git, gitleaks, фильтр секретов в логах</td><td><span class="pill now">есть</span></td></tr>
+    <tr><td>Выдуманная библиотека (slopsquatting)</td><td>хук <code>dep_check</code> проверяет PyPI</td><td><span class="pill now">есть</span></td></tr>
+    <tr><td>Утечка аудио с диска</td><td>права 0600; шифрование диска сервера — OQ-08</td><td><span class="pill part">частично</span></td></tr>
+    <tr><td>Флуд голосовыми</td><td>ограничение частоты на ученика</td><td><span class="pill next">план</span></td></tr>
+    <tr><td>Разметку открыл посторонний</td><td><code>/annotate</code> сейчас открыт любому (ADR-0072, TD-SEC-24)</td><td><span class="pill next">закрыть до пилота</span></td></tr>
+  </table></div>
+
+  <h3>Право: что касается проекта</h3>
+  <div class="tbl"><table>
+    <tr><th>Норма</th><th>Что требует</th><th>Статус</th></tr>
+    <tr><td>Telegram Bot Developer Terms §4.3 (SRC-033)</td><td>данные для ML — только с явного, активного, отзываемого согласия; политика конфиденциальности в @BotFather</td><td>TD-SEC-03, TD-SEC-16</td></tr>
+    <tr><td>РФ, 152-ФЗ</td><td>оператор данных и уведомление в Роскомнадзор; с 01.09.2025 согласие — отдельным документом; данные граждан РФ — первично на сервере в РФ</td><td>TD-SEC-01, -02, -04</td></tr>
+    <tr><td>РК, закон № 94-V</td><td>данные граждан РК — на серверах в РК; согласие на автоматизированную обработку и право возразить</td><td>TD-SEC-04, -10, SRC-179</td></tr>
+    <tr><td>Несовершеннолетние</td><td>запись и исследование — только 18+</td><td>TD-SEC-05</td></tr>
+    <tr><td>Голос как биометрия</td><td>голос не используется для узнавания человека — записать в согласии, запретить в коде</td><td>TD-SEC-06</td></tr>
+    <tr><td>Лицензии</td><td>MostafaMaroof — Apache-2.0; Muaalem — MIT, код QML 1.0 с условиями; данные фазы 3 — AFL-3.0</td><td>SRC-169, SRC-003, SRC-170</td></tr>
+  </table></div>
+  <div class="warn">
+    <p><strong>Противоречие, которое надо решить до пилота.</strong> ADR-0085 (предложено) убирает экран согласия: «строка-уведомление в приветствии, записи всегда». А правила Telegram для данных ML требуют <b>явного активного</b> согласия, и в <a href="https://github.com/abdra04-gif/muallim/blob/main/docs/research/RESEARCH_SUMMARY.md">RESEARCH_SUMMARY</a> прямо сказано: строки-уведомления недостаточно. Код сейчас сохраняет голос только при <code>research_consent</code>. Если ADR-0085 примут как есть, на вопрос комиссии «как вы получили согласие на датасет?» ответа не будет.</p>
+  </div>
+  <p>Всего открыто 34 пункта техдолга уровня T1 — они блокируют пилот с незнакомыми людьми. Проверка готовности — агент <code>pilot-readiness</code>.</p>
+
+  <h3>Содержание и вера</h3>
+  <ul>
+    <li>Арабский текст книги сверяется со сканом постранично (TD-FN-11, агент <code>book-proofreader</code>); ни одна карточка ещё не <code>verified: true</code>.</li>
+    <li>Только арабский текст, без переводов смыслов без сверки (TD-SEC-15).</li>
+    <li>Ошибочное «ошибка» на чтении Корана задевает человека сильнее, чем в обычном языковом приложении. Это довод за мягкий режим для шадды и мадда и за «прочитай ещё раз».</li>
+    <li>Звуки «как правильно» — только живые проверенные голоса, без синтеза (ADR-0018, ADR-0068).</li>
+  </ul>
+  <details><summary>Самопроверка</summary><ul>
+    <li>Что будет, если на защите ноутбук с ботом уснёт?</li>
+    <li>Назовите три угрозы и меры против них.</li>
+    <li>Какие законы касаются проекта, если ученики из России и Казахстана?</li>
+    <li>В чём противоречие ADR-0085 и правил Telegram?</li>
+  </ul></details>
+  <label class="check"><input type="checkbox" id="done-ops" data-mod="ops"> Модуль 07 пройден</label>
+</section>
+
+<!-- ============ 05 THESIS ============ -->
+<section class="mod" id="m5">
+  <p class="eyebrow">08 · Диплом</p>
+  <h2>Мой диплом изнутри</h2>
+  <p class="lead">Комиссия начинает с введения: цель, задачи, объект, предмет, новизна. Формулировки ниже взяты из <a href="https://github.com/abdra04-gif/muallim/blob/main/thesis/chapters/ru/01-introduction.tex">thesis/chapters/ru/01-introduction.tex</a> и <a href="https://github.com/abdra04-gif/muallim/blob/main/thesis/chapters/ru/03-methodology.tex">03-methodology.tex</a>. Выучите их близко к тексту.</p>
+
+  <div class="warn">
+    <p><strong>Нужно решить до показа глав.</strong> В главе 3 базовая конфигурация <b>B0 — «Muaalem как есть с выравниванием и порогами»</b>, а гипотезы H1.2–H1.4 сформулированы про B0. После ADR-0087 бот для новичков переходит на MostafaMaroof. Варианты:</p>
+    <ul>
+      <li>оставить B0 = Muaalem (с неё начинали), а MostafaMaroof с «вариантами карточки» сделать второй базовой конфигурацией («лучшая отдельная готовая модель по исследованию 1» в тексте уже есть);</li>
+      <li>сделать B0 = то, что видит ученик (MostafaMaroof + варианты), а Muaalem — сравнением в RQ-1.</li>
+    </ul>
+    <p>Выбирает автор с руководителем; затем правится глава 3 и предрегистрация. Без этого на вопрос «что такое B0?» текст и бот отвечают по-разному.</p>
+  </div>
+
+  <h3>Тема и рамка</h3>
+  <div class="tbl"><table>
+    <tr><th>Элемент</th><th>Формулировка</th></tr>
+    <tr><td>Тема</td><td>«Автоматическое обнаружение ошибок чтения у начинающих изучать арабский язык и чтение Корана» (<i>Automated Error Detection in Beginner Arabic and Quranic Reading</i>)</td></tr>
+    <tr><td>Цель</td><td>собрать небольшой курированный речевой датасет букварного чтения начинающих с разметкой преподавателей, оценить на нём существующие модели и с помощью агентной оптимизации конвейера построить из них систему обнаружения ошибок чтения и произношения для внеклассной практики</td></tr>
+    <tr><td>Объект</td><td>речевой датасет букварного чтения начинающих и система обнаружения ошибок, собранная из готовых моделей. <b>Бот — инструмент сбора данных, а не объект</b></td></tr>
+    <tr><td>Предмет</td><td>насколько точно готовые модели и система, собранная агентной оптимизацией, обнаруживают ошибки чтения и произношения по сравнению с преподавателями</td></tr>
+    <tr><td>Гипотеза</td><td>небольшого курированного датасета начинающих с разметкой преподавателей достаточно, чтобы показать, где готовые модели ошибаются, и с помощью адаптации и агентной оптимизации построить более точный инструмент</td></tr>
+    <tr><td>Парадигма</td><td>design science research (SRC-100): создаются артефакты и каждый оценивается подходящим методом</td></tr>
+  </table></div>
+
+  <h3>Шесть задач</h3>
+  <ol>
+    <li><b>З1.</b> Перевести букварь в цифровую программу в порядке книги, с привязкой к странице и строке, построить карту навыков.</li>
+    <li><b>З2.</b> Создать тренажёр — инструмент сбора данных: распознаёт фонемы, объясняет ошибки по-русски, сохраняет полный след решения.</li>
+    <li><b>З3.</b> Собрать датасет: согласие, псевдонимы, пилот 20–40 учеников 4–6 недель, разметка двумя преподавателями по фонемам и типу ошибки, разбиение без пересечений, карточка датасета.</li>
+    <li><b>З4.</b> Оценить готовые модели против разметки преподавателей.</li>
+    <li><b>З5.</b> Построить агентную оптимизацию конвейера при фиксированном бюджете и один раз сравнить лучшую конфигурацию с базовыми на замороженном тесте из новых учеников.</li>
+    <li><b>З6.</b> Ответить на RQ с размерами эффекта и доверительными интервалами по предрегистрированному плану.</li>
+  </ol>
+  <p>Что уже сделано по задачам: З1 — да (сверка со сканом ещё нет); З2 — да (переход на MostafaMaroof впереди); З3–З6 — после пилота.</p>
+
+  <h3>Два вопроса и гипотезы RQ-1</h3>
+  <p><b>RQ-1.</b> Насколько точно существующие модели обнаруживают и находят место ошибок взрослых начинающих: (а) чтения и (б) произношения?<br><b>RQ-2.</b> Насколько при фиксированном бюджете агентная оптимизация конвейера улучшает обнаружение по сравнению с базовыми конфигурациями?</p>
+  <div class="tbl"><table>
+    <tr><th>ID</th><th>Гипотеза (предрегистрация v0.6)</th><th>Что это значит простыми словами</th></tr>
+    <tr><td>H1.1</td><td>Учителя согласуются в типе ошибки с κ ≥ 0,6</td><td>сами учителя одинаково понимают «чтение / произношение»</td></tr>
+    <tr><td>H1.2</td><td>κ между B0 и учителем ниже κ между учителями</td><td>машина хуже соглашается с учителем, чем учителя между собой</td></tr>
+    <tr><td>H1.3</td><td>У B0 ложных отклонений больше, чем ложных принятий</td><td>модель чаще ругает зря, чем пропускает</td></tr>
+    <tr><td>H1.4</td><td>Precision и recall B0 на начинающих ниже, чем на домене обучения</td><td>на новичках модель хуже, чем на чтецах</td></tr>
+  </table></div>
+  <p>Гипотезы RQ-2 формулируются с руководителем до заморозки предрегистрации (<a href="https://github.com/abdra04-gif/muallim/blob/main/docs/research/preregistration.md">preregistration.md</a>).</p>
+  <p><b>Ошибка чтения</b> — ученик не узнал знак («би» вместо «ба»). <b>Ошибка произношения</b> — узнал, но сказал неточно (обычная «с» вместо твёрдой <span class="ar">ص</span>). Классическое деление: явная ошибка (джали) и скрытая (хафи) — SRC-153.</p>
+
+  <h3>Вклад C1–C3</h3>
+  <div class="cols">
+    <div><h4>C1. Датасет</h4><p>Первый датасет букварного чтения начинающих неарабов, привязанный к навыкам книги, с согласием, разметкой двух преподавателей, измеренной надёжностью и карточкой.</p></div>
+    <div><h4>C2. Оценка готовых моделей</h4><p>Надёжность открытых моделей на начинающих против преподавателей: precision, recall, F1, FAR/FRR, κ «модель–учитель» против «учитель–учитель».</p></div>
+    <div><h4>C3. Система из агентной оптимизации</h4><p>Конфигурация из готовых моделей и компонентов, её выигрыш на замороженном тесте и журнал всех опробованных конфигураций.</p></div>
+  </div>
+
+  <h3>Формула, которую попросят объяснить</h3>
+  <p>Доля закрытого разрыва: <code>G = (κ системы − κ B0) / (κ учитель–учитель − κ B0)</code>. G = 0 — оптимизация ничего не дала; G = 1 — система соглашается с учителем так же, как учителя друг с другом. Удобна тем, что сравнивает не с идеалом 100 %, а с тем, насколько вообще согласны люди.</p>
+  <p>GOP (Goodness of Pronunciation, SRC-115) — насколько вероятность ожидаемой фонемы близка к вероятности самой вероятной фонемы на этом участке звука. Близко к нулю — произнесено как надо.</p>
+
+  <h3>Угрозы валидности — что спросит оппонент</h3>
+  <div class="tbl"><table>
+    <tr><th>Вид</th><th>Угроза</th><th>Ответ дизайна</th></tr>
+    <tr><td>Конструктная</td><td>метка учителя — не «истина»</td><td>два разметчика, κ «учитель–учитель» как потолок, руководство с версиями</td></tr>
+    <tr><td>Конструктная</td><td>учителя видят ответ бота и соглашаются по подсказке</td><td>оба учителя размечают весь тест; согласие отдельно для засчитанных и нет</td></tr>
+    <tr><td>Внутренняя</td><td>утечка между обучением и тестом</td><td>разбиение по ученикам, тест заморожен и открывается один раз</td></tr>
+    <tr><td>Внутренняя</td><td>выигрыш куплен забыванием</td><td>проверка на отложенном чтении экспертов</td></tr>
+    <tr><td>Внутренняя</td><td>агент подгоняет конфигурацию под данные или правит проверки</td><td>подбор только на обучающей части, журнал, фиксированный бюджет, замороженные тесты и оценщик</td></tr>
+    <tr><td>Выводов</td><td>тест мал (около 10 учеников)</td><td>парный кластерный бутстрэп, широкие интервалы показываются как есть</td></tr>
+    <tr><td>Выводов</td><td>попытки зависимы, проверок много</td><td>кластерный бутстрэп, смешанные модели, поправка Холма</td></tr>
+    <tr><td>Внешняя</td><td>закрытый пилот из знакомых</td><td>подаётся как пилот, без обобщения за пределы аудитории</td></tr>
+    <tr><td>Внешняя</td><td>модель обучена на Коране, а с. 10–37 не из Корана</td><td>результаты по типу материала</td></tr>
+  </table></div>
+  <p>Классификация угроз — Wohlin и соавторы (SRC-106). Предрегистрация — план анализа записан и закрыт отпечатком до данных, чтобы нельзя было подогнать анализ под результат.</p>
+
+  <h3>Главы и что в каждой</h3>
+  <div class="tbl"><table>
+    <tr><th>Глава</th><th>О чём</th><th>Где готовые материалы</th></tr>
+    <tr><td>1. Введение</td><td>актуальность, цель, задачи, RQ, объект, новизна, границы</td><td><code>01-introduction.tex</code></td></tr>
+    <tr><td>2. Обзор литературы</td><td>модели и бенчмарки Корана, репетиторы чтения, книга и методика, пробел</td><td>модуль 09, <a href="https://github.com/abdra04-gif/muallim/blob/main/docs/research/literature-review.md">literature-review.md</a></td></tr>
+    <tr><td>3. Методика</td><td>парадигма, требования, архитектура, метрики, гипотезы, исследования 1 и 2, этика, угрозы</td><td><code>03-methodology.tex</code></td></tr>
+    <tr><td>4. Реализация</td><td>бот, база, конвейер оценки</td><td>модуль 02, ADR</td></tr>
+    <tr><td>5. Оценка и обсуждение</td><td>результаты RQ-1 и RQ-2</td><td>после пилота; сейчас — фаза 3</td></tr>
+    <tr><td>6. Заключение</td><td>выводы, ограничения, дальнейшая работа, вклад автора, заявление об ИИ</td><td><code>06-conclusion.tex</code></td></tr>
+  </table></div>
+  <p>Требования вуза: не меньше 40 страниц основного текста, аннотация 150–250 слов, оригинальность в antiplagiat не ниже 70 %; главы 1–2 — в Moodle до <b>10.12.2026</b>; защита — июнь 2027, 20 минут + 10 минут вопросов (<a href="https://github.com/abdra04-gif/muallim/blob/main/docs/thesis/university-requirements.md">university-requirements.md</a>).</p>
+
+  <h3>Этика и право — короткие ответы</h3>
+  <div class="tbl"><table>
+    <tr><th>Вопрос</th><th>Ответ</th><th>Источник</th></tr>
+    <tr><td>Можно ли собирать голоса для ML в Telegram?</td><td>только с явного, активного, отзываемого согласия</td><td>Telegram Bot Developer Terms §4.3 (SRC-033)</td></tr>
+    <tr><td>Где хранить данные граждан РК?</td><td>закон РК № 94-V требует хранения на серверах в Казахстане</td><td>SRC-179, техдолг</td></tr>
+    <tr><td>Лицензия моделей?</td><td>MostafaMaroof — Apache-2.0; Muaalem — MIT, код QML 1.0 с условиями (уведомление об ИИ, без рекламы)</td><td>SRC-169, SRC-003</td></tr>
+    <tr><td>Лицензия данных фазы 3?</td><td>Pelafalan — AFL-3.0</td><td>SRC-170</td></tr>
+    <tr><td>Дети?</td><td>в публикацию — только 18+</td><td>ADR-0038</td></tr>
+    <tr><td>Как отозвать согласие из открытого набора?</td><td>удаляем из хранилища и будущих версий; уже скачанные копии не вернуть — говорим заранее</td><td>SRC-177, SRC-178</td></tr>
+  </table></div>
+
+  <h3>ИИ в работе: как говорить честно</h3>
+  <p>Код помогал писать ИИ-агент; решения, методика, учебный контент, тексты ученику, пороги и разметка — только автор (<a href="https://github.com/abdra04-gif/muallim/blob/main/CLAUDE.md">CLAUDE.md</a>). Каждое решение — с вариантами и отклонёнными идеями в ADR. Агенты работают под хуками: в фазе реализации тесты править нельзя (ADR-0011), оценщик заморожен. Источники реальные, прочитаны автором, проверены (<code>citation-verifier</code>). Это часть методики, о ней написано в главе 3 и заявлении об ИИ.</p>
+  <details><summary>Самопроверка</summary><ul>
+    <li>Назовите объект и предмет. Почему бот — не объект?</li>
+    <li>Что такое B0 в вашей работе сейчас? Что изменится после решения?</li>
+    <li>Объясните G = 0,5 словами.</li>
+    <li>Назовите три угрозы валидности и ответ на каждую.</li>
+  </ul></details>
+  <label class="check"><input type="checkbox" id="done-m5" data-mod="m5"> Модуль 08 пройден</label>
+</section>
+
+<!-- ============ 06 PAPERS ============ -->
+<section class="mod" id="m6">
+  <p class="eyebrow">09 · Диплом</p>
+  <h2>Статьи, на которые мы ссылаемся, и зачем они нам</h2>
+  <p class="lead">Полный список — <a href="https://github.com/abdra04-gif/muallim/blob/main/docs/research/sources.md">docs/research/sources.md</a> (около 180 источников). Здесь — те, о которых спросят. Число в скобках — сколько раз ключ встречается в тексте диссертации.</p>
+  <div class="note"><p><b>Как читать, если вы не специалист:</b> аннотация → рисунки и таблицы → выводы → методы. Ответьте на три вопроса: что сделали? на каких данных и людях? чем отличается от нашей задачи? Напишите ответ агенту своими словами — навык <code>reading-cycle</code> оформит карточку в <a href="https://github.com/abdra04-gif/muallim/tree/main/docs/research/reading">docs/research/reading/</a>. Трудность: <span class="lvl">●</span> легко · <span class="lvl">●●</span> нужен модуль 04 · <span class="lvl">●●●</span> читать аннотацию и выводы.</p></div>
+
+  <h3>Волна 1 — без этих пяти не выходить на защиту</h3>
+  <div class="tbl"><table>
+    <tr><th>Работа</th><th></th><th>Что в ней</th><th>Зачем нам</th></tr>
+    <tr><td><b>SRC-002</b> (40) <a href="https://arxiv.org/abs/2509.00094">Abdelfattah, Khalil, Abbas. Automatic Pronunciation Error Detection and Correction of the Holy Quran's Learners Using Deep Learning</a></td><td class="lvl">●●</td><td>модель Muaalem: ~848 ч, Quran Phonetic Script со звуками и сифатами, многоуровневый CTC; PER 0,54 % на экспертах, 5,78 % на qdat_bench</td><td>модель, с которой начинали; обучена на экспертах-мужчинах → RQ-1</td></tr>
+    <tr><td><b>SRC-004</b> (25) <a href="https://doi.org/10.48550/arXiv.2506.07722">El Kheir и др. Towards a Unified Benchmark for Arabic Pronunciation Assessment (Interspeech 2025)</a></td><td class="lvl">●●</td><td>первый открытый тест ошибок произношения QuranMB.v1</td><td>как ставят задачу; прямо пишут, что нет L2-учеников</td></tr>
+    <tr><td><b>SRC-043</b> <a href="https://aclanthology.org/2025.arabicnlp-sharedtasks.61/">Iqra'Eval: A Shared Task on Qur'anic Pronunciation Assessment</a></td><td class="lvl">●●</td><td>соревнование; F1 базовых ≈ 0,40–0,44</td><td>на этих данных училась MostafaMaroof; планка сравнения</td></tr>
+    <tr><td><b>SRC-031</b> (28) <a href="https://arxiv.org/abs/2603.29087">IQRA 2026 Interspeech Challenge</a></td><td class="lvl">●●</td><td>QuranMB.v2, лучший F1 0,72; данных L2 нет</td><td>лучшее состояние области; наш пробел — новички-неарабы</td></tr>
+    <tr><td><b>SRC-067</b> (18) <a href="https://arxiv.org/abs/2607.18064">Askarbekuly и др. Autoresearch with Coding Agents: Generalizers and Metric-Maximizers on Quran Recitation Data</a></td><td class="lvl">●●</td><td>258 записей Telegram-бота; Claude Code и Codex в цикле «правка → оценка → оставить/откатить»</td><td><b>статья научного руководителя</b>; основа RQ-2 и заморозки теста</td></tr>
+  </table></div>
+
+  <h3>Волна 2 — решение о модели и способе проверки</h3>
+  <div class="tbl"><table>
+    <tr><th>Работа</th><th></th><th>Зачем нам</th></tr>
+    <tr><td><b>SRC-169</b> <a href="https://huggingface.co/MostafaMaroof/wav2vec2-arabic-phoneme-asr">MostafaMaroof, карточка модели</a></td><td class="lvl">●</td><td>наша модель для новичков: на чём училась, ограничения — прочитать целиком</td></tr>
+    <tr><td><b>SRC-164</b> Abdou и др. HAFSS: Computer Aided Pronunciation Learning System (Interspeech 2006)</td><td class="lvl">●●</td><td>прецедент «вариантов карточки»: гипотезы ошибок по известному тексту, отказ от ответа</td></tr>
+    <tr><td><b>SRC-115</b> Witt, Young. Phone-level pronunciation scoring (Speech Communication, 2000), <a href="https://doi.org/10.1016/S0167-6393(99)00044-8">DOI</a></td><td class="lvl">●●●</td><td>мера GOP; способ «проверка каждого звука»</td></tr>
+    <tr><td><b>SRC-165</b> <a href="https://arxiv.org/abs/2510.12858">Al-Kharusi и др. A Critical Review of the Need for Knowledge-Centric Evaluation of Quranic Recitation</a></td><td class="lvl">●</td><td>независимый обзор: ни у одного продукта нет опубликованной точности на учениках</td></tr>
+    <tr><td><b>SRC-172</b> <a href="https://arxiv.org/abs/2507.13977">Open ASR Models for Classical and Modern Standard Arabic</a></td><td class="lvl">●●</td><td>Whisper large-v3: WER 98,78 % на Коране с огласовками</td></tr>
+    <tr><td><b>SRC-170</b> <a href="https://huggingface.co/datasets/Reinjin/Pelafalan_Huruf_Hijaiyah">Pelafalan_Huruf_Hijaiyah</a></td><td class="lvl">●</td><td>данные фазы 3 и их ограничения</td></tr>
+    <tr><td><b>SRC-032</b> (11) <a href="https://arxiv.org/abs/2405.02675">RetaSy Quranic Audio Dataset</a></td><td class="lvl">●</td><td>~7 000 записей неарабов — ближайший к нашим ученикам открытый набор</td></tr>
+  </table></div>
+
+  <h3>Волна 3 — педагогика: почему бот поможет</h3>
+  <div class="tbl"><table>
+    <tr><th>Работа</th><th>Что в ней → зачем нам</th></tr>
+    <tr><td><b>SRC-025</b> (11) Ngo, Chen, Lai. ASR in ESL/EFL pronunciation: a meta-analysis (ReCALL, 2024)</td><td>эффект g = 0,69, сильнее для отдельных звуков и явной обратной связи → научное основание бота</td></tr>
+    <tr><td><b>SRC-026</b> (10) Amrate, Tsai. Computer-assisted pronunciation training: a systematic review (ReCALL, 2025)</td><td>ASR ошибается на акценте → контроль учителя и «Бот ошибся»</td></tr>
+    <tr><td><b>SRC-058</b> <a href="https://journal.unisza.edu.my/mjis/index.php/mjis/article/view/81">Talaqqi и musyafahah</a></td><td>учитель читает — ученик повторяет → образец «как правильно» важнее объяснения</td></tr>
+    <tr><td><b>SRC-044</b> HVPT: meta-analysis (SSLA, 2025)</td><td>тренировка на слух с разными дикторами → будущие задания на слух</td></tr>
+    <tr><td><b>SRC-152</b> Hassan, Zailaini. Analysis of Tajweed Errors (Procedia, 2013), <a href="https://doi.org/10.1016/j.sbspro.2013.10.318">DOI</a></td><td>1 662 ошибки 20 студентов → какие ошибки бывают на самом деле</td></tr>
+    <tr><td><b>SRC-153</b> Mosankore, Ahmad. The Concept of Laḥn (Al-Basirah, 2024), <a href="https://doi.org/10.22452/basirah.vol14no1.4">DOI</a></td><td>джали и хафи → основа нашей разметки</td></tr>
+  </table></div>
+
+  <h3>Волна 4 — книга и методика</h3>
+  <div class="tbl"><table>
+    <tr><th>Работа</th><th>Зачем нам</th></tr>
+    <tr><td><b>SRC-040</b> (26) Максуди А. Муаллим сани — Правила чтения Священного Корана / под ред. О. Тураби. Альметьевск, 2010. 88 с.</td><td>рабочее издание: вся программа бота</td></tr>
+    <tr><td><b>SRC-015</b> (17) Фахрутдинова, Ибрагимов. Педагогическое наследие Ахмад-Хади Максуди</td><td>слого-звуковой метод: почему учим звуки, а не названия букв</td></tr>
+    <tr><td><b>SRC-016</b> (12) Дамиров. Наследие шейха З. Расулева (Minbar, 2026)</td><td>звуковой метод сократил обучение до года</td></tr>
+    <tr><td><b>SRC-017</b> Мирзагитов. Формы и методы татарского образования</td><td>ысулы хәрфия / мәддия / саутия</td></tr>
+    <tr><td><b>SRC-021</b> (15) Видеокнига «Муаллим Сани», 16 уроков</td><td>как учат по книге сейчас</td></tr>
+  </table></div>
+  <p>Методика — <a href="https://github.com/abdra04-gif/muallim/blob/main/docs/pedagogy/methodology.md">docs/pedagogy/methodology.md</a>.</p>
+
+  <h3>Волна 5 — как честно обучать и оценивать</h3>
+  <div class="tbl"><table>
+    <tr><th>Работа</th><th></th><th>Зачем нам</th></tr>
+    <tr><td><b>SRC-122</b> Kapoor, Narayanan. Leakage and the reproducibility crisis (Patterns, 2023)</td><td class="lvl">●</td><td>почему делим по ученикам и замораживаем тест</td></tr>
+    <tr><td><b>SRC-121</b> Varma, Simon. Bias in error estimation with cross-validation (2006)</td><td class="lvl">●●</td><td>почему пороги не подбирают на тесте</td></tr>
+    <tr><td><b>SRC-111</b> <a href="https://arxiv.org/abs/2106.09685">Hu и др. LoRA (ICLR 2022)</a></td><td class="lvl">●●●</td><td>способ дообучения B2</td></tr>
+    <tr><td><b>SRC-118</b> Kirkpatrick и др. Catastrophic forgetting (PNAS, 2017)</td><td class="lvl">●●●</td><td>почему проверка на 200 аятах</td></tr>
+    <tr><td><b>SRC-119</b> <a href="https://arxiv.org/abs/2104.08428">Fu и др. Text-dependent MDD with data augmentation</a></td><td class="lvl">●●</td><td>синтетические ошибки</td></tr>
+    <tr><td><b>SRC-112</b> <a href="https://arxiv.org/abs/1706.04599">Guo и др. On Calibration of Modern Neural Networks</a></td><td class="lvl">●●</td><td>нейросети переуверены → «прочитай ещё раз»</td></tr>
+    <tr><td><b>SRC-117</b> <a href="https://arxiv.org/abs/1705.08500">Geifman, El-Yaniv. Selective Classification</a></td><td class="lvl">●●</td><td>отказ от ответа</td></tr>
+    <tr><td><b>SRC-114</b> <a href="https://arxiv.org/abs/2208.02814">Angelopoulos и др. Conformal Risk Control</a></td><td class="lvl">●●●</td><td>гарантия доли ложных «ошибка»</td></tr>
+    <tr><td><b>SRC-123</b> Gebru и др. Datasheets for Datasets (CACM, 2021)</td><td class="lvl">●</td><td>карточка нашего датасета</td></tr>
+  </table></div>
+
+  <h3>Волна 6 — похожие системы и рамка</h3>
+  <div class="tbl"><table>
+    <tr><th>Работа</th><th>Зачем нам</th></tr>
+    <tr><td><b>SRC-100</b> Hevner и др. Design Science in Information Systems Research (MIS Quarterly, 2004)</td><td><b>методологическая рамка диссертации</b> — спросят обязательно</td></tr>
+    <tr><td><b>SRC-130</b> Bai и др. ASR-based Reading Tutor for Dutch First-graders (Interspeech 2022)</td><td>525 детей; отдельно «точность ИИ» и «как учатся»</td></tr>
+    <tr><td><b>SRC-132</b> Gelin L., диссертация (Lalilo), 2022</td><td>PhD-прецедент: начинающие читатели, симуляция ошибок</td></tr>
+    <tr><td><b>SRC-134</b> <a href="https://arxiv.org/abs/2509.18186">Askarbekuly и др. An Outcome-Based Educational Recommender System</a></td><td>статья руководителя: оценивать по усвоению, а не по кликам</td></tr>
+    <tr><td><b>SRC-046</b> (10) Tarteel AI: Mistake Detection</td><td>главный конкурент: слова, а не звуки</td></tr>
+    <tr><td><b>SRC-166</b>, <b>SRC-168</b> <a href="https://huggingface.co/Quran-Lab/tajweedformer-v4">Quran Lab TajweedFormer</a>, <a href="https://huggingface.co/Hisnlabs/tajweed-v2">HisnLabs tajweed-v2</a></td><td>новые конкуренты 2026; Quran Lab — единственные числа на реальных учениках</td></tr>
+  </table></div>
+
+  <h3>Волна 7 — разработка с ИИ-агентами</h3>
+  <div class="tbl"><table>
+    <tr><th>Работа</th><th>Зачем нам</th></tr>
+    <tr><td><b>SRC-027</b> <a href="https://arxiv.org/abs/2510.20270">ImpossibleBench (ICLR 2026)</a></td><td>агенты правят тесты → у нас тесты заморожены</td></tr>
+    <tr><td><b>SRC-082</b> <a href="https://arxiv.org/abs/2511.18397">Natural Emergent Misalignment from Reward Hacking</a></td><td>почему заморожен и оценщик</td></tr>
+    <tr><td><b>SRC-083</b> <a href="https://arxiv.org/abs/2601.04025">Simulated Students in Tutoring Dialogues (ACL 2026)</a></td><td>симулированный ученик не заменяет настоящих</td></tr>
+    <tr><td><b>SRC-033</b> <a href="https://telegram.org/tos/bot-developers">Telegram Bot Developer Terms</a></td><td>§4.3: согласие на данные для ML</td></tr>
+  </table></div>
+
+  <h3>План чтения</h3>
+  <div class="tbl"><table>
+    <tr><th class="num">Неделя</th><th>Читать</th></tr>
+    <tr><td class="num">1</td><td>SRC-002 (аннотация, рисунки, ограничения), SRC-067</td></tr>
+    <tr><td class="num">2</td><td>SRC-004, SRC-043, SRC-031 — аннотации и таблицы результатов</td></tr>
+    <tr><td class="num">3</td><td>SRC-169, SRC-164, SRC-165</td></tr>
+    <tr><td class="num">4</td><td>SRC-025, SRC-026, SRC-100</td></tr>
+    <tr><td class="num">5</td><td>SRC-122, SRC-152, SRC-153</td></tr>
+    <tr><td class="num">дальше</td><td>по одной в неделю из волн 4–7; в реестре ждут ещё SRC-156…162</td></tr>
+  </table></div>
+  <label class="check"><input type="checkbox" id="done-m6" data-mod="m6"> Пять главных статей прочитаны</label>
+</section>
+
+<!-- ============ 07 BUSINESS ============ -->
+<section class="mod" id="m7">
+  <p class="eyebrow">10 · Диплом</p>
+  <h2>Бизнес-часть и живой показ</h2>
+  <p class="lead">Программа ждёт кроме исследования бизнес-главы и защиту, где продукт показан вживую. Без живого показа — максимум C. Полный документ — <a href="https://github.com/abdra04-gif/muallim/blob/main/docs/thesis/business-track.md">docs/thesis/business-track.md</a>.</p>
+
+  <h3>Что спросят и что надо знать</h3>
+  <div class="tbl"><table>
+    <tr><th>Тема</th><th>Что это</th><th>У нас</th><th>Учить</th></tr>
+    <tr><td>Конкуренты, УЦП</td><td>прямые и косвенные конкуренты таблицей; уникальное ценностное предложение</td><td>таблица в модуле 11; УЦП — абзац уникальности</td><td><a href="https://www.youtube.com/results?search_query=%D0%B0%D0%BD%D0%B0%D0%BB%D0%B8%D0%B7+%D0%BA%D0%BE%D0%BD%D0%BA%D1%83%D1%80%D0%B5%D0%BD%D1%82%D0%BE%D0%B2+%D1%81%D1%82%D0%B0%D1%80%D1%82%D0%B0%D0%BF%D0%B0+%D0%A3%D0%A2%D0%9F">YouTube: анализ конкурентов и УТП</a></td></tr>
+    <tr><td>Рынок TAM / SAM / SOM</td><td>все, кому теоретически нужно → кого мы можем достать → кого реально возьмём</td><td>только официальная статистика (бюро нацстатистики РК, Росстат)</td><td><a href="https://www.youtube.com/results?search_query=TAM+SAM+SOM+%D0%BF%D1%80%D0%BE%D1%81%D1%82%D1%8B%D0%BC%D0%B8+%D1%81%D0%BB%D0%BE%D0%B2%D0%B0%D0%BC%D0%B8">YouTube: TAM SAM SOM</a></td></tr>
+    <tr><td>PSF и PMF</td><td>проблема подтверждена / продукт нужен рынку</td><td>пилот: удержание, повторные занятия, опрос учеников и учителей</td><td><a href="https://www.youtube.com/results?search_query=product+market+fit+%D0%BC%D0%B5%D1%82%D1%80%D0%B8%D0%BA%D0%B8+retention">YouTube: PMF и retention</a></td></tr>
+    <tr><td>Юнит-экономика</td><td>сколько стоит один ученик</td><td>бот бесплатный; считаем расходы: сервер, модель, хранение — на ученика</td><td><a href="https://www.youtube.com/results?search_query=%D1%8E%D0%BD%D0%B8%D1%82-%D1%8D%D0%BA%D0%BE%D0%BD%D0%BE%D0%BC%D0%B8%D0%BA%D0%B0+%D0%B4%D0%BB%D1%8F+%D0%BD%D0%B0%D1%87%D0%B8%D0%BD%D0%B0%D1%8E%D1%89%D0%B8%D1%85">YouTube: юнит-экономика</a></td></tr>
+    <tr><td>Монетизация</td><td>как продукт зарабатывает</td><td><b>не пишем</b>: бот бесплатный (решения 24.10 и 07.11.2026); как живёт без оплаты — гранты, вуз, спонсоры</td><td>—</td></tr>
+  </table></div>
+  <div class="warn"><p><strong>Метрики только из курсов программы</strong> и с определением: «как считали и почему эта метрика». Одна валюта во всех таблицах, курс и дата. Гипотезы — на тех, для кого продукт: русскоязычные взрослые, учат чтение с нуля, а не знакомые-арабисты.</p></div>
+
+  <h3>Метрики продукта, которые даст пилот</h3>
+  <div class="tbl"><table>
+    <tr><th>Метрика</th><th>Как считать</th><th>Откуда в базе</th></tr>
+    <tr><td>Удержание D1 / D7</td><td>доля учеников, вернувшихся через 1 / 7 дней после первого занятия</td><td><code>attempts.created_at</code>, <code>interaction_events</code></td></tr>
+    <tr><td>Попыток на ученика</td><td>число попыток ÷ число учеников</td><td><code>attempts</code></td></tr>
+    <tr><td>Дошли до урока N</td><td>доля учеников, у которых есть попытка в уроке N</td><td><code>attempts.item_id</code> + <code>curriculum_items</code></td></tr>
+    <tr><td>Жалобы «Бот ошибся»</td><td>жалобы ÷ попытки</td><td><code>learner_reports</code></td></tr>
+    <tr><td>Время ответа</td><td>медиана <code>processing_ms</code></td><td><code>attempts</code></td></tr>
+    <tr><td>Расход на ученика</td><td>(сервер + обучение + хранение за месяц) ÷ активные ученики</td><td>счета; хранение — размер <code>data/</code></td></tr>
+  </table></div>
+
+  <h3>Живой показ на защите — чек-лист</h3>
+  <ul>
+    <li>За неделю и за день: открыть бота по QR-коду с чужого телефона, пройти урок до разбора ошибки.</li>
+    <li>Бот запущен на постоянном компьютере или сервере, а не на ноутбуке в сумке; модель загружена заранее (первый ответ дольше).</li>
+    <li>Запасной вариант: запись экрана того же сценария; <code>make try</code> в терминале.</li>
+    <li>Сценарий показа на 2 минуты: «Начать» → страница книги → голосовое с ошибкой огласовки → разбор «как надо → как у тебя» → «прочитай ещё раз».</li>
+    <li>Перед показом — агенты <code>pilot-readiness</code> и <code>bot-driver</code>.</li>
+    <li>Одежда smart casual / business casual. Стиль доклада академический, не питч.</li>
+  </ul>
+
+  <h3>Частые ошибки на защитах</h3>
+  <div class="tbl"><table>
+    <tr><th>Ошибка</th><th>Что делаем</th></tr>
+    <tr><td>QR не открывается, бот работает неправильно</td><td>проверка с чужого телефона, запись экрана</td></tr>
+    <tr><td>ошибки в расчётах, разные валюты</td><td>одна валюта, расчёты в ноутбуке, проверяет второй человек</td></tr>
+    <tr><td>не может объяснить метрику</td><td>таблица «метрика — определение — формула» (как <a href="https://github.com/abdra04-gif/muallim/blob/main/docs/research/metrics-gqm.md">metrics-gqm.md</a>)</td></tr>
+    <tr><td>литература сгенерирована ИИ</td><td>каждый источник реальный и прочитан (модуль 09), проверка <code>citation-verifier</code></td></tr>
+    <tr><td>литература на одном языке, ненаучные источники</td><td>русские и английские научные статьи; статистика только официальная</td></tr>
+    <tr><td>гипотезы на чужой популяции</td><td>пилот с настоящими новичками (<code>docs/requirements/audience.md</code>)</td></tr>
+    <tr><td>не учтены замечания предзащиты</td><td>записать в <code>docs/thesis/supervisor/</code> и закрыть каждое</td></tr>
+  </table></div>
+  <label class="check"><input type="checkbox" id="done-m7" data-mod="m7"> Бизнес-часть понятна</label>
+</section>
+
+<!-- ============ 08 DEFENSE ============ -->
+<section class="mod" id="m8">
+  <p class="eyebrow">11 · Диплом</p>
+  <h2>Защита: уникальность и вопросы комиссии</h2>
+  <p class="lead">Ответы ниже — шпаргалка. Ваши собственные ответы копятся в <a href="https://github.com/abdra04-gif/muallim/blob/main/docs/thesis/defense/questions.md">docs/thesis/defense/questions.md</a> через <code>/defense-drill</code>; неудобные вопросы задаёт навык <code>grilling</code>.</p>
+
+  <h3>Уникальность одним абзацем — выучить</h3>
+  <div class="note"><p>Существующие приложения для чтения Корана (Tarteel и другие) распознают <b>слова</b> и рассчитаны на тех, кто уже умеет читать. Исследовательские модели (Muaalem, системы IqraEval) обучены и проверены на чтецах или на искусственных ошибках. <b>Ни одна работа не публикует точность на взрослых, которые учатся читать по-арабски с нуля</b>, тем более на русскоязычных. Муаллим начинает там, где начинает новичок, — с буквы с огласовкой по букварю Максуди; проверяет звуки, а не слова; видит ошибку огласовки; сохраняет полный след каждой попытки, а метки ставят преподаватели. Из этого получится первый датасет речи таких учеников и повторяемая оценка моделей на нём.</p></div>
+
+  <h3>Сравнение с другими</h3>
+  <div class="tbl"><table>
+    <tr><th></th><th>Tarteel</th><th>Quran Lab</th><th>ELSA и похожие</th><th>Детские приложения</th><th>Муаллим</th></tr>
+    <tr><td>Судит по звукам</td><td>нет</td><td>да</td><td>да</td><td>частично</td><td><b>да</b></td></tr>
+    <tr><td>Видит ошибку огласовки</td><td>нет</td><td>да</td><td>—</td><td>нет</td><td><b>да</b></td></tr>
+    <tr><td>С отдельной буквы</td><td>нет</td><td>нет</td><td>нет</td><td>частично</td><td><b>да</b></td></tr>
+    <tr><td>Взрослые с нуля</td><td>нет</td><td>нет</td><td>нет</td><td>нет</td><td><b>да</b></td></tr>
+    <tr><td>«Не уверен, прочитай ещё раз»</td><td>нет</td><td>решает приложение</td><td>нет</td><td>частично</td><td>после перехода</td></tr>
+    <tr><td>Точность на учениках опубликована</td><td>нет</td><td>закрыто</td><td>нет</td><td>дети</td><td>пока нет (RQ-1)</td></tr>
+    <tr><td>Учитель проверяет метки</td><td>нет</td><td>закрыто</td><td>нет</td><td>нет</td><td><b>да</b></td></tr>
+    <tr><td>Открытая лицензия</td><td>нет</td><td>без платного использования</td><td>нет</td><td>нет</td><td><b>да</b></td></tr>
+  </table></div>
+  <p>Источник — <a href="https://github.com/abdra04-gif/muallim/blob/main/docs/research/RESEARCH_SUMMARY.md">RESEARCH_SUMMARY.md</a>, раздел 2. Четыре способа проверки в мире: распознать слова (Tarteel, Duolingo); записать звуки и сравнить (Muaalem, бот сейчас); проверить каждый ожидаемый звук (HAFSS, Quran Lab); общая голосовая модель. Только у третьего есть числа на реальных учениках — к нему мы и перешли.</p>
+  <p><b>Где мы слабее — скажите сами:</b> на наших учениках ещё ничего не измерено; похожие буквы проскакивают 18 раз из 100; текущее согласие не разрешает публикацию; учеников пока мало.</p>
+
+  <h3>40 вероятных вопросов</h3>
+  <div class="qa">
+    <details><summary><b>1</b>Чем вы отличаетесь от Tarteel?</summary><p>Tarteel распознаёт слова у тех, кто читает; мы проверяем звуки у тех, кто учится читать, начиная с буквы. Точность Tarteel на учениках не опубликована.</p></details>
+    <details><summary><b>2</b>В чём новизна, если модели готовые?</summary><p>Измерение на группе, где никто не мерил (взрослые русскоязычные новички), датасет с разметкой учителей и проверка, насколько агентная оптимизация улучшает готовые модели (RQ-2).</p></details>
+    <details><summary><b>3</b>Почему «Муаллим ас-Сани»?</summary><p>Классический букварь для неарабов, распространялся в Поволжье и Центральной Азии (SRC-015, SRC-020); звуковой метод — учит звуки, а не названия букв.</p></details>
+    <details><summary><b>4</b>Почему Telegram, а не приложение?</summary><p>Ученики уже там, ничего не надо ставить, голосовые встроены. Mini App отклонили (ADR-0016).</p></details>
+    <details><summary><b>5</b>Какая модель и почему?</summary><p>Начали с Muaalem, измерили, для новичков перешли на MostafaMaroof: на 840 слогах засчитывает 76 верных из 100 против 62; на 200 верных аятах ругает зря 5 из 100 против 82 (ADR-0087). Muaalem оставили для будущего режима таджвида.</p></details>
+    <details><summary><b>6</b>Почему Muaalem хуже, если обучена на Коране?</summary><p>Она права для чтеца: ждёт длину звуков по правилам. Новичок читает медленно, и она называет это ошибкой.</p></details>
+    <details><summary><b>7</b>Почему не Whisper?</summary><p>Угадывает слова и почти не пишет огласовки: 3 из 840 записей. Whisper large-v3 — WER 98,78 % на Коране с огласовками (SRC-172).</p></details>
+    <details><summary><b>8</b>Что такое «варианты карточки»?</summary><p>Модель не пишет, что услышала, а выбирает, на какой из заранее составленных вариантов (верный и типичные ошибки) запись похожа больше. Прецедент — HAFSS, 2006.</p></details>
+    <details><summary><b>9</b>Что значат 76 %?</summary><p>Из 100 верно прочитанных слогов чужих учеников бот засчитает 76. Оговорки: ученики не наши, метка — что попросили прочитать, модель училась на соседних данных.</p></details>
+    <details><summary><b>10</b>Как часто бот ругает зря и пропускает ошибки?</summary><p>При строгих порогах ошибка огласовки проскакивает 3 из 100, верный слог назван ошибкой 8 из 100. Сомнительное — «прочитай ещё раз».</p></details>
+    <details><summary><b>11</b>Что модель не умеет?</summary><p>Похожие буквы (18 из 100 проскакивают), таджвид, длину звуков; не проверена на женских и детских голосах.</p></details>
+    <details><summary><b>12</b>Что такое CTC, wav2vec 2.0, фонема?</summary><p>Модуль 04, «Звук для компьютера» и «Нейросеть за пять минут».</p></details>
+    <details><summary><b>13</b>Сколько нужно данных?</summary><p>Пилот 20–40 учеников; на первом этапе ≥ 300 попыток; для оценки — 200 записей, которые никогда не попадут в обучение.</p></details>
+    <details><summary><b>14</b>Кто ставит правильный ответ?</summary><p>Два преподавателя независимо; согласие — каппа Коэна; расхождения согласуют → «золото» (ADR-0065).</p></details>
+    <details><summary><b>15</b>Как избегаете утечки данных?</summary><p>Делим по ученикам; список теста закрыт отпечатком SHA-256 до обучения; тест открываем один раз (SRC-122, SRC-121).</p></details>
+    <details><summary><b>16</b>Какие метрики и почему?</summary><p>Precision и recall — ругать зря и пропускать ошибки одинаково вредно для новичка; F1; FAR/FRR; κ «модель–учитель» против «учитель–учитель», потому что идеала 100 % нет даже у людей; бутстрэп-интервалы, потому что выборка мала.</p></details>
+    <details><summary><b>17</b>Что если модель лучше не станет?</summary><p>Это тоже результат: покажем, где и насколько модели ошибаются на новичках, и опубликуем повторяемую оценку.</p></details>
+    <details><summary><b>18</b>Где будете обучать?</summary><p>Сервер университета или аренда видеокарты; на M1 8 ГБ дообучение 0,3 млрд параметров не помещается.</p></details>
+    <details><summary><b>19</b>Как получаете согласие?</summary><p>Правила Telegram требуют явного, активного, отзываемого согласия на данные для ML. Экран согласия на публикацию — черновик; текущее решение — ADR-0085 (предложено).</p></details>
+    <details><summary><b>20</b>Можно ли удалить свои данные?</summary><p>Да: каскадное удаление и журнал удалений вне базы, чтобы после восстановления копии удалить снова (ADR-0054).</p></details>
+    <details><summary><b>21</b>Где хранятся голоса, кто их видит?</summary><p>У проекта; в выгрузках — псевдонимы. Закон РК требует хранения в Казахстане (SRC-179) — учтено в техдолге.</p></details>
+    <details><summary><b>22</b>Почему только 18+?</summary><p>Для детей нужно согласие родителей; в публикацию идут только взрослые.</p></details>
+    <details><summary><b>23</b>Опишите архитектуру.</summary><p>Слои с проверкой машиной, порты и адаптеры: модель меняется без изменения остального (модуль 02).</p></details>
+    <details><summary><b>24</b>Почему PostgreSQL?</summary><p>Ограничения в самой базе, роли, транзакции, несколько пользователей; Redis отклонили (ADR-0005).</p></details>
+    <details><summary><b>25</b>Как проверяете, что бот работает?</summary><p>107 файлов тестов, проверка типов, режим проверки в терминале, агент bot-driver.</p></details>
+    <details><summary><b>26</b>Код писал ИИ — чья это работа?</summary><p>Решения, методика, контент, пороги — автор; каждое решение с вариантами в ADR; агенты под хуками, тесты в фазе реализации править нельзя. Это часть методики, а не секрет.</p></details>
+    <details><summary><b>27</b>Сколько стоит работа бота?</summary><p>Бот бесплатный; расходы — сервер, хранение и обучение модели на одного ученика (глава «Юнит-экономика»).</p></details>
+    <details><summary><b>28</b>Почему цифры не на ваших учениках?</summary><p>Записей с разметкой учителя ещё нет; все цифры — на открытых данных, мы говорим об этом прямо. Следующий шаг в плане.</p></details>
+    <details><summary><b>29</b>Вы поменяли модель за полгода до защиты — это не хаос?</summary><p>Нет: решение принято по измерениям на одинаковых данных, отклонённые варианты записаны (ADR-0086, ADR-0087). Архитектура для этого и делалась.</p></details>
+    <details><summary><b>30</b>Что дальше, в докторантуре?</summary><p>Адаптация с учителем в контуре, гарантии для отказа от ответа, отслеживание усвоения, межъязыковое сравнение (<a href="https://github.com/abdra04-gif/muallim/blob/main/docs/roadmap.md">roadmap</a>, этап 2).</p></details>
+    <details><summary><b>31</b>Где хранятся записи и как вы докажете, что их не подменили?</summary><p>Файлом <code>data/audio/xx/&lt;sha256&gt;.ogg</code>, имя — отпечаток содержимого; тот же отпечаток в <code>attempts.audio_sha256</code>; <code>make verify</code> сверяет базу и файлы.</p></details>
+    <details><summary><b>32</b>Как запись попадает к учителю?</summary><p>В Telegram по <code>/annotate</code> или пакетом <code>tasks.csv</code> + записи на зашифрованной флешке; размечают оба учителя, версия руководства пишется в каждую метку.</p></details>
+    <details><summary><b>33</b>На чём именно будет учиться модель?</summary><p>На парах «запись ученика → что прозвучало по мнению учителя». Так модель учится слышать ошибки новичков, а не правильный текст.</p></details>
+    <details><summary><b>34</b>Хватит ли данных для обучения?</summary><p>По оценке — около 5 часов речи; этого мало для полного дообучения. Поэтому сначала пороги, проверщик B1, LoRA и агентная оптимизация; контроль забывания на 200 аятах; кривая обучения покажет, сколько данных не хватает.</p></details>
+    <details><summary><b>35</b>Как новая модель попадёт в бот и как откатиться?</summary><p>Новый адаптер за тем же портом, выбор в настройке <code>asr_backend</code>; сначала теневой запуск рядом со старой; в каждой попытке <code>model_version</code>; откат — вернуть настройку, старые веса хранятся.</p></details>
+    <details><summary><b>36</b>Что если ученик отзовёт согласие после обучения?</summary><p>Удаляем его записи и разметку везде, где можем, журнал удалений повторяется после восстановления копии. Уже обученную модель не меняем — следующая версия учится без него. Это сказано в согласии.</p></details>
+    <details><summary><b>37</b>Где работает бот и что будет при сбое?</summary><p>Сейчас на ноутбуке; для пилота и защиты — сервер (OQ-08). При сбое модели ученик получает просьбу прочитать ещё раз, сбой пишется событием.</p></details>
+    <details><summary><b>38</b>Как защищены данные?</summary><p>Модель угроз STRIDE: роли базы, права 0600, отпечатки файлов, псевдонимы в выгрузках, логи без личных данных, секреты вне git, проверка зависимостей. Открыто: шифрование копий и диска, ограничение частоты, закрытие <code>/annotate</code>.</p></details>
+    <details><summary><b>39</b>Какие законы касаются проекта?</summary><p>Правила Telegram §4.3; 152-ФЗ (оператор, уведомление РКН, отдельное согласие, локализация); закон РК № 94-V (хранение в РК). Всё в техдолге T1 с триггерами.</p></details>
+    <details><summary><b>40</b>Как повторить ваш результат через год?</summary><p><code>uv.lock</code>, закреплённая ревизия модели, версии в каждой попытке, папка выгрузки + git-коммит, замороженный список теста с SHA-256, git-теги выпусков.</p></details>
+  </div>
+
+  <h3>Что сделано и что впереди</h3>
+  <div class="tbl"><table>
+    <tr><th>Сделано</th><th>Не сделано</th></tr>
+    <tr><td>бот на всю книгу: 125 уроков по страницам</td><td>сверка программы со сканом (TD-FN-11)</td></tr>
+    <tr><td>проверка голосом, разбор по-русски, «Бот ошибся»</td><td>MostafaMaroof и «варианты карточки» в коде</td></tr>
+    <tr><td>база исследования, разметка учителем в Telegram</td><td>экран согласия на публикацию</td></tr>
+    <tr><td>фаза 3 на 8 904 записях, выбор модели</td><td>записи наших учеников и разметка (RQ-1)</td></tr>
+    <tr><td>87 ADR, тесты, проверки, журнал сессий</td><td>обучение модели (RQ-2), 34 пункта техдолга T1</td></tr>
+    <tr><td>демо для профессоров, презентации</td><td>пилот 20–40 учеников; решение о B0 в главе 3</td></tr>
+  </table></div>
+  <label class="check"><input type="checkbox" id="done-m8" data-mod="m8"> Отвечаю на 40 вопросов без шпаргалки</label>
+</section>
+
+<!-- ============ NUMBERS ============ -->
+<section class="mod" id="numbers">
+  <p class="eyebrow">Справка</p>
+  <h2>Шпаргалка цифр</h2>
+  <p class="lead">Каждую цифру надо уметь объяснить: откуда, из скольких, что значит.</p>
+  <div class="tbl"><table>
+    <tr><th class="num">Цифра</th><th>Что это</th><th>Откуда</th></tr>
+    <tr><td class="num">125</td><td>уроков в программе бота, с. 10–85</td><td>ADR-0022, SRC-040</td></tr>
+    <tr><td class="num">8 904</td><td>записей в наборе фазы 3 (84 слога, индонезийские ученики)</td><td>SRC-170</td></tr>
+    <tr><td class="num">840</td><td>записей шага 1: по 10 на каждый из 84 слогов</td><td>PHASE_3 §2.2</td></tr>
+    <tr><td class="num">14 %</td><td>верных слогов, которые засчитал бы бот сегодня</td><td>§11.8a</td></tr>
+    <tr><td class="num">411 / 840</td><td>записей, где Muaalem пишет долгую гласную вместо короткой</td><td>§1</td></tr>
+    <tr><td class="num">76 % / 62 %</td><td>верное засчитано: варианты карточки на MostafaMaroof / на Muaalem</td><td>§11.8c, ADR-0087</td></tr>
+    <tr><td class="num">47 %</td><td>свободная запись той же моделью</td><td>§11.5</td></tr>
+    <tr><td class="num">88–91 %</td><td>классификатор 84 слогов (только слоги)</td><td>§11.5, §11.8c</td></tr>
+    <tr><td class="num">5 / 82</td><td>из 100 верных аятов поругано зря: MostafaMaroof / Muaalem</td><td>§11.8e</td></tr>
+    <tr><td class="num">3 % / 8 %</td><td>ошибка огласовки проскочила / верное названо ошибкой (пороги 0 / −4)</td><td>ADR-0087 п. 4</td></tr>
+    <tr><td class="num">18 → 1</td><td>из 100 чужой слог засчитан без / с соперником «другой слог»</td><td>§11.8g</td></tr>
+    <tr><td class="num">0,54 % / 5,78 %</td><td>PER Muaalem: на экспертах / на qdat_bench</td><td>SRC-002</td></tr>
+    <tr><td class="num">0,72</td><td>лучший F1 соревнования IQRA 2026</td><td>SRC-031</td></tr>
+    <tr><td class="num">0,40–0,44</td><td>F1 базовых систем Iqra'Eval</td><td>SRC-043</td></tr>
+    <tr><td class="num">g = 0,69</td><td>эффект автоматической обратной связи по произношению (метаанализ)</td><td>SRC-025</td></tr>
+    <tr><td class="num">κ ≥ 0,6</td><td>порог согласия учителей в H1.1</td><td>предрегистрация v0.6</td></tr>
+    <tr><td class="num">20–40</td><td>учеников в пилоте, 4–6 недель</td><td>roadmap 1.3</td></tr>
+    <tr><td class="num">200</td><td>записей для оценки, никогда не в обучении</td><td>ADR-0087 п. 5</td></tr>
+    <tr><td class="num">0,3 млрд</td><td>параметров MostafaMaroof; ~5–6 ГБ памяти на дообучение</td><td>ADR-0087 п. 6</td></tr>
+    <tr><td class="num">16 кГц</td><td>частота записи для всех моделей</td><td><code>ffmpeg.py</code></td></tr>
+  </table></div>
+</section>
+
+<!-- ============ TERMS ============ -->
+<section class="mod" id="terms">
+  <p class="eyebrow">Справка</p>
+  <h2>Словарь RU · EN · AR</h2>
+  <p class="lead">Диссертация на двух языках: термины надо узнавать по-русски и по-английски. Полный глоссарий проекта — <a href="https://github.com/abdra04-gif/muallim/blob/main/docs/glossary.md">docs/glossary.md</a>.</p>
+  <h3>Технические термины</h3>
+  <div class="tbl"><table>
+    <tr><th>Русский</th><th>English</th><th>Коротко</th></tr>
+    <tr><td>автоматическое распознавание речи</td><td>ASR, automatic speech recognition</td><td>звук → текст или фонемы</td></tr>
+    <tr><td>обнаружение и диагностика ошибок произношения</td><td>MDD, mispronunciation detection and diagnosis</td><td>наша задача в литературе</td></tr>
+    <tr><td>обучение произношению с компьютером</td><td>CAPT, computer-assisted pronunciation training</td><td>класс систем, куда входит бот</td></tr>
+    <tr><td>фонема / доля ошибочных фонем</td><td>phoneme / PER, phoneme error rate</td><td></td></tr>
+    <tr><td>самообучение</td><td>self-supervised learning</td><td>wav2vec 2.0, w2v-BERT</td></tr>
+    <tr><td>дообучение</td><td>fine-tuning; LoRA — low-rank adaptation</td><td></td></tr>
+    <tr><td>принудительное выравнивание</td><td>forced alignment</td><td>где в записи звучит каждый звук</td></tr>
+    <tr><td>ложное принятие / отклонение</td><td>FAR / FRR, false acceptance / rejection rate</td><td></td></tr>
+    <tr><td>согласие разметчиков</td><td>inter-annotator agreement, Cohen's κ</td><td></td></tr>
+    <tr><td>утечка данных</td><td>data leakage</td><td></td></tr>
+    <tr><td>замороженный тест</td><td>held-out / frozen test set</td><td></td></tr>
+    <tr><td>предрегистрация</td><td>preregistration</td><td></td></tr>
+    <tr><td>угрозы валидности</td><td>threats to validity</td><td></td></tr>
+    <tr><td>отказ от ответа</td><td>abstention, selective prediction</td><td>«прочитай ещё раз»</td></tr>
+    <tr><td>агентная оптимизация конвейера</td><td>agentic pipeline optimization</td><td>RQ-2</td></tr>
+    <tr><td>исследование через проектирование</td><td>design science research</td><td>рамка работы</td></tr>
+    <tr><td>порт и адаптер</td><td>port and adapter, hexagonal architecture</td><td></td></tr>
+    <tr><td>внедрение зависимостей</td><td>dependency injection</td><td>dishka</td></tr>
+    <tr><td>изучающий как иностранный</td><td>L2 learner</td><td>наши ученики</td></tr>
+  </table></div>
+  <h3>Термины чтения и таджвида</h3>
+  <div class="tbl"><table>
+    <tr><th>Русский</th><th>English</th><th>Арабский</th><th>Коротко</th></tr>
+    <tr><td>огласовки: фатха, касра, дамма</td><td>short vowels: fatha, kasra, damma</td><td class="ar">فَتْحَة · كَسْرَة · ضَمَّة</td><td>«а», «и», «у»</td></tr>
+    <tr><td>сукун</td><td>sukun</td><td class="ar">سُكُون</td><td>нет гласной после буквы</td></tr>
+    <tr><td>шадда</td><td>shadda, gemination</td><td class="ar">شَدَّة</td><td>удвоение согласной</td></tr>
+    <tr><td>мадд</td><td>madd, vowel lengthening</td><td class="ar">مَدّ</td><td>долгая гласная</td></tr>
+    <tr><td>танвин</td><td>tanwin, nunation</td><td class="ar">تَنْوِين</td><td>«-ан», «-ин», «-ун»</td></tr>
+    <tr><td>махрадж</td><td>makhraj, place of articulation</td><td class="ar">مَخْرَج</td><td>где образуется звук</td></tr>
+    <tr><td>сифат</td><td>sifa, articulatory feature</td><td class="ar">صِفَة</td><td>признак звука: твёрдость, звонкость…</td></tr>
+    <tr><td>тафхим / таркик</td><td>emphasis / thinness</td><td class="ar">تَفْخِيم · تَرْقِيق</td><td>твёрдое и мягкое звучание</td></tr>
+    <tr><td>калькаля</td><td>qalqala, echo</td><td class="ar">قَلْقَلَة</td><td>«отскок» на сукуне у ق ط ب ج د</td></tr>
+    <tr><td>гунна</td><td>ghunna, nasalisation</td><td class="ar">غُنَّة</td><td>носовой призвук</td></tr>
+    <tr><td>явная / скрытая ошибка</td><td>clear / hidden error</td><td class="ar">لَحْن جَلِيّ · لَحْن خَفِيّ</td><td>SRC-153</td></tr>
+    <tr><td>ошибка чтения / произношения</td><td>reading / pronunciation error</td><td></td><td>не узнал знак / сказал неточно</td></tr>
+  </table></div>
+  <p>Арабские названия даны для узнавания; учебный контент бота меняет только человек со ссылкой на источник.</p>
+</section>
+
+</main>
+</div>
+
+<script>
+(function(){
+  var KEY = "muallim-course-done";
+  var done = {};
+  try { done = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch (e) { done = {}; }
+  function paint(){
+    document.querySelectorAll("#toc a").forEach(function(a){
+      var id = a.getAttribute("href").slice(1);
+      a.parentElement.classList.toggle("done", !!done[id]);
+    });
+  }
+  document.querySelectorAll("input[data-mod]").forEach(function(box){
+    var id = box.getAttribute("data-mod");
+    box.checked = !!done[id];
+    box.addEventListener("change", function(){
+      done[id] = box.checked;
+      try { localStorage.setItem(KEY, JSON.stringify(done)); } catch (e) {}
+      paint();
+    });
+  });
+  paint();
+})();
+</script>
