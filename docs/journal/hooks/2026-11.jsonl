@@ -287,3 +287,13 @@
 {"ts": "2026-11-28T16:05:18+00:00", "hook": "human_zones", "kind": "ask", "reason": "Зона человека (проверки агента): .claude/hooks/thesis_rules.py. Подтвердите правку — CLAUDE.md, «Только человек»."}
 {"ts": "2026-11-28T16:24:07+00:00", "hook": "guard", "kind": "block", "reason": "Запрещено: команда обращается к секретам или данным учеников."}
 {"ts": "2026-11-28T16:30:12+00:00", "hook": "thesis_rules", "kind": "block", "reason": "Правила текста ВКР (.claude/rules/thesis-writing.md) нарушены. Исправь СВОЙ новый текст; правило не обходи. Если слово — термин или нужна цитата, спроси автора."}
+{"ts": "2026-11-29T20:53:39+00:00", "hook": "human_zones", "kind": "ask", "reason": "Зона человека (проверки агента): .claude/hooks/thesis_rules.py. Подтвердите правку — CLAUDE.md, «Только человек»."}
+{"ts": "2026-11-29T20:53:48+00:00", "hook": "human_zones", "kind": "ask", "reason": "Зона человека (проверки агента): .claude/hooks/thesis_rules.py. Подтвердите правку — CLAUDE.md, «Только человек»."}
+{"ts": "2026-11-29T20:53:50+00:00", "hook": "human_zones", "kind": "ask", "reason": "Зона человека (проверки агента): .claude/hooks/thesis_rules.py. Подтвердите правку — CLAUDE.md, «Только человек»."}
+{"ts": "2026-11-29T20:53:53+00:00", "hook": "human_zones", "kind": "ask", "reason": "Зона человека (проверки агента): .claude/hooks/thesis_rules.py. Подтвердите правку — CLAUDE.md, «Только человек»."}
+{"ts": "2026-11-29T20:53:55+00:00", "hook": "human_zones", "kind": "ask", "reason": "Зона человека (проверки агента): .claude/hooks/thesis_rules.py. Подтвердите правку — CLAUDE.md, «Только человек»."}
+{"ts": "2026-11-29T20:54:01+00:00", "hook": "human_zones", "kind": "ask", "reason": "Зона человека (проверки агента): .claude/hooks/thesis_rules.py. Подтвердите правку — CLAUDE.md, «Только человек»."}
+{"ts": "2026-11-29T20:55:29+00:00", "hook": "human_zones", "kind": "ask", "reason": "Зона человека (проверки агента): .claude/hooks/thesis_rules.py. Подтвердите правку — CLAUDE.md, «Только человек»."}
+{"ts": "2026-11-29T20:55:59+00:00", "hook": "thesis_rules", "kind": "block", "reason": "Правила текста ВКР (.claude/rules/thesis-writing.md) нарушены. Исправь СВОЙ новый текст; правило не обходи. Если слово — термин или нужна цитата, спроси автора."}
+{"ts": "2026-11-29T20:55:59+00:00", "hook": "thesis_rules", "kind": "block", "reason": "Правила текста ВКР (.claude/rules/thesis-writing.md) нарушены. Исправь СВОЙ новый текст; правило не обходи. Если слово — термин или нужна цитата, спроси автора."}
+{"ts": "2026-11-29T21:08:03+00:00", "hook": "git_guard", "kind": "block", "reason": "`git add` и `git commit` — отдельными командами: проверка перед коммитом видит только уже подготовленные файлы."}
