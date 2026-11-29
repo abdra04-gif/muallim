@@ -20,7 +20,7 @@ from collections import Counter
 from pathlib import Path
 from typing import NamedTuple
 
-if sys.argv[1:2] == ["check"]:  # ручной запуск: события нет, а _common читает stdin при импорте
+if sys.argv[1:2] in (["check"], ["todo"]):  # ручной запуск: _common читает stdin при импорте
     sys.stdin = io.StringIO("")
 
 sys.path.insert(0, str(Path(__file__).parent))
@@ -138,8 +138,11 @@ TEMPLATES = (
 # абзаца, после заголовка или \item
 OPENERS = (
     r"(?:Moreover|Furthermore|Additionally|Overall|In\s+summary|"
-    r"В\s+целом|Вкратце|В\s+заключение|Более\s+того),"
+    r"В\s+целом|Вкратце|В\s+заключение|Более\s+того|Таким\s+образом|Соответственно),"
 )
+# Y1: в русском тексте пишем «е» (решение автора, 2026-11-30). «Ё» остаётся там, где иначе
+# прочтут неверно, и в фамилиях: новое такое слово добавляет в список только автор
+KEEP_YO = ("всё", "чём", "бёкелер")
 INTERNAL = (r"\bADR-?\d{3,4}\b", r"\bTD-[A-Z]+-\d+\b", r"\bSRC-\d{3}\b", r"\[утвердить\]")
 
 HINTS = {
@@ -153,6 +156,7 @@ HINTS = {
     "S1": f"предложение длиннее {MAX_SENTENCE} слов — раздели",
     "P1": f"абзац длиннее {MAX_PARAGRAPH} слов — раздели",
     "D1": f"в абзаце больше {MAX_DASHES} тире «---»",
+    "Y1": "в русском тексте пиши «е»; фамилия или двусмысленное слово — спроси автора",
 }
 SIZED = ("S1", "P1", "D1")
 # конец предложения: точка, возможно закрытая скобка (\textbf{Гипотеза.}), дальше — с заглавной
@@ -241,6 +245,13 @@ def scan(path: str, source: str) -> list[Finding]:
     match("C1", CONTRAST, own)
     match("T1", TAILS, own)
     match("W1", TEMPLATES, own)
+
+    if "/ru/" in path or path.endswith("-ru.tex"):
+        found.extend(
+            Finding("Y1", _line(own, m.start()), m.group(0))
+            for m in re.finditer(r"[А-Яа-яЁё]*[Ёё][А-Яа-яЁё]*", own)
+            if not m.group(0).lower().startswith(KEEP_YO)
+        )
 
     if not Path(path).name.startswith("a-"):  # приложение трассировки ссылается на ID по делу
         match("M1", INTERNAL, prose)
@@ -397,9 +408,41 @@ def check(paths: list[str]) -> None:
     sys.exit(1 if total else 0)
 
 
+def todo_items(source: str) -> list[tuple[int, str, str]]:
+    """Что проверить человеку: цифра или цитата со ссылкой без страницы; сайт в сноске."""
+    code = re.sub(r"(?<!\\)%.*", "", source)
+    code = _strip(rf"\\begin\{{({ENVIRONMENTS})(\*?)\}}.*?\\end\{{\1\2\}}", code, re.S)
+    items: list[tuple[int, str, str]] = []
+    for offset, paragraph in _pieces(code, BOUNDARY):
+        for at, sentence in _pieces(paragraph, SENTENCE_END):
+            line = _line(code, offset + at + len(sentence) - len(sentence.lstrip()))
+            said = " ".join(sentence.split())[:160]
+            keys = re.findall(r"\\\w*cite\w*\{([^{}]*)\}", sentence)  # без [страницы]
+            plain = re.sub(
+                r"\\(?:\w*cite\w*|ref|label|url)(?:\[[^\]]*\])*\{[^{}]*\}|RQ-\d", "", sentence
+            )
+            if keys and re.search(r"\d|``|«|\\enquote", plain):
+                items.append((line, "страница: " + ", ".join(keys), said))
+            urls = re.findall(r"\\footnote\{[^{}]*\\url\{([^{}]*)\}", sentence)
+            items.extend((line, "сайт в сноске", url) for url in urls)
+    return items
+
+
+def todo(paths: list[str]) -> None:
+    total = 0
+    for path in paths:
+        for line, kind, said in todo_items(_read(Path(path))):
+            total += 1
+            print(f"{path}:{line} [{kind}] {said}")
+    print(f"Проверить вручную: {total}")
+    sys.exit(0)
+
+
 def main() -> None:
     if sys.argv[1:2] == ["check"]:
         check(sys.argv[2:])
+    if sys.argv[1:2] == ["todo"]:
+        todo(sys.argv[2:])
     event = read_event()
     if event.get("hook_event_name") == "Stop":
         if not event.get("stop_hook_active"):
