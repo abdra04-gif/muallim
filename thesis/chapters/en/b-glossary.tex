@@ -1,0 +1,44 @@
+\chapter{Glossary}\label{app:glossary}
+
+\section*{Reading and \emph{tajwid}}
+\begin{description}
+\item[\emph{Tajwid}] the rules of Qur'an recitation.
+\item[\emph{Makhraj}] the place of articulation of a sound.
+\item[\emph{Sifat}] the attributes of letters.
+\item[Clear error (\emph{lahn jali})] a different letter or vowel, an extra or a missing letter.
+\item[Hidden error (\emph{lahn khafi})] the letter is recognisable, but its attribute or a \emph{tajwid} rule
+is broken.
+\item[Reading error] the wrong sign is read or a sign is omitted.
+\item[Pronunciation error] the sign is right, but the sound is made at the wrong place or with a wrong
+attribute.
+\item[Minimal pair] two similar sounds that the book contrasts; the tutor also marks such lines as minimal
+pairs.
+\end{description}
+
+\section*{Assessment and metrics}
+\begin{description}
+\item[Attempt] one voice message of a learner with the result of the check; the unit of data.
+\item[Verdict] the outcome of the check: excellent, passed, again, failed.
+\item[Margin] the difference between the log-probabilities of the correct reading and of the best error.
+\item[FAR] the share of attempts that the tutor passed although the teacher's transcription fails them.
+\item[FRR] the share of attempts that the tutor did not pass although the teacher's transcription passes them.
+\item[Precision] the share of true errors among the rejected phonemes.
+\item[Recall] the share of true errors that are found.
+\item[Cohen's $\kappa$] a statistic of agreement between two parties (two teachers, or the tutor and a
+teacher), corrected for chance agreement.
+\item[Krippendorff's $\alpha$] an agreement statistic that allows missing data and any number of annotators.
+\item[PER] phoneme error rate: the share of wrong phonemes.
+\end{description}
+
+\section*{Models and development}
+\begin{description}
+\item[B0] the MostafaMaroof model as it is, with card variants and thresholds.
+\item[B1] a verifier on top of the outputs of B0.
+\item[B2] MostafaMaroof fine-tuned with low-rank adaptation (LoRA).
+\item[Agentic pipeline optimization] a loop with a fixed budget: an AI agent proposes a configuration, runs it
+and compares it with teacher annotation by cross-validation inside the training part.
+\item[Preregistration] hypotheses, exclusions, sample size and analysis recorded before data collection.
+\item[Architecture decision record (ADR)] a document with a decision and the rejected options.
+\item[Harness] context (including instructions), hooks, sub-agents and human decisions around an AI agent.
+\item[Hook] a program that the environment runs on an event, for example before a tool call or on a prompt.
+\end{description}

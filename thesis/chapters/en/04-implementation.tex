@@ -434,3 +434,17 @@ runs 300 random cases per property; a one-off run with 5\,000 cases per property
 dependency vulnerability audit, declared-dependency checks, a static check of the workflows themselves and a
 Docker build. An automated traceability report shows which requirements are covered by passing
 tests.
+
+\section{Chapter summary}\label{sec:impl-summary}
+
+This chapter described version 0.6.0 of the tutor. It checks a voice reading of a line from the book and
+explains errors in Russian. The MostafaMaroof model scores the reading variants, and a domain rule gives the
+verdict. Every attempt stores the thresholds and the versions of the code, the curriculum and the model.
+
+The curriculum is built from the book, and only a human may change its content. Lines transcribed from the
+scan are marked as unverified until the author checks them against it. In a separate copy of the repository, a second recogniser was
+added without changes to the domain or the use cases. The skill map and the training pipeline for the adapted
+model are still designs.
+
+Consent to voice recording is separate and optional, and withdrawing it deletes the recordings and their
+annotation. The development harness has four layers: context, hooks, sub-agents and human decisions.

@@ -313,3 +313,24 @@ case study of the harness has one developer, one project and an author who is al
 only illustrative. Finally, the curriculum text transcribed from the scan is still awaiting full
 human verification; every attempt stores the curriculum version, so attempts affected by a later correction
 can be identified and excluded.
+
+\section{Chapter summary}\label{sec:eval-summary}
+
+Pilot data are not yet available, so this chapter gives no answers to RQ-1 and RQ-2. Both need, among
+other things, pilot attempts and annotation, and RQ-2 also needs the agentic optimization pipeline.
+
+In a preliminary technical check on seven audio--text pairs, expert reading scored 99--100 with matching text
+and 40--67 with mismatching text. The check used the earlier model, Quran Muaalem, and the earlier score, so
+its figures do not carry over to MostafaMaroof. It says nothing about the reading of beginners.
+
+Table~\ref{tab:incidents} collects the development incidents. Deterministic code checks stopped part of the
+agent's errors. Several checks passed while covering less than they appeared to. Another check or a code
+review found each such case. The checks did not catch the most costly incident, the stub recogniser; a
+reminder hook was added after it. The quantitative measures of the harness, such as blocks by reason, have not
+yet been computed.
+
+Drawing on the literature and the preliminary checks, the discussion in Section~\ref{sec:eval-discussion}
+gives the tutor a modest role as a practice partner that provides first-line feedback between lessons. The
+claim that the tutor replaces a teacher is neither supported by evidence nor consistent with the book. The
+pilot is small and closed, so its results will describe only its participants among Russian-speaking
+beginners.
