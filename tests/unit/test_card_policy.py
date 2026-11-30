@@ -37,22 +37,37 @@ def test_again_is_a_separate_verdict() -> None:
     assert Verdict.AGAIN.value == "again"
 
 
-def test_first_again_on_a_card_stays_again() -> None:
-    policy = CardPolicy()
-    for previous in (None, Verdict.PASSED, Verdict.FAILED, Verdict.EXCELLENT):
-        assert policy.after_repeat(previous, Verdict.AGAIN) == (Verdict.AGAIN, False)
+# ---------- зачёт по доле верных слогов (автор 2026-12-01, ADR-0095) ----------
+OK, DOUBT, ERROR = "ok", "doubt", "error"
 
 
-def test_second_again_in_a_row_is_passed_and_goes_to_the_teacher() -> None:
-    assert CardPolicy().after_repeat(Verdict.AGAIN, Verdict.AGAIN) == (Verdict.PASSED, True)
+def test_pass_share_is_seventy_percent() -> None:
+    assert CardPolicy().pass_share == 0.7
 
 
-@pytest.mark.parametrize("current", [Verdict.PASSED, Verdict.FAILED, Verdict.EXCELLENT])
-@pytest.mark.parametrize("previous", [None, Verdict.AGAIN, Verdict.PASSED])
-def test_passed_and_error_are_not_changed_by_repeat(
-    previous: Verdict | None, current: Verdict
-) -> None:
-    assert CardPolicy().after_repeat(previous, current) == (current, False)
+@pytest.mark.parametrize(
+    ("levels", "verdict"),
+    [
+        ([OK] * 3, Verdict.EXCELLENT),
+        ([OK] * 7 + [DOUBT] * 3, Verdict.PASSED),  # ровно 70 %
+        ([OK] * 17 + [DOUBT], Verdict.PASSED),
+        ([OK] * 6 + [DOUBT] * 4, Verdict.FAILED),
+        ([OK, OK, DOUBT], Verdict.FAILED),  # 2 из 3 — меньше 70 %
+        ([DOUBT], Verdict.FAILED),  # единственный слог под сомнением — не засчитан
+    ],
+)
+def test_verdict_by_share_of_correct_syllables(levels: list[str], verdict: Verdict) -> None:
+    assert CardPolicy().verdict_for(levels) is verdict
+
+
+def test_a_clear_error_never_passes() -> None:
+    assert CardPolicy().verdict_for([OK] * 19 + [ERROR]) is Verdict.FAILED
+
+
+@pytest.mark.parametrize("share", [0.0, 1.5])
+def test_pass_share_out_of_range_is_rejected(share: float) -> None:
+    with pytest.raises(ValueError):
+        CardPolicy(pass_share=share)
 
 
 @pytest.mark.parametrize(

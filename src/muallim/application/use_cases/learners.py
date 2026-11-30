@@ -30,8 +30,8 @@ from muallim.domain.learner import (
 
 # Меняйте версию при каждом изменении текста согласия в presentation/telegram/texts.py.
 CONSENT_TEXT_VERSION = "2026-11-07"
-# Меняйте при изменении вопросов анкеты (presentation/telegram/texts.py, PROFILE_*).
-QUESTIONNAIRE_VERSION = "2026-11-08"  # без «Пропустить» и «Как в Telegram»
+# Версия набора вопросов. Бот анкету не задаёт с 2026-12-01 (ADR-0094, TD-FN-178).
+QUESTIONNAIRE_VERSION = "2026-12-01"  # тексты вопросов убраны из бота
 
 
 @dataclass(frozen=True, slots=True)

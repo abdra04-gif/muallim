@@ -1,7 +1,6 @@
 """Все тексты бота в одном месте. Тексты, которые видит ученик, утверждает человек.
 
-При изменении CONSENT_TEXT обновите CONSENT_TEXT_VERSION в application/use_cases/learners.py,
-при изменении PROFILE_* — QUESTIONNAIRE_VERSION там же.
+При изменении CONSENT_TEXT обновите CONSENT_TEXT_VERSION в application/use_cases/learners.py.
 """
 
 from typing import Final
@@ -46,47 +45,6 @@ PRIVACY_DENY_BUTTON = "🚫 Запретить запись"
 PRIVACY_ALLOW_BUTTON = "✅ Разрешить запись"
 PRIVACY_DELETE_BUTTON = "🗑 Удалить мои данные"
 
-# Анкета один раз после согласия (FR-44, FR-65, ADR-0038, ADR-0081): шесть экранов. Автор
-# 2026-11-08: отвечают все — без «Пропустить»; имя ученик пишет сам, без «Как в Telegram».
-PROFILE_NAME = (
-    "📝 <b>Перед началом — шесть коротких вопросов</b>, меньше минуты. Они помогают понять, "
-    "кому какие ошибки даются труднее, и подсказать, как учиться.\n\n"
-    "Как к тебе обращаться? <b>Напиши имя</b> в ответ."
-)
-PROFILE_AGE = "Сколько тебе лет?"
-PROFILE_GENDER = "Ты…"
-PROFILE_NATIVE = "Какой у тебя <b>родной язык</b>?"
-PROFILE_READING = "Как ты читаешь <b>по-арабски</b> сейчас?"
-PROFILE_PRAYER = "Совершаешь ли ты <b>намаз</b>?"
-PROFILE_NAME_WRONG = "Имя должно быть короче 40 символов. Напиши ещё раз."
-PROFILE_THANKS = "Спасибо! Больше спрашивать не буду 🙏"
-PROFILE_AGE_OPTIONS: Final = {
-    "u18": "до 18",
-    "18_24": "18–24",
-    "25_34": "25–34",
-    "35_44": "35–44",
-    "45_54": "45–54",
-    "55_plus": "55+",
-}
-PROFILE_GENDER_OPTIONS: Final = {"m": "Мужчина", "f": "Женщина"}
-PROFILE_LANGUAGES: Final = {
-    "ru": "Русский",
-    "kk": "Казахский",
-    "tt": "Татарский",
-    "other": "Другой",
-}
-PROFILE_READING_OPTIONS: Final = {
-    "none": "Совсем нет",
-    "some_letters": "Знаю некоторые буквы",
-    "slow_syllables": "Читаю медленно, по слогам",
-    "fluent": "Читаю уверенно",
-}
-PROFILE_PRAYER_OPTIONS: Final = {
-    "no": "Не совершаю",
-    "sometimes": "Иногда",
-    "regular": "Регулярно",
-}
-
 DELETE_CONFIRM = (
     "⚠️ Удалить <b>все</b> твои данные: прогресс, попытки и записи? Отменить будет нельзя."
 )
@@ -112,7 +70,11 @@ VERDICT_FAILED = "❌ <b>Есть ошибки — давай исправим.<
 VERDICT_AGAIN = "🔁 <b>Не расслышал точно — прочитай ещё раз.</b>"
 VERDICT_AGAIN_LISTEN = "Послушай образец и скажи чуть медленнее."
 VERDICT_SILENT = "🎙 Запись пустая — проверь микрофон и прочитай ещё раз."
-VERDICT_PASSED_AFTER_AGAIN = "🟡 Засчитано — в следующий раз прочитай чуть чётче."
+# Ответ по слогам (ADR-0095) — утвердил автор 2026-12-01
+VERDICT_SYLLABLES_PASSED = "🟢 <b>Засчитано: {ok} из {total} слогов верно</b>"
+VERDICT_SYLLABLES_FAILED = "❌ <b>Пока не засчитано: {ok} из {total} слогов верно</b>"
+SYLLABLE_DOUBT_LINE = "🟡 Нужно {need}, мне послышалось {heard} · здесь: {word}"
+SYLLABLE_ERROR_LINE = "❌ Нужно {need}, прозвучало {heard} · здесь: {word}"
 CARD_HINTS: Final = {
     "last_vowel": "💡 Последнюю гласную скажи ясно, не обрывай её.",
     "no_shadda": "💡 Похоже, буква с шаддой ّ не удвоена — задержи её чуть дольше.",

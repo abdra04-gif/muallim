@@ -28,15 +28,14 @@ from muallim.domain.sura import (
     SuraReading,
     suras,
 )
-from muallim.presentation.telegram import screens, texts
+from muallim.presentation.telegram import render, screens, texts
 from tests.fakes import FixedClock
 
 OTHER_SYLLABLE = "💡 Похоже, прочитан другой слог."
 LAST_VOWEL = "💡 Последнюю гласную скажи ясно, не обрывай её."
 SILENT = "🎙 Запись пустая — проверь микрофон и прочитай ещё раз."
-PASSED_AFTER_AGAIN = "🟡 Засчитано — в следующий раз прочитай чуть чётче."
 LISTEN = "Послушай образец"
-AGAIN_HEAD = "Не расслышал точно — прочитай ещё раз."
+AGAIN_HEAD = "Не расслышал точно"
 SURA_AGAIN = "🔄 Всю суру заново"
 AYAH_FORMS = ("аят", "аята", "аятов")
 
@@ -56,11 +55,12 @@ def _result(
     verdict: Verdict,
     *,
     unheard: bool = False,
-    forced_pass: bool = False,
+    syllables: tuple[tuple[str, str, str], ...] = (),
     hints: tuple[str, ...] = (),
     other_syllable: bool = False,
+    item_id: str = "L010-04",
 ) -> RecitationResult:
-    item = c.item("L010-04")
+    item = c.item(item_id)
     a = (
         Assessment(item.text, "", 0, ())
         if verdict is Verdict.AGAIN
@@ -71,9 +71,11 @@ def _result(
         FixedClock().now(),
     )  # fmt: skip
     # новые поля передаются, только когда заданы: остальные тесты падают по поведению экрана
-    flags: dict[str, Any] = {
-        k: True for k, on in (("unheard", unheard), ("forced_pass", forced_pass)) if on
-    }
+    flags: dict[str, Any] = {"unheard": True} if unheard else {}
+    if syllables:
+        from muallim.domain.card_check import Syllable  # noqa: PLC0415
+
+        flags["syllables"] = tuple(Syllable(*s) for s in syllables)
     return RecitationResult(
         item, attempt, (), "", None, hints=hints, other_syllable=other_syllable, **flags
     )
@@ -110,19 +112,89 @@ def test_silence_shows_the_empty_recording_text_instead_of_again(
     assert SILENT in _text_constants()
 
 
-def test_again_that_was_heard_keeps_the_again_text(curriculum: Curriculum) -> None:
-    r = _result(curriculum, Verdict.AGAIN, unheard=False)
-    shown = _shown(curriculum, r, has_audio=True)
-    assert AGAIN_HEAD in shown and SILENT not in shown
+# ---------- ошибки по слогам (автор 2026-12-01, ADR-0095) ----------
+# Слоги проверки записаны фонетизатором (соседние слова склеены, хамза — «ء»); ученик видит букву
+# и слово так, как в книге. Записи ниже — настоящие слоги карточек и настоящие случаи 2026-12-01.
+FOUR = "L004-06"  # «رَرْ رِرْ رُرْ أَرْ إِرْ أُرْ»
+FIVE = "L005-06"  # «أَزْ إِزْ أُزْ زَرْ زِرْ زُرْ»
+THREE = "L003-11"  # «أَ إِ أُ إِأْ أُأْ أَإِ أَأَ»
+FOUR_UNITS = ("رَ", "ررِ", "ررُ", "ر", "ءَ", "ر", "ءِ", "ر", "ءُ", "ر")
+FIVE_UNITS = ("ءَ", "ز", "ءِ", "ز", "ءُ", "ززَ", "ر", "زِ", "ر", "زُ", "ر")
+THREE_UNITS = ("ءَ", "ءِ", "ءُ", "ءِ", "ءءُ", "ءءَ", "ءِ", "ءَ", "ءَ")
 
 
-# ---------- «Послушай образец» — только если есть 🔊 ----------
-def test_again_says_listen_to_the_sample_only_with_a_sample(curriculum: Curriculum) -> None:
-    r = _result(curriculum, Verdict.AGAIN)
-    with_audio = _shown(curriculum, r, has_audio=True)
-    without = _shown(curriculum, r, has_audio=False)
-    assert AGAIN_HEAD in with_audio and LISTEN in with_audio
-    assert AGAIN_HEAD in without and LISTEN not in without
+def _units_of(
+    units: tuple[str, ...], wrong: dict[int, tuple[str, str]]
+) -> tuple[tuple[str, str, str], ...]:
+    """Слоги карточки; ``wrong`` — номер (с нуля) → (уровень, на что похоже)."""
+    return tuple((text, *wrong.get(n, ("ok", ""))) for n, text in enumerate(units))
+
+
+@pytest.mark.parametrize(
+    ("item_id", "units", "n", "heard", "line"),
+    [
+        (FOUR, FOUR_UNITS, 4, "عَ", "Нужно أَ, мне послышалось عَ · здесь: أَرْ"),
+        (FIVE, FIVE_UNITS, 5, "ززِ", "Нужно زَ, мне послышалось زِ · здесь: زَرْ"),
+        (THREE, THREE_UNITS, 3, "ءُ", "Нужно إِ, мне послышалось أُ · здесь: إِأْ"),
+        (THREE, THREE_UNITS, 5, "ررَ", "Нужно أَ, мне послышалось رَ · здесь: أَإِ"),
+        (FOUR, FOUR_UNITS, 3, "ل", "Нужно رْ, мне послышалось لْ · здесь: رُرْ"),
+    ],
+)
+def test_wrong_syllable_is_shown_as_the_book_writes_it(
+    *, curriculum: Curriculum, item_id: str, units: tuple[str, ...], n: int, heard: str, line: str
+) -> None:
+    r = _result(
+        curriculum, Verdict.PASSED, item_id=item_id,
+        syllables=_units_of(units, {n: ("doubt", heard)}),
+    )  # fmt: skip
+    assert f"🟡 {line}" in _shown(curriculum, r, has_audio=False)
+
+
+def test_clear_error_is_marked_differently_from_a_doubt(curriculum: Curriculum) -> None:
+    """«ءءُ» — это «أْ أُ» на стыке слов; прозвучало без гласной — на букве пишется сукун."""
+    r = _result(
+        curriculum, Verdict.FAILED, item_id=THREE,
+        syllables=_units_of(THREE_UNITS, {4: ("error", "ءء")}),
+    )  # fmt: skip
+    shown = _shown(curriculum, r, has_audio=False)
+    assert "❌ Нужно أُ, прозвучало أْ · здесь: أُأْ" in shown
+
+
+@pytest.mark.parametrize(
+    ("verdict", "wrong", "head"),
+    [(Verdict.PASSED, 1, "🟢 <b>Засчитано"), (Verdict.FAILED, 4, "❌ <b>Пока не засчитано")],
+)
+def test_result_counts_correct_syllables_and_names_every_wrong_one(
+    curriculum: Curriculum, verdict: Verdict, wrong: int, head: str
+) -> None:
+    marks = dict.fromkeys((0, 2, 4, 6)[:wrong], ("doubt", "عَ"))
+    r = _result(curriculum, verdict, item_id=FOUR, syllables=_units_of(FOUR_UNITS, marks))
+    shown = _shown(curriculum, r, has_audio=False)
+    assert head in shown
+    assert f"{10 - wrong} из 10" in shown
+    assert shown.count("🟡 Нужно") == wrong  # показаны все, не только первый
+    assert "Слог " not in shown
+    assert AGAIN_HEAD not in shown
+
+
+def test_every_syllable_of_every_card_of_lessons_1_to_41_is_found_in_the_book(
+    curriculum: Curriculum,
+) -> None:
+    """Для каждого слога фикстуры фонетизатора: слово — из текста карточки, буква — та же."""
+    from muallim.domain.card_check import Syllable, _units, in_book  # noqa: PLC0415
+    from tests.fakes import _maroof_cards  # noqa: PLC0415
+
+    hamza = str.maketrans("أإؤئا", "ءءءءء")
+    wrong: list[tuple[str, str, str]] = []
+    for text, (wasl, _) in _maroof_cards().items():
+        syllables = [Syllable(wasl[u.start : u.end], "ok", "") for u in _units(wasl)]
+        shown = in_book(text, syllables)
+        assert len(shown) == len(syllables)
+        for syllable, book in zip(syllables, shown, strict=True):
+            assert book.word in text.split()
+            if book.need[0].translate(hamza) != syllable.text[0]:
+                wrong.append((text, syllable.text, book.need))
+    assert not wrong, f"{len(wrong)} слогов не нашли свою букву: {wrong[:5]}"
 
 
 @pytest.mark.parametrize(
@@ -139,19 +211,75 @@ def test_soft_hints_say_listen_to_the_sample_only_with_a_sample(
     assert core in without and LISTEN not in without
 
 
-# ---------- второе «не уверен» подряд → засчитано, свой текст ----------
-def test_second_unsure_in_a_row_is_passed_with_its_own_text(curriculum: Curriculum) -> None:
-    r = _result(curriculum, Verdict.PASSED, forced_pass=True)
-    shown = _shown(curriculum, r, has_audio=True)
-    assert PASSED_AFTER_AGAIN in shown
-    assert texts.VERDICT_PASSED not in shown
-    assert PASSED_AFTER_AGAIN in _text_constants()
+# ---------- находки ревью 2026-12-01 ----------
+def _book_pairs() -> list[tuple[str, str, str, str]]:
+    """(текст карточки, слог проверки, «нужно» из книги, слово) для всех слогов уроков 1–41."""
+    from muallim.domain.card_check import Syllable, _units, in_book  # noqa: PLC0415
+    from tests.fakes import _maroof_cards  # noqa: PLC0415
+
+    out = []
+    for text, (wasl, _) in _maroof_cards().items():
+        syllables = [Syllable(wasl[u.start : u.end], "ok", "") for u in _units(wasl)]
+        shown = in_book(text, syllables)
+        out += [(text, s.text, b.need, b.word) for s, b in zip(syllables, shown, strict=True)]
+    return out
 
 
-def test_ordinary_passed_keeps_the_passed_text(curriculum: Curriculum) -> None:
-    r = _result(curriculum, Verdict.PASSED, forced_pass=False)
-    shown = _shown(curriculum, r, has_audio=True)
-    assert texts.VERDICT_PASSED in shown and PASSED_AFTER_AGAIN not in shown
+def test_shown_letter_carries_the_vowel_of_the_syllable_on_every_card() -> None:
+    """Буквы долготы (ا و ي) — не согласные: «нужно» не может быть без гласной слога."""
+    wrong = [
+        (text, unit, need)
+        for text, unit, need, _ in _book_pairs()
+        if (vowels := {c for c in unit if c in "َُِ"}) and not vowels <= set(need)
+    ]
+    assert not wrong, f"{len(wrong)} слогов с чужой гласной: {wrong[:5]}"
+
+
+def test_long_vowel_letters_do_not_shift_the_shown_syllable(curriculum: Curriculum) -> None:
+    text = curriculum.item("L032-03").text  # «وَا وِي وُو …»
+    shown = [(need, word) for t, unit, need, word in _book_pairs() if t == text and "وِ" in unit]
+    assert shown == [("وِ", "وِي")]
+
+
+@pytest.mark.parametrize(
+    ("text", "units", "n", "letter"),
+    [
+        ("مَكَّةَ", ("مَ", "ككَ", "تَ"), 2, "ة"),
+        ("ٱسْمُ", ("ءِ", "س", "مُ"), 0, "ٱ"),
+    ],
+)
+def test_ta_marbuta_and_wasla_are_shown_as_in_the_book(
+    text: str, units: tuple[str, ...], n: int, letter: str
+) -> None:
+    from muallim.domain.card_check import Syllable, in_book  # noqa: PLC0415
+
+    book = in_book(text, [Syllable(u, "ok", "") for u in units])[n]
+    assert book.need.startswith(letter)
+
+
+@pytest.mark.parametrize(("level", "drawn"), [("ok", True), ("doubt", False), ("error", False)])
+def test_marked_picture_is_not_shown_over_wrong_syllables(
+    curriculum: Curriculum, monkeypatch: pytest.MonkeyPatch, level: str, drawn: bool
+) -> None:
+    """Картинка без подсветки слогов была бы вся зелёной под «не засчитано» — вместо неё строка
+    текстом."""
+    monkeypatch.setattr(render, "available", lambda: True)
+    monkeypatch.setattr(render, "result_marks", lambda **_: b"png")
+    verdict = Verdict.EXCELLENT if drawn else Verdict.FAILED
+    syllables = _units_of(FOUR_UNITS, {} if drawn else {4: (level, "عَ")})
+    r = _result(curriculum, verdict, item_id=FOUR, syllables=syllables)
+    screen = screens.result(curriculum, r, has_audio=False)
+    assert (screen.image is not None) is drawn
+    assert (f"<b>{r.item.text}</b>" in screen.caption + screen.details) is not drawn
+
+
+def test_a_very_long_answer_is_split_into_messages_telegram_accepts(
+    curriculum: Curriculum,
+) -> None:
+    r = _result(curriculum, Verdict.FAILED, item_id=FOUR, syllables=(("رَ", "error", "عَ"),) * 120)
+    screen = screens.result(curriculum, r, has_audio=False)
+    assert len(screen.caption) <= 4096 and len(screen.details) <= 4096
+    assert (screen.caption + screen.details).count("❌ Нужно") == 120
 
 
 # ---------- экран суры: «аят / аята / аятов», «Всю суру заново» ----------

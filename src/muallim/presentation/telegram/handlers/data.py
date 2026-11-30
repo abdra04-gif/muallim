@@ -1,4 +1,4 @@
-"""Согласие, анкета, «Мои данные» и удаление (FR-09, FR-10, FR-44)."""
+"""Согласие, «Мои данные» и удаление (FR-09, FR-10)."""
 
 from typing import Final
 
@@ -7,13 +7,13 @@ from aiogram.fsm.context import FSMContext
 from aiogram.types import CallbackQuery
 from dishka import FromDishka
 
-from muallim.application.use_cases.learners import DeleteMyData, Questionnaire, SetResearchConsent
+from muallim.application.use_cases.learners import DeleteMyData, SetResearchConsent
 from muallim.application.use_cases.progress import GetProgress
 from muallim.application.use_cases.screen import ScreenState
 from muallim.domain.curriculum import Curriculum
-from muallim.domain.learner import Learner, Question
+from muallim.domain.learner import Learner
 from muallim.presentation.telegram import keyboards, screens, texts
-from muallim.presentation.telegram.callbacks import Consent, DeleteData, Privacy, Profile
+from muallim.presentation.telegram.callbacks import Consent, DeleteData, Privacy
 from muallim.presentation.telegram.display import Display, drop_sound, message_of
 from muallim.presentation.telegram.screens import Screen
 
@@ -44,62 +44,16 @@ async def cb_consent(
     uc: FromDishka[SetResearchConsent],
     cur: FromDishka[Curriculum],
     progress: FromDishka[GetProgress],
-    questionnaire: FromDishka[Questionnaire],
 ) -> None:
     await screen_state.menu(learner)  # не карточка: голосовое здесь не оценивается
     await uc.execute(learner, callback_data.granted)
     await cb.answer(texts.CONSENT_SAVED_YES if callback_data.granted else texts.CONSENT_SAVED_NO)
     if msg := message_of(cb):
-        if question := await _next_question(
-            questionnaire, learner
-        ):  # анкета — сразу после согласия
-            screen = screens.profile_question(question)
-        elif callback_data.then == "privacy":
+        if callback_data.then == "privacy":
             screen = screens.privacy(learner.research_consent, learner.pseudonym)
         else:
             screen = screens.home(cur, await progress.execute(learner))
         await display.show(msg, screen)
-
-
-async def _next_question(questionnaire: Questionnaire, learner: Learner) -> Question | None:
-    """Следующий вопрос анкеты; None — анкета не нужна или закончена."""
-    return (
-        await questionnaire.next_question(learner) if await questionnaire.needed(learner) else None
-    )
-
-
-@router.callback_query(Profile.filter())
-async def cb_profile(
-    cb: CallbackQuery,
-    screen_state: FromDishka[ScreenState],
-    callback_data: Profile,
-    display: FromDishka[Display],
-    learner: FromDishka[Learner],
-    questionnaire: FromDishka[Questionnaire],
-    cur: FromDishka[Curriculum],
-    progress: FromDishka[GetProgress],
-) -> None:
-    """Анкета по экранам: ответ или «Пропустить» сохраняются сразу, дальше — следующий вопрос."""
-    await screen_state.menu(learner)  # не карточка: голосовое здесь не оценивается
-    try:
-        question = Question(callback_data.q)
-    except ValueError:  # кнопка от старой версии анкеты
-        await cb.answer(texts.STALE_BUTTON)
-        return
-    if callback_data.v == "skip":
-        await questionnaire.skip(learner, question)
-    else:
-        value = cb.from_user.first_name if callback_data.v == "tg" else callback_data.v
-        await questionnaire.answer(learner, question, value)  # повторное нажатие ничего не меняет
-    msg = message_of(cb)
-    if following := await _next_question(questionnaire, learner):
-        await cb.answer()
-        if msg:
-            await display.show(msg, screens.profile_question(following))
-        return
-    await cb.answer(texts.PROFILE_THANKS)
-    if msg:
-        await display.show(msg, screens.home(cur, await progress.execute(learner)))
 
 
 @router.callback_query(DeleteData.filter(F.confirmed.is_(False)))

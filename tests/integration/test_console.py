@@ -30,8 +30,8 @@ async def test_start_shows_welcome_and_consent_buttons() -> None:
 async def test_button_is_pressed_by_its_label() -> None:
     out = await console.run_console(["/start", texts.CONSENT_YES_BUTTON])
     assert _plain(texts.CONSENT_SAVED_YES) in out
-    assert _plain(texts.PROFILE_NAME).splitlines()[-1] in out  # дальше — анкета, первый вопрос
-    assert "Пропустить" not in out  # анкету проходят все (автор 2026-11-08)
+    assert f"[{texts.START_BUTTON}]" in out  # дальше — сразу главная, без вопросов
+    assert "коротких вопросов" not in out
 
 
 async def test_unknown_label_is_sent_as_text() -> None:

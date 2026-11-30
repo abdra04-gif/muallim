@@ -392,3 +392,37 @@ def test_variant_that_sounds_like_an_accepted_reading_is_not_an_error() -> None:
     assert d.outcome == "passed"
     assert d.margin == pytest.approx(5.0, abs=1e-3)
     assert d.hints == ()
+
+
+# --- ответ по каждому слогу (автор 2026-12-01, ADR-0095) ---------------------------------------
+
+
+def _syllables(table: Mapping[str, float]) -> list[tuple[str, str, str]]:
+    return [(s.text, s.level, s.heard) for s in _decide(["رَرِرُ"], table).syllables]
+
+
+def test_every_syllable_of_a_correct_reading_is_ok() -> None:
+    assert _syllables({"رَرِرُ": -1.0}) == [("رَ", "ok", ""), ("رِ", "ok", ""), ("رُ", "ok", "")]
+
+
+def test_a_doubtful_syllable_is_named_with_what_it_sounds_like() -> None:
+    got = _syllables({"رَرِرُ": -5.0, "رَرَرُ": -3.0})
+    assert got == [("رَ", "ok", ""), ("رِ", "doubt", "رَ"), ("رُ", "ok", "")]
+
+
+def test_a_clearly_wrong_syllable_is_an_error() -> None:
+    got = _syllables({"رَرِرُ": -10.0, "رَرَرُ": -2.0})
+    assert [level for _, level, _ in got] == ["ok", "error", "ok"]
+
+
+def test_every_wrong_syllable_is_reported_not_only_the_worst() -> None:
+    got = _syllables({"رَرِرُ": -10.0, "رَرَرُ": -2.0, "رِرِرُ": -7.0})
+    assert [level for _, level, _ in got] == ["doubt", "error", "ok"]
+    assert got[0][2] == "رِ"
+
+
+@pytest.mark.parametrize(("score", "level"), [(-6.0, "doubt"), (-3.0, "error")])
+def test_another_letter_is_a_doubt_or_an_error(score: float, level: str) -> None:
+    """«Другой слог» (м вместо ر): маржа от −6 до −3 — сомнение, ниже −6 — ошибка."""
+    table = {"رَرِرُ": -10.0, "رَمِرُ": score}
+    assert _syllables(table)[1] == ("رِ", level, "مِ")

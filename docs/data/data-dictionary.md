@@ -20,7 +20,7 @@
 | `created_at` | timestamptz (UTC) | дата регистрации | 🟢 |
 
 ## `learner_profiles` — анкета ученика (FR-44, FR-65, ADR-0038, ADR-0081)
-Одна строка на ученика (миграции 0004, 0013). Заполняется по одному ответу после согласия на
+**С 2026-12-01 не пополняется (ADR-0094).** Одна строка на ученика (миграции 0004, 0013). Заполнялась по одному ответу после согласия на
 исследование; ответ не перезаписывается; пропущенный вопрос запоминается и не задаётся снова.
 Удаляется вместе с учеником (CASCADE). Только кнопки (имя — в `learner_names`). Имени здесь нет.
 | Поле | Тип | Описание | Кат. |
@@ -36,7 +36,7 @@
 | `answered_at` | timestamptz (UTC) | последний ответ | 🟢 |
 
 ## `learner_names` — имя из анкеты (FR-65, ADR-0081)
-Одна строка на ученика, только если назвал имя. **Прямое ПДн**: в `v_*`, отчёты и выгрузки не входит,
+**С 2026-12-01 не пополняется (ADR-0094).** Одна строка на ученика, только если назвал имя. **Прямое ПДн**: в `v_*`, отчёты и выгрузки не входит,
 роль `muallim_reader` её не читает (`scripts/db/roles.sql`); исследователь находит ученика по
 номеру `L-…` командой `muallim-research learner`. Удаляется вместе с учеником (CASCADE).
 | Поле | Тип | Описание | Кат. |
@@ -87,10 +87,10 @@
 | `item_id` | varchar(32) | карточка из `curriculum/course.ru.yaml` |
 | `curriculum_version` | varchar(32) | `version` из YAML на момент попытки |
 | `model_version` | varchar(128) | пакет модели, версия, короткая ревизия модели на Hugging Face (`@01a1ef9`, с 2026-10-31, TD-FN-121) и параметры чтения; `stub` — заглушка, исключается из отчётов |
-| `reference_phonemes` | text | эталон, по которому оценено (лучший из вакф/васл) |
-| `heard_phonemes` | text | что распознала модель |
+| `reference_phonemes` | text | эталон, по которому оценено (лучший из вакф/васл); у карточек с 2026-12-01 при неверных слогах — слитное чтение |
+| `heard_phonemes` | text | что распознала модель; у карточек MostafaMaroof — победивший вариант, с 2026-12-01 при неверных слогах — строка, собранная из вариантов по слогам (не выход модели целиком) |
 | `score` | smallint 0–100 | сходство последовательностей фонем (`difflib.SequenceMatcher.ratio`) |
-| `verdict` | varchar(16) | `excellent` / `passed` / `failed` / `again` — «прочитай ещё раз», бот не уверен (миграция 0015, FR-70; пороги — `domain/policy.py`) |
+| `verdict` | varchar(16) | `excellent` / `passed` / `failed` / `again` — «прочитай ещё раз»: с 2026-12-01 у карточек только пустая запись или короче чтения, раньше — и сомнение модели; с той же даты зачёт по доле верных слогов (ADR-0095), уровни слогов — `model_output.syllables` (`text`, `level` ok / doubt / error, `heard`) (миграция 0015, FR-70; пороги — `domain/policy.py`) |
 | `audio_sha256` | varchar(64), null | хеш записи; `null` — согласия не было |
 | `audio_duration_ms` | int, null | длительность записи |
 | `processing_ms` | int | время распознавания и оценки (NFR-PERF-01) |
@@ -137,6 +137,8 @@
 | `v_errors` | найденная ошибка | `pseudonym`, `item_id`, `page`, `line`, `item_text`, `kind`, `expected`, `heard`, `position`, `syllable`, `message`, `score`, `label` (последняя метка попытки, не этой ошибки; ADR-0055), `disputed`, `audio_sha256` |
 
 ## `detected_errors` — ошибки, найденные системой
+У карточек с 2026-12-01 (ADR-0095) ошибка не шире своего слога, и сюда входят и **сомнения** модели:
+уровень слога — в `attempts.model_output.syllables.level`.
 | Поле | Тип | Описание |
 |---|---|---|
 | `id` | int, PK | |
@@ -146,7 +148,7 @@
 | `position` | smallint | индекс в `reference_phonemes` |
 | `syllable` | smallint, null | номер слога; `null` для односложных карточек |
 | `expected` / `heard` | varchar(16) | что должно было прозвучать / что прозвучало |
-| `message` | text | полное объяснение каждой ошибки (`feedback.<язык>.yaml`); ученику с FR-54 не показывается — на экране разбор группами (ADR-0070) |
+| `message` | text | полное объяснение каждой ошибки (`feedback.<язык>.yaml`); ученику с FR-54 не показывается — на экране разбор группами (ADR-0070), у карточек с 2026-12-01 — строки о слогах (ADR-0095) |
 
 ## `annotations` — разметка человеком
 | Поле | Тип | Описание |
@@ -287,7 +289,7 @@
 | `score` | smallint 0–100 | балл аята (у `again` — 0) |
 | `forgotten_words`, `extra_words`, `pronunciation_errors` | smallint | сколько забыто слов, лишних слов, ошибок произношения |
 | `reference_phonemes`, `heard_phonemes` | text | эталон аята и услышанное в нём (на MostafaMaroof — верное чтение и победивший вариант; у `again` услышанное пусто) |
-| `model_output` | JSON, NULL | решение аята на MostafaMaroof (миграция 0016, FR-70 ч. 7): `outcome`, `margin`, `margin_other`, `winner`, `kind`, `other_syllable`, `hints`, `unheard`, `second_pass` (был ли второй проход — аят вырезан и услышан отдельно); у чтений Muaalem — NULL |
+| `model_output` | JSON, NULL | решение аята на MostafaMaroof (миграция 0016, FR-70 ч. 7): `outcome`, `margin`, `margin_other`, `winner`, `kind`, `other_syllable`, `hints`, `unheard`, `syllables` (уровни слогов, ADR-0095; на исход аята не влияют), `second_pass` (был ли второй проход — аят вырезан и услышан отдельно); у чтений Muaalem — NULL |
 
 ## `sura_reading_chunks` — куски записи 6–10 с (FR-60; на MostafaMaroof, ADR-0088, кусок = отрезок аята, найденный выравниванием)
 Строка для разметки и датасета (TD-FN-115): кусок можно вырезать из записи по `start_ms`–`end_ms`.

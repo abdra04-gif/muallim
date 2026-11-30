@@ -120,10 +120,11 @@ async def test_error_is_failed_and_explained_like_before(w: World) -> None:
     assert len(stored) == len(r.attempt.assessment.errors)
 
 
-async def test_unsure_model_asks_to_read_again(w: World) -> None:
+async def test_doubt_about_the_only_syllable_is_shown_and_not_passed(w: World) -> None:
     r = await w.read(BU, {"بُ": -5.0, "بَ": -3.0})
-    assert r.verdict is Verdict.AGAIN
-    assert not r.attempt.model_output.get("for_teacher")
+    assert r.verdict is Verdict.FAILED
+    assert [(s.text, s.level, s.heard) for s in r.syllables] == [("بُ", "doubt", "بَ")]
+    assert r.attempt.assessment == assess("بُ", "بَ")
 
 
 async def test_single_syllable_card_read_without_vowel_is_an_error(w: World) -> None:
@@ -134,33 +135,41 @@ async def test_single_syllable_card_read_without_vowel_is_an_error(w: World) -> 
 
 
 async def test_separate_syllables_accept_only_the_reading_with_vowels(w: World) -> None:
-    """«رَ رِ رُ» без последней гласной — «ещё раз, протяни последнюю гласную», не «засчитано»."""
+    """«رَ رِ رُ» без последней гласной — 2 слога из 3, меньше 70 %: не «засчитано»."""
     r = await w.read(TRIPLE, {"رَرِرُ": -10.0, "رَرِر": -1.0})
-    assert r.verdict is Verdict.AGAIN
+    assert r.verdict is Verdict.FAILED
     assert "last_vowel" in r.attempt.model_output["hints"]
 
 
-# ---------- «ещё раз» не больше раза подряд (FR-70 п. 6) ----------
-async def test_second_again_in_a_row_is_passed_and_goes_to_the_teacher(w: World) -> None:
+# ---------- повторное чтение само ничего не засчитывает (автор 2026-12-01) ----------
+async def test_the_same_unsure_reading_is_never_passed_by_repeating_it(w: World) -> None:
     unsure = {"بُ": -5.0, "بَ": -3.0}
-    first = await w.read(BU, unsure)
-    second = await w.read(BU, unsure)
-    assert first.verdict is Verdict.AGAIN
-    assert second.verdict is Verdict.PASSED
-    assert second.attempt.model_output["for_teacher"] is True
+    results = [await w.read(BU, unsure) for _ in range(3)]
+    assert [r.verdict for r in results] == [Verdict.FAILED] * 3
+    for r in results:
+        assert not r.attempt.model_output.get("for_teacher")
+        assert not r.lesson_completed
 
 
-async def test_again_on_another_card_does_not_count(w: World) -> None:
-    await w.read(BU, {"بُ": -5.0, "بَ": -3.0})
-    r = await w.read(BI, {"بِ": -5.0, "بَ": -3.0})
-    assert r.verdict is Verdict.AGAIN
+# L004-06 «رَرْ رِرْ رُرْ أَرْ إِرْ أُرْ»: настоящий случай 2026-12-01 — хамза слышится как ع
+SIX, SIX_RIGHT, SIX_ONE_DOUBT = "L004-06", "رَررِررُرءَرءِرءُر", "رَررِررُرعَرءِرءُر"
 
 
-async def test_again_after_an_error_is_again(w: World) -> None:
-    await w.read(BU, {"بُ": -5.0, "بَ": -3.0})
-    await w.read(BU, {"بُ": -10.0, "بِ": -2.0})
-    r = await w.read(BU, {"بُ": -5.0, "بَ": -3.0})
-    assert r.verdict is Verdict.AGAIN
+async def test_a_long_line_with_one_doubt_is_passed_and_shows_that_syllable(w: World) -> None:
+    r = await w.read(SIX, {SIX_RIGHT: -5.0, SIX_ONE_DOUBT: -3.0})
+    assert r.verdict is Verdict.PASSED
+    wrong = [s for s in r.syllables if s.level != "ok"]
+    assert [(s.text, s.level, s.heard) for s in wrong] == [("ءَ", "doubt", "عَ")]
+    assert r.attempt.assessment == assess(SIX_RIGHT, SIX_ONE_DOUBT)
+    assert r.attempt.assessment.errors
+    ((_, stored),) = w.attempts.items
+    assert len(stored) == len(r.attempt.assessment.errors)
+
+
+async def test_syllable_levels_are_stored_for_research(w: World) -> None:
+    r = await w.read(SIX, {SIX_RIGHT: -5.0, SIX_ONE_DOUBT: -3.0})
+    out = json.loads(json.dumps(dict(r.attempt.model_output), allow_nan=False))
+    assert [s["level"] for s in out["syllables"]].count("doubt") == 1
 
 
 # ---------- что уходит слушателю и в БД ----------
@@ -213,21 +222,6 @@ async def test_lessons_after_41_also_go_through_the_card_listener(w: World) -> N
     r = await w.read(item_id, {"بُ": -1.0})
     assert [text for text, _ in w.listener.calls] == [w.curriculum.item(item_id).text]
     assert r.attempt.model_version == "scripted-maroof"
-
-
-async def test_again_counter_starts_over_after_a_forced_pass(w: World) -> None:
-    """«Ещё раз» → «ещё раз» (засчитано, учителю) → «ещё раз» снова: счёт начат заново."""
-    unsure = {"بُ": -5.0, "بَ": -3.0}
-    verdicts = [(await w.read(BU, unsure)).verdict for _ in range(3)]
-    assert verdicts == [Verdict.AGAIN, Verdict.PASSED, Verdict.AGAIN]
-    last_attempt, _ = w.attempts.items[-1]
-    assert not last_attempt.model_output.get("for_teacher")
-
-
-async def test_again_after_a_pass_is_again(w: World) -> None:
-    await w.read(BU, {"بُ": -1.0})
-    r = await w.read(BU, {"بُ": -5.0, "بَ": -3.0})
-    assert r.verdict is Verdict.AGAIN
 
 
 @pytest.mark.parametrize("scores", [{}, {"بُ": -1.0}, {"بِ": -2.0}, {"ب": -2.0}])
@@ -354,45 +348,25 @@ async def test_silence_twice_in_a_row_is_again_both_times(w: World) -> None:
         assert r.attempt.model_output["unheard"] is True
 
 
-async def test_silence_after_an_unsure_again_is_again(w: World) -> None:
-    """Тишина после «не уверен» — тоже «ещё раз»: засчитывать нечего."""
+async def test_silence_after_a_doubt_is_again(w: World) -> None:
     await w.read(BU, {"بُ": -5.0, "بَ": -3.0})
     w.listener.unheard = -math.inf
     r = await w.read(BU, {})
     assert r.verdict is Verdict.AGAIN
-    assert not r.attempt.model_output.get("for_teacher")
+    assert r.syllables == ()
 
 
-async def test_unsure_after_silence_is_a_first_again(w: World) -> None:
-    """Тишина — не попытка (решение автора 2026-11-20): «не уверен» после неё — первое «ещё
-    раз», учителю не уходит; следующее «не уверен» — уже второе подряд."""
-    unsure = {"بُ": -5.0, "بَ": -3.0}
-    w.listener.unheard = -math.inf
-    await w.read(BU, {})
-    first = await w.read(BU, unsure)
-    assert first.verdict is Verdict.AGAIN
-    assert not first.attempt.model_output.get("for_teacher")
-    second = await w.read(BU, unsure)
-    assert second.verdict is Verdict.PASSED
-    assert second.attempt.model_output["for_teacher"] is True
-
-
-async def test_unsure_again_trace_is_not_unheard(w: World) -> None:
+async def test_a_heard_reading_is_not_marked_unheard(w: World) -> None:
     r = await w.read(BU, {"بُ": -5.0, "بَ": -3.0})
     assert r.attempt.model_output["unheard"] is False
 
 
 # ---------- «ещё раз» — без балла и разбора (блокер ревью) ----------
-@pytest.mark.parametrize(
-    "scores",
-    [{"بُ": -5.0, "بَ": -3.0}, {}],  # не уверен; тишина (unheard ниже)
-)
-async def test_again_has_score_zero_and_no_breakdown(w: World, scores: dict[str, float]) -> None:
+async def test_again_has_score_zero_and_no_breakdown(w: World) -> None:
     """У «ещё раз» нет балла верного чтения (иначе в БД и отчётах — 100, как у «отлично») и нет
     разбора: эталон не показывается ученику и учителю как «услышанное»."""
-    if not scores:
-        w.listener.unheard = -math.inf
-    r = await w.read(BU, scores)
+    w.listener.unheard = -math.inf
+    r = await w.read(BU, {})
     assert r.verdict is Verdict.AGAIN
     a = r.attempt.assessment
     assert a.score == 0
@@ -408,28 +382,44 @@ async def test_again_has_score_zero_and_no_breakdown(w: World, scores: dict[str,
 
 
 async def test_before_and_after_skips_an_again_attempt(w: World) -> None:
-    """«Было → стало» не сравнивает с «ещё раз» (решение автора 2026-11-20): ошибка → ещё раз →
-    верно — «было» от ошибки, не 0 от «ещё раз»."""
+    """«Было → стало» не сравнивает с «ещё раз» (решение автора 2026-11-20): ошибка → тишина →
+    верно — «было» от ошибки, не 0 от тишины."""
     failed = await w.read(BU, {"بُ": -10.0, "بِ": -2.0})
-    await w.read(BU, {"بُ": -5.0, "بَ": -3.0})
+    w.listener.unheard = -math.inf
+    await w.read(BU, {})
+    w.listener.unheard = -1000.0
     r = await w.read(BU, {"بُ": -1.0})
     assert r.previous_score == failed.attempt.assessment.score
     assert r.fixed  # исправлена ошибка прошлой настоящей попытки
 
 
-async def test_first_reading_after_only_an_again_has_no_before(w: World) -> None:
-    await w.read(BU, {"بُ": -5.0, "بَ": -3.0})
+async def test_first_reading_after_only_silence_has_no_before(w: World) -> None:
+    w.listener.unheard = -math.inf
+    await w.read(BU, {})
+    w.listener.unheard = -1000.0
     r = await w.read(BU, {"بُ": -1.0})
     assert r.previous_score is None
     assert r.fixed == ()
 
 
-async def test_forced_pass_after_two_unsure_keeps_the_score_of_the_correct_reading(
-    w: World,
-) -> None:
-    """Второе «не уверен» подряд — «засчитано» (учителю): балл не 0, как у засчитанной."""
-    unsure = {"بُ": -5.0, "بَ": -3.0}
-    await w.read(BU, unsure)
-    r = await w.read(BU, unsure)
-    assert r.verdict is Verdict.PASSED
-    assert r.attempt.assessment.score == 100
+# ---------- длинная строка целиком неверно — ошибки помещаются в базу (ревью 2026-12-01) ----------
+async def test_every_stored_error_fits_the_database_columns(w: World) -> None:
+    """``detected_errors.expected`` и ``heard`` — varchar(16): PostgreSQL длиннее не примет, и
+    попытка пропадёт. L040-05, в каждом слоге услышаны буква ق (рядом с ней — م) и кясра."""
+    from muallim.domain.card_check import LOOKALIKE, _units  # noqa: PLC0415
+    from tests.fakes import _maroof_cards  # noqa: PLC0415
+
+    item_id = "L040-05"
+    base = _maroof_cards()[w.curriculum.item(item_id).text][0]
+    scores = {base: -10.0}
+    for u in _units(base):
+        near = u.letter == "ق" or u.letter in LOOKALIKE["ق"]
+        wrong = ("م" if near else "ق") * u.count + ("ِ" if u.vowel else "")
+        scores[base[: u.start] + wrong + base[u.end :]] = -2.0
+    r = await w.read(item_id, scores)
+    assert r.verdict is Verdict.FAILED
+    assert {s.level for s in r.syllables} == {"error"}
+    errors = r.attempt.assessment.errors
+    assert errors
+    long = [(e.expected, e.heard) for e in errors if max(len(e.expected), len(e.heard)) > 16]
+    assert not long, long

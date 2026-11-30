@@ -21,15 +21,18 @@ from muallim.application.use_cases.cards import OpenItem
 from muallim.domain.assessment import Assessment, Candidate, assess, assess_variants, unread_from
 from muallim.domain.attempt import Attempt
 from muallim.domain.card_check import (
+    Syllable,
     accepted_references,
+    assess_syllables,
     card_verdict,
     decide,
     full_reading,
+    heard_line,
     syllable_card,
 )
 from muallim.domain.curriculum import Curriculum, Lesson, LessonItem, Lexicon, lesson_letter
 from muallim.domain.learner import Learner
-from muallim.domain.policy import CardPolicy, GradingPolicy, Verdict
+from muallim.domain.policy import SYLLABLE_OK, CardPolicy, GradingPolicy, Verdict
 from muallim.domain.split import Part, part_of
 
 
@@ -52,7 +55,7 @@ class RecitationResult:
     hints: tuple[str, ...] = ()  # подсказки «вариантов карточки» (FR-70 п. 3, 5)
     other_syllable: bool = False  # прочитан другой слог (FR-70 п. 3)
     unheard: bool = False  # «ещё раз» из-за тишины: бот ничего не расслышал (FR-70 п. 6)
-    forced_pass: bool = False  # второе «не уверен» подряд — засчитано (ADR-0087 п. 4)
+    syllables: tuple[Syllable, ...] = ()  # ответ по слогам (ADR-0095)
 
     @property
     def verdict(self) -> Verdict:
@@ -73,7 +76,7 @@ class _Heard:
     hints: tuple[str, ...] = ()
     other_syllable: bool = False
     unheard: bool = False
-    forced_pass: bool = False
+    syllables: tuple[Syllable, ...] = ()  # ответ по слогам (ADR-0095)
 
 
 @dataclass(frozen=True, slots=True)
@@ -203,7 +206,7 @@ class AssessRecitation:
             hints=result.hints,
             other_syllable=result.other_syllable,
             unheard=result.unheard,
-            forced_pass=result.forced_pass,
+            syllables=result.syllables,
         )
 
     async def _recognize(self, audio: bytes, item: LessonItem) -> _Heard:
@@ -219,8 +222,8 @@ class AssessRecitation:
         self, listener: CardListener, learner: Learner, audio: bytes, item: LessonItem,
         lesson: Lesson,
     ) -> _Heard:  # fmt: skip
-        """«Варианты карточки» (ADR-0088 п. 5, 6): решение в домене по баллам вариантов; разбор —
-        ``Assessment(верное, победивший вариант)``; «ещё раз» — не больше раза подряд."""
+        """«Варианты карточки» (ADR-0088 п. 5, ADR-0095): решение в домене по баллам вариантов,
+        вердикт — по доле верных слогов; разбор — ``Assessment(верное, услышанное по слогам)``."""
         policy = self.card_policy
         listening = await listener.listen(
             audio, item.text, long_is_short=policy.long_is_short(lesson.number)
@@ -233,27 +236,28 @@ class AssessRecitation:
             separate_syllables=syllable_card(item.text), rules=policy.rules_for(lesson.number),
             sounds=listening.sounds, score_many=listening.score_many,
         )  # fmt: skip
-        if d.unheard:  # тишина — не попытка для «ещё раз подряд» (автор 2026-11-20)
-            verdict, for_teacher = Verdict.AGAIN, False
-        else:
-            previous = await self.attempts.last_verdict(learner.id, item.id)
-            verdict, for_teacher = policy.after_repeat(previous, card_verdict(d))
-        heard = "" if verdict is Verdict.AGAIN else d.winner
-        reference = d.winner if d.outcome != "error" else full_reading(accepted)
+        verdict = card_verdict(d, policy)
+        base = full_reading(accepted)
         if verdict is Verdict.AGAIN:  # балла верного чтения нет: 0, без ошибок (FR-70)
-            reference = full_reading(accepted)
+            heard, reference = "", base
             candidates = tuple(
                 Candidate(name, Assessment(ref, "", 0, ())) for name, ref in references
             )
         else:
+            wrong = any(s.level != SYLLABLE_OK for s in d.syllables)
+            heard = heard_line(base, d.syllables) if wrong else d.winner
+            reference = base if wrong else d.winner
             candidates = tuple(Candidate(name, assess(ref, heard)) for name, ref in references)
         best = next(c for c in candidates if c.assessment.reference == reference)
-        output = {**asdict(d), "hints": list(d.hints), "raw": listening.raw,
-                  "for_teacher": for_teacher}  # fmt: skip
+        if verdict is not Verdict.AGAIN and wrong:  # ошибки — по слогам, не склейкой
+            by_syllable = Candidate(best.variant, assess_syllables(base, d.syllables))
+            candidates = tuple(by_syllable if c is best else c for c in candidates)
+            best = by_syllable
+        output = {**asdict(d), "hints": list(d.hints), "raw": listening.raw}
         return _Heard(
             best, candidates, heard, verdict, listening.model_version,
-            listening.audio_duration_ms, output, d.hints, d.other_syllable,
-            d.unheard and verdict is Verdict.AGAIN, for_teacher,
+            listening.audio_duration_ms, output, d.hints, d.other_syllable, d.unheard,
+            d.syllables,
         )  # fmt: skip
 
     async def _lesson_done(self, learner: Learner, items: tuple[LessonItem, ...]) -> bool:

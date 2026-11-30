@@ -15,16 +15,10 @@ from muallim.presentation.telegram import texts
 pytestmark = pytest.mark.integration
 
 
-# Согласие и анкета (имя — текстом, остальное кнопками) → главная нового ученика
+# Согласие → сразу главная нового ученика (без анкеты, как в демо)
 ONBOARDING = [
     "/start",
     texts.CONSENT_YES_BUTTON,
-    "Айша",
-    texts.PROFILE_AGE_OPTIONS["25_34"],
-    texts.PROFILE_GENDER_OPTIONS["f"],
-    texts.PROFILE_LANGUAGES["ru"],
-    texts.PROFILE_READING_OPTIONS["none"],
-    texts.PROFILE_PRAYER_OPTIONS["regular"],
 ]
 # По книге (ADR-0089): скан с. 10 → «▶️ Начать» → алфавит (урок 1: правило и 4 строки — смотреть) →
 # хамза (урок 2): первый шаг — правило «أَ إِ أُ», его проверяют голосом
@@ -51,7 +45,7 @@ async def _run(steps: list[str]) -> str:
 
 
 BUTTONS = {
-    *ONBOARDING[1:2], *ONBOARDING[3:], texts.START_BUTTON, "▶️", texts.HOME_BUTTON,
+    *ONBOARDING[1:], texts.START_BUTTON, "▶️", texts.HOME_BUTTON,
     texts.LESSONS_BUTTON, texts.DISPUTE_BUTTON,
 }  # fmt: skip
 RESEARCH_MARKS = ("Для исследования", "Услышано", "Попытка №", "Эталон:")

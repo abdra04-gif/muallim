@@ -7,7 +7,6 @@ from aiogram.filters import Command, CommandStart
 from aiogram.types import Message
 from dishka import FromDishka
 
-from muallim.application.use_cases.learners import Questionnaire
 from muallim.application.use_cases.progress import GetProgress
 from muallim.application.use_cases.quiz import PracticeQuiz
 from muallim.application.use_cases.screen import ScreenState
@@ -32,17 +31,11 @@ async def start(
     is_new: FromDishka[NewLearner],
     cur: FromDishka[Curriculum],
     progress: FromDishka[GetProgress],
-    questionnaire: FromDishka[Questionnaire],
     quiz: FromDishka[PracticeQuiz],
 ) -> None:
     if is_new and not learner.research_consent:
         await m.answer(texts.WELCOME)
         await m.answer(texts.CONSENT_TEXT, reply_markup=keyboards.consent())
-        return
-    if (question := await questionnaire.next_question(learner)) and await questionnaire.needed(
-        learner
-    ):  # анкету бросили на середине — продолжить с того же вопроса
-        await display.send(bot, m.chat.id, screens.profile_question(question))
         return
     waiting = (await quiz.overview(learner)).waiting
     p = await progress.execute(learner)

@@ -28,6 +28,7 @@ from muallim.application.use_cases.recitation import RecitationResult
 from muallim.application.use_cases.sura import SuraReadingResult
 from muallim.domain import arabic
 from muallim.domain.assessment import ErrorKind
+from muallim.domain.card_check import in_book
 from muallim.domain.curriculum import (
     Curriculum,
     ItemKind,
@@ -39,9 +40,8 @@ from muallim.domain.curriculum import (
     page_title,
     unit_title,
 )
-from muallim.domain.learner import Question
 from muallim.domain.phonetics import Zone, articulation_zone
-from muallim.domain.policy import Verdict
+from muallim.domain.policy import SYLLABLE_DOUBT, SYLLABLE_ERROR, SYLLABLE_OK, Verdict
 from muallim.domain.quiz import QUIZ_ROUND, RoundSummary, Step, first_quiz_lesson
 from muallim.domain.settings import (
     ASK_OFFSET_HOURS,
@@ -52,7 +52,7 @@ from muallim.domain.settings import (
 )
 from muallim.domain.sura import AyahOutcome, Sura, SuraMode, find_sura, suras
 from muallim.domain.syllables import ayah_number
-from muallim.presentation.telegram import keyboards, render, texts
+from muallim.presentation.telegram import render, texts
 from muallim.presentation.telegram import views as views  # noqa: PLC0414  (screens.views — для тестов)
 from muallim.presentation.telegram.callbacks import (
     BookPage,
@@ -117,6 +117,8 @@ class Screen:
 
 
 CAPTION_LIMIT = 1024  # Telegram: подпись к фото
+MESSAGE_LIMIT = 4096  # Telegram: сообщение без картинки
+_SYLLABLES_IN_BLOCK = 20  # строк о слогах в одном блоке ответа
 
 
 # ---------- общие части ----------
@@ -171,21 +173,6 @@ def _alphabet_map(curriculum: Curriculum, progress: Progress) -> tuple[bytes | N
 
 
 # ---------- главная ----------
-_PROFILE_TEXTS: Final = {
-    Question.NAME: texts.PROFILE_NAME,
-    Question.AGE: texts.PROFILE_AGE,
-    Question.GENDER: texts.PROFILE_GENDER,
-    Question.NATIVE: texts.PROFILE_NATIVE,
-    Question.READING: texts.PROFILE_READING,
-    Question.PRAYER: texts.PROFILE_PRAYER,
-}
-
-
-def profile_question(question: Question) -> Screen:
-    """Один экран анкеты (FR-65); имя из Telegram предлагается кнопкой только на первом."""
-    return Screen(_PROFILE_TEXTS[question], keyboards.profile_question(question))
-
-
 STAGE_ONE: Final = ("alphabet", "letter")  # Этап I: алфавит и 28 букв с огласовками (с. 10–24)
 
 
@@ -706,10 +693,14 @@ def result(
     a = r.attempt.assessment
     lesson, _ = curriculum.locate(r.item.id)
     breakdown = r.breakdown or Breakdown((), 0, 0)
+    if r.syllables:  # разбор по слогам арабскими буквами, без транскрипции (ADR-0095)
+        breakdown = replace(breakdown, groups=())
     groups = breakdown.groups
+    wrong = _syllable_lines(r)
     unread = _unread_line(curriculum, r.item.text, breakdown)
     counter = ""
-    if breakdown.words_total > 1 and breakdown.words_ok and (groups or breakdown.unread):
+    words_shown = not r.syllables and breakdown.words_total > 1 and breakdown.words_ok
+    if words_shown and (groups or breakdown.unread):
         words = views.plural(breakdown.words_ok, texts.WORD_FORMS)
         counter = texts.RESULT_WORDS.format(
             ok=breakdown.words_ok, words=words, total=breakdown.words_total
@@ -717,17 +708,22 @@ def result(
     image = None
     # «ещё раз» (FR-70): только просьба прочитать снова — без разбора, балла и «услышано»
     again = r.verdict is Verdict.AGAIN
-    drawn = render.available() and not again
+    # при неверных слогах картинка без их подсветки вышла бы вся зелёной — строка текстом
+    drawn = render.available() and not again and not wrong
     if drawn:
         image = render.result_marks(text=r.item.text, breakdown=breakdown, score_label=counter)
     verdict = _verdict_line(r, has_audio)
     blocks = ["\n".join(x for x in (verdict, counter) if x)]  # «Верно 2 слова из 5»
+    blocks += [  # порциями: длинный ответ делится на сообщения, ничего не теряя
+        "\n".join(wrong[i : i + _SYLLABLES_IN_BLOCK])
+        for i in range(0, len(wrong), _SYLLABLES_IN_BLOCK)
+    ]
     blocks += _card_hints(r, has_audio)
     other = not again and r.attempt.policy.is_other_line(a)  # совпало мало — разбор ниже
     blocks += [texts.RESULT_OTHER_LINE] * other
     if image is None:
         blocks.append(f"<b>{escape(r.item.text)}</b>")
-    blocks += [] if again else _progress(r)
+    blocks += [] if again or r.syllables else _progress(r)
     if r.next_item is None:
         blocks.append(texts.LAST_ITEM)
     if staff and not r.feedback and not again:
@@ -743,9 +739,10 @@ def result(
     blocks.append(unread)
     after = card_video(videos, r.item)
     listen = has_audio  # 🔊 есть и рядом с роликом (автор 2026-11-08)
-    if groups or unread:
+    if groups or unread or wrong:
         blocks.append(texts.PLAN_LISTEN if listen else texts.PLAN_READ)
-    caption, details = _split_caption([b for b in blocks if b])
+    limit = MESSAGE_LIMIT if wrong else CAPTION_LIMIT  # со слогами картинки нет
+    caption, details = _split_caption([b for b in blocks if b], limit)
     keyboard = _result_keyboard(
         curriculum, r, lesson, has_audio, after=after, sura_errors=sura_errors
     )
@@ -753,16 +750,35 @@ def result(
 
 
 def _verdict_line(r: RecitationResult, has_audio: bool) -> str:
-    """Строка вердикта (FR-70 п. 6): тишина — «запись пустая»; второе «не уверен» подряд —
-    «засчитано, в следующий раз чётче»; «ещё раз» — «послушай образец», если есть 🔊."""
+    """Строка вердикта (FR-70 п. 6): тишина — «запись пустая»; есть сомнительные или неверные
+    слоги — «N из M слогов верно» (ADR-0095); «ещё раз» — «послушай образец», если есть 🔊."""
     if r.unheard:
         return texts.VERDICT_SILENT
-    if r.forced_pass:
-        return texts.VERDICT_PASSED_AFTER_AGAIN
+    wrong = sum(s.level != SYLLABLE_OK for s in r.syllables)
+    if wrong:
+        passed = r.verdict is Verdict.PASSED
+        head = texts.VERDICT_SYLLABLES_PASSED if passed else texts.VERDICT_SYLLABLES_FAILED
+        return head.format(ok=len(r.syllables) - wrong, total=len(r.syllables))
     line = _VERDICT[r.verdict]
     if r.verdict is Verdict.AGAIN and has_audio:
         return f"{line} {texts.VERDICT_AGAIN_LISTEN}"
     return line
+
+
+def _syllable_lines(r: RecitationResult) -> list[str]:
+    """Каждый сомнительный и неверный слог — буквой и словом книги: что нужно и что услышано."""
+    templates = {
+        SYLLABLE_DOUBT: texts.SYLLABLE_DOUBT_LINE,
+        SYLLABLE_ERROR: texts.SYLLABLE_ERROR_LINE,
+    }
+    shown = zip(r.syllables, in_book(r.item.text, r.syllables), strict=True)
+    return [
+        templates[s.level].format(
+            need=escape(book.need), heard=escape(book.heard), word=escape(book.word)
+        )
+        for s, book in shown
+        if s.level in templates
+    ]
 
 
 _LISTEN_HINTS: Final = frozenset({"no_shadda", "short_madd"})
@@ -858,12 +874,12 @@ def _unread_line(curriculum: Curriculum, text: str, breakdown: Breakdown) -> str
     )
 
 
-def _split_caption(blocks: Sequence[str]) -> tuple[str, str]:
+def _split_caption(blocks: Sequence[str], limit: int = CAPTION_LIMIT) -> tuple[str, str]:
     """Подпись к фото — не больше ``CAPTION_LIMIT``: блоки по порядку, пока влезают; остальное
     — вторым сообщением целиком (ничего не теряется)."""
     caption: list[str] = []
     for k, block in enumerate(blocks):
-        if len("\n\n".join([*caption, block])) > CAPTION_LIMIT and caption:
+        if len("\n\n".join([*caption, block])) > limit and caption:
             return "\n\n".join(caption), "\n\n".join(blocks[k:])
         caption.append(block)
     return "\n\n".join(caption), ""

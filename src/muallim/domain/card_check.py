@@ -10,11 +10,26 @@
 import math
 import unicodedata
 from collections.abc import Callable, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
+from difflib import SequenceMatcher
+from functools import partial
 from typing import Any, Final, Literal
 
-from muallim.domain.phonetics import CONSONANTS, LONG_VOWELS, SHORT_VOWELS
-from muallim.domain.policy import CardPolicy, Verdict
+from muallim.domain.assessment import Assessment, assess
+from muallim.domain.phonetics import (
+    CONSONANTS,
+    LONG_VOWELS,
+    SHORT_VOWELS,
+    count_syllables,
+    syllable_at,
+)
+from muallim.domain.policy import (
+    SYLLABLE_DOUBT,
+    SYLLABLE_ERROR,
+    SYLLABLE_OK,
+    CardPolicy,
+    Verdict,
+)
 
 # Похожие буквы — пары буквенных тестов (`docs/research/phase3/compare_models.py::U_LOOK`);
 # утверждает человек. Отношение симметрично: د похожа на ت — и ت на د.
@@ -40,6 +55,16 @@ Outcome = Literal["passed", "again", "error"]
 
 
 @dataclass(frozen=True, slots=True)
+class Syllable:
+    """Ответ по слогу: ``text`` — что нужно, ``level`` — ok / doubt / error,
+    ``heard`` — на что похоже прочитанное (у «ok» пусто)."""
+
+    text: str
+    level: str
+    heard: str
+
+
+@dataclass(frozen=True, slots=True)
 class CardDecision:
     """Ответ по карточке. ``winner`` — что, по мнению модели, прочитано: лучшее верное чтение
     («засчитано», «ещё раз») или победившая ошибка; ``kind`` — вид этой ошибки."""
@@ -54,6 +79,7 @@ class CardDecision:
     other_syllable: bool = False
     hints: tuple[str, ...] = ()
     unheard: bool = False  # «ещё раз», потому что бот не расслышал (тишина, слишком коротко)
+    syllables: tuple[Syllable, ...] = ()  # по порядку чтения; у «не расслышал» — пусто
 
 
 @dataclass(frozen=True, slots=True)
@@ -99,15 +125,18 @@ def _near(a: str, b: str) -> bool:
 
 def _variants(
     text: str, rules: frozenset[str], *, separate_syllables: bool
-) -> tuple[list[tuple[str, str]], list[str], list[str], str | None]:
+) -> tuple[list[tuple[str, str]], list[str], list[str], str | None, dict[str, int]]:
     """Варианты ошибок: (вид, строка) типичных, «ясной гласной» последнего слога, «другого слога»
-    и чтение без последней гласной (только для карточки из отдельных слогов)."""
+    чтение без последней гласной (только для карточки из отдельных слогов) и номер слога
+    каждого варианта."""
     units = _units(text)
     typical: list[tuple[str, str]] = []
     tail: list[str] = []
     other: list[str] = []
     no_last: str | None = None
+    where: dict[str, int] = {}
     for n, u in enumerate(units):
+        added = len(typical), len(tail), len(other)
 
         def put(syllable: str, u: _Unit = u) -> str:
             return text[: u.start] + syllable + text[u.end :]
@@ -136,7 +165,10 @@ def _variants(
                 for o in LOOKALIKE.get(u.letter, "")
             )
         other.extend(_other_syllables(text, u))
-    return typical, tail, other, no_last
+        new = [v for _, v in typical[added[0] :]] + tail[added[1] :] + other[added[2] :]
+        for variant in [*new, *([no_last] if is_last and no_last else [])]:
+            where.setdefault(variant, n)
+    return typical, tail, other, no_last, where
 
 
 def _other_syllables(text: str, u: _Unit) -> list[str]:
@@ -188,12 +220,25 @@ def accepted_references(
     return tuple(references[:1]) if syllable_card(text) else tuple(references)
 
 
-def card_verdict(decision: CardDecision) -> Verdict:
-    """Исход в вердикт (ADR-0088 п. 5, 6): засчитано без подсказок — «отлично», с мягкой
-    подсказкой — «засчитано», «ещё раз» — свой вердикт, ошибка — «нужно повторить»."""
-    if decision.outcome == "passed":
-        return Verdict.PASSED if decision.hints else Verdict.EXCELLENT
-    return Verdict.AGAIN if decision.outcome == "again" else Verdict.FAILED
+def card_verdict(decision: CardDecision, policy: CardPolicy) -> Verdict:
+    """Вердикт карточки по слогам (ADR-0095); все верны, но есть мягкая подсказка — «засчитано»;
+    «не расслышал» — «ещё раз»."""
+    if decision.unheard:
+        return Verdict.AGAIN
+    if decision.syllables:
+        verdict = policy.verdict_for([s.level for s in decision.syllables])
+    else:  # в строке нет букв фонетизатора (заглушка бота) — по ответу на всю строку
+        verdict = Verdict.EXCELLENT if decision.outcome == "passed" else Verdict.FAILED
+    return Verdict.PASSED if verdict is Verdict.EXCELLENT and decision.hints else verdict
+
+
+def heard_line(base: str, syllables: Sequence[Syllable]) -> str:
+    """Что прочитано: слитное чтение, где каждый не-«ok» слог заменён на услышанный."""
+    pairs = list(zip(_units(base), syllables, strict=True))
+    for unit, syllable in reversed(pairs):
+        if syllable.level != SYLLABLE_OK:
+            base = base[: unit.start] + syllable.heard + base[unit.end :]
+    return base
 
 
 def _scored_at_once(variants: Sequence[str], score_many: Any) -> dict[str, float]:
@@ -202,6 +247,45 @@ def _scored_at_once(variants: Sequence[str], score_many: Any) -> dict[str, float
         return {}
     unique = list(dict.fromkeys(variants))
     return dict(zip(unique, score_many(unique), strict=True))
+
+
+def _by_syllable(
+    *,
+    base: str,
+    typical: Sequence[str],
+    other: Sequence[str],
+    no_last: str | None,
+    where: dict[str, int],
+    policy: CardPolicy,
+    good: float,
+    score: Callable[[str], float],
+    best: Callable[[Sequence[str]], tuple[str, float]],
+) -> tuple[Syllable, ...]:
+    """Те же пороги, что у строки, но отдельно для каждого слога (ADR-0095)."""
+    out = []
+    for n, u in enumerate(_units(base)):
+        found: list[tuple[float, str, str]] = []  # (маржа, уровень, вариант)
+        for group, error_below, doubt_below in (
+            (typical, policy.error_margin, policy.pass_margin),
+            (other, policy.other_error, policy.other_again),
+        ):
+            variant, value = best([v for v in group if where[v] == n])
+            gap = _diff(good, value)
+            if variant and gap < doubt_below:
+                level = SYLLABLE_ERROR if gap < error_below else SYLLABLE_DOUBT
+                found.append((gap, level, variant))
+        if no_last is not None and where[no_last] == n:
+            gap = _diff(good, score(no_last))
+            if gap < policy.pass_margin:  # последняя гласная почти не слышна
+                found.append((gap, SYLLABLE_DOUBT, no_last))
+        text = base[u.start : u.end]
+        if not found:
+            out.append(Syllable(text, SYLLABLE_OK, ""))
+            continue
+        _, level, variant = min(found, key=lambda f: (f[1] != SYLLABLE_ERROR, f[0]))
+        heard = variant[u.start : u.end + len(variant) - len(base)]
+        out.append(Syllable(text, level, heard))
+    return tuple(out)
 
 
 def decide(
@@ -234,7 +318,9 @@ def decide(
         raise ValueError("У карточки нет верного чтения")
     soft = policy.soft_kinds if soft_kinds is None else soft_kinds
     base = full_reading(accepted)
-    typical, tail, other, no_last = _variants(base, rules, separate_syllables=separate_syllables)
+    typical, tail, other, no_last, where = _variants(
+        base, rules, separate_syllables=separate_syllables
+    )
 
     def heard_as(variant: str) -> tuple[str, ...]:
         return tuple(sounds(variant) if sounds else variant)
@@ -263,18 +349,24 @@ def decide(
     margin = _diff(good, rival_score)
     margin_other = _diff(good, stranger_score)
 
+    by_syllable = partial(
+        _by_syllable, base=base, typical=(*hard, *tail), other=other, no_last=no_last,
+        where=where, policy=policy, good=good, score=s, best=best,
+    )  # fmt: skip
+
     def answer(
         outcome: Outcome, hints: tuple[str, ...] = (), *, unheard: bool = False
     ) -> CardDecision:
         return CardDecision(
             outcome, reading, None, _finite(margin), _finite(margin_other), hints=hints,
-            unheard=unheard,
+            unheard=unheard, syllables=() if unheard else by_syllable(),
         )  # fmt: skip
 
     def error(winner: str, kind: str, *, other_syllable: bool = False) -> CardDecision:
         return CardDecision(
-            "error", winner, kind, _finite(margin), _finite(margin_other), other_syllable
-        )
+            "error", winner, kind, _finite(margin), _finite(margin_other), other_syllable,
+            syllables=by_syllable(),
+        )  # fmt: skip
 
     heard_nothing = max([good, rival_score, stranger_score, *(s(v) for v in tail)])
     if heard_nothing == -math.inf:
@@ -308,3 +400,103 @@ def decide(
         if _diff(good, best(soft_variants)[1]) < policy.pass_margin:
             hints.append(kind)
     return answer(outcome, tuple(hints))
+
+
+def assess_syllables(base: str, syllables: Sequence[Syllable]) -> Assessment:
+    """Оценка по слогам: балл — по всей строке, а каждая ошибка не шире своего слога (склейка
+    соседних слогов не помещается в ``detected_errors``, ADR-0095)."""
+    whole = assess(base, heard_line(base, syllables))
+    several = count_syllables(base) > 1
+    errors = []
+    for unit, syllable in zip(_units(base), syllables, strict=True):
+        if syllable.level == SYLLABLE_OK:
+            continue
+        for error in assess(syllable.text, syllable.heard).errors:
+            position = unit.start + error.position
+            at = syllable_at(base, position) if several else None
+            errors.append(replace(error, position=position, syllable=at))
+    return replace(whole, errors=tuple(errors))
+
+
+# --- слог проверки → буква и слово книги (ADR-0095) -------------------------------------------
+
+_SUKUN: Final = "ْ"
+_SHADDA: Final = "ّ"
+_KASRA: Final = "ِ"
+_HAMZA: Final = "ء"
+_HAMZA_SEATS: Final = frozenset("أإؤئآٱ")
+# буква долготы → гласные (и танвин фатха), после которых она сама не читается согласным
+_LENGTHENS: Final = {"ا": "\u064e\u064b", "ى": "\u064e\u064b", "و": "\u064f", "ي": "\u0650"}
+
+
+@dataclass(frozen=True, slots=True)
+class BookSyllable:
+    """Слог так, как его видит ученик: слово строки, что нужно и что услышано."""
+
+    word: str
+    need: str
+    heard: str
+
+
+def _lengthens(letter: str, cluster: str, before: str) -> bool:
+    """Буква долготы: ا ى و ي без своих знаков после «своей» гласной предыдущей буквы."""
+    return cluster == letter and any(c in _LENGTHENS.get(letter, "") for c in before)
+
+
+def _book_letters(text: str) -> list[tuple[str, str, str]]:
+    """Буквы строки по порядку: (звук для сравнения, буква со знаками, слово). Хамза на любой
+    подставке и «ا» с огласовкой (اِ) — звук «ء»; буква с шаддой — дважды, как у фонетизатора."""
+    out = []
+    for word in text.split():
+        before = ""  # предыдущая буква слова со знаками
+        for i, letter in enumerate(word):
+            if unicodedata.category(letter) != "Lo":
+                continue
+            end = i + 1
+            while end < len(word) and unicodedata.category(word[end]) == "Mn":
+                end += 1
+            cluster = word[i:end]
+            lengthens = _lengthens(letter, cluster, before)
+            before = cluster
+            if lengthens:
+                continue
+            alef_vowel = letter == "ا" and any(c in SHORT_VOWELS for c in cluster)
+            sound = _HAMZA if letter in _HAMZA_SEATS or alef_vowel else letter
+            sound = "ت" if sound == "ة" else sound  # слитное чтение
+            out += [(sound, cluster, word)] * (2 if _SHADDA in cluster else 1)
+    return out
+
+
+def _written(unit: _Unit, need: str) -> str:
+    """Услышанный слог письмом книги: хамза — на подставке, без гласной — сукун."""
+    letter = unit.letter
+    if letter == _HAMZA:
+        keeps_alef = need.startswith(("ا", "ٱ"))
+        letter = need[0] if keeps_alef else "إ" if unit.vowel == _KASRA else "أ"
+    shadda = _SHADDA if unit.count > 1 and _SHADDA in need else ""
+    return letter + shadda + (unit.vowel or ("" if shadda else _SUKUN))
+
+
+def in_book(text: str, syllables: Sequence[Syllable]) -> list[BookSyllable]:
+    """Каждому слогу проверки — его букву и слово в тексте карточки. Фонетизатор склеивает
+    соседние слова («أُزْ زَ» → «ززَ»): слог показывается по последней букве, на ней гласная."""
+    book = _book_letters(text)
+    units = [_units(s.text)[0] for s in syllables]
+    sounds = [(unit.letter, n) for n, unit in enumerate(units) for _ in range(unit.count)]
+    matcher = SequenceMatcher(
+        a=[sound for sound, _, _ in book], b=[sound for sound, _ in sounds], autojunk=False
+    )
+    found: dict[int, int] = {}  # номер слога → номер его последней буквы в тексте
+    for a, b, size in matcher.get_matching_blocks():
+        for k in range(size):
+            found[sounds[b + k][1]] = a + k
+    out = []
+    word = text.split(maxsplit=1)[0] if text.split() else text
+    for n, (syllable, unit) in enumerate(zip(syllables, units, strict=True)):
+        if n in found:
+            _, need, word = book[found[n]]
+        else:  # звука нет в тексте (стык слов) — пишем сам слог, слово — предыдущее
+            need = _written(unit, "")
+        heard = _units(syllable.heard)
+        out.append(BookSyllable(word, need, _written(heard[-1], need) if heard else syllable.heard))
+    return out

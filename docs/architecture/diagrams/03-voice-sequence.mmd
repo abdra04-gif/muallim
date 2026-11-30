@@ -5,7 +5,7 @@ sequenceDiagram
     participant H as handlers.voice.on_voice
     participant UC as AssessRecitation
     participant R as MaroofListener
-    participant D as domain.assess_best
+    participant D as domain.card_check
     participant S as AudioStore
     participant DB as PostgreSQL
 
@@ -19,8 +19,8 @@ sequenceDiagram
     UC->>R: listen(audio, текст карточки, long_is_short)
     R->>R: ffmpeg → 16 кГц, модель (под замком), фонетизация эталона (васл/вакф) → звуки модели
     R-->>UC: references, score_many(варианты), model_version
-    UC->>D: decide в отдельном потоке: верное против типичных ошибок и «другого слога» (ADR-0088)
-    D-->>UC: засчитано / ещё раз / ошибка, победивший вариант, маржи, подсказки
+    UC->>D: decide в отдельном потоке: верное против типичных ошибок и «другого слога», по слогам (ADR-0095)
+    D-->>UC: уровни слогов, вердикт CardPolicy.verdict_for, «ещё раз» — пустая запись
     alt есть согласие на исследование
         UC->>S: save(audio) → sha256
     end
