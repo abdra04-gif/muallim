@@ -23,6 +23,24 @@
 цитаты берутся только из увиденного текста; библиографию не придумываем (`/source`); отклонённые
 статьи (⛔) остаются в реестре с причиной, и это журнал отбора для обзора литературы.
 
+## Навык `lit-review` (от профессора)
+
+Стартер [agilebotanist/lit-review-starter](https://github.com/agilebotanist/lit-review-starter)
+(лицензии нет; версия от 2026-12-08) стоит рядом с `reading-cycle`: папка `lit/`, навык
+`.claude/skills/lit-review/`, правила в `AGENTS.md`. Он отвечает за **проверяемую работу с текстом**,
+`reading-cycle` — за **мнение автора** и черновик с `\cite`. Порядок: PDF → `lit/converted/` (страницы
+помечены) → сводка со страницами в `lit/summaries/` → сверка чисел → карточка и `\cite` по `reading-cycle`.
+
+- Конвертация: `uv run .claude/skills/lit-review/scripts/convert_pdf.py lit/pdfs/<файл>.pdf`
+  (`@firecrawl/anydoc@0.2.5` через `npx`, 15 страниц ≈ 11 с, проверено).
+- Сверка чисел сводки со статьёй: `check_numbers.py lit/summaries/<ключ>.md lit/converted/<файл>.md`;
+  выдуманное число ловит (проверено на пробном файле).
+- Поиск: MCP `paper_search_server` (`paper-search-mcp==0.1.4`, закреплён в `.mcp.json`); ключ
+  `SEMANTIC_SCHOLAR_API_KEY` необязателен.
+- `lit/pdfs/*.pdf` вне git (PDF издателей). Папка `tests/` стартера не взята: она занята проектом.
+- Рядом с этим навыком запасной источник — ваш `reading-cycle` и реестр `SRC-NNN`; ключи BibTeX из
+  `lit/references.bib` нужно переносить в `docs/research/sources.md`, чтобы не было двух библиографий.
+
 ## Реестр
 
 Статус: 📥 читать · 📖 прочитано · ✍️ в тексте · ⛔ не берём. Оценка: 👍 полезна · 🤔 частично.

@@ -53,3 +53,6 @@ curriculum/book_pages/*.jpg
 
 # снимки браузера (Playwright)
 .playwright-mcp/
+
+# Литобзор: PDF издателей защищены авторским правом, только локально
+lit/pdfs/*.pdf

@@ -3,6 +3,14 @@
     "context7": {
       "command": "npx",
       "args": ["-y", "@upstash/context7-mcp@4.1.1"]
+    },
+    "paper_search_server": {
+      "type": "stdio",
+      "command": "uvx",
+      "args": ["--with", "mcp<2", "paper-search-mcp==0.1.4"],
+      "env": {
+        "SEMANTIC_SCHOLAR_API_KEY": "${SEMANTIC_SCHOLAR_API_KEY:-}"
+      }
     }
   }
 }

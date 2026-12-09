@@ -94,6 +94,8 @@ omit = [
 line-length = 100
 target-version = "py312"
 src = ["src", "tests"]
+force-exclude = true
+extend-exclude = [".claude/skills/lit-review/scripts"]  # скрипты стартера профессора храним как в оригинале
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "B", "UP", "N", "S", "DTZ", "T20", "SIM", "RUF", "PL", "ASYNC", "BLE", "C4", "PERF", "RET", "SLF"]
