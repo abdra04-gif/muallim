@@ -286,7 +286,7 @@ Planned for the following report, as the author requested:
 - HisnLabs tajweed repository — https://github.com/HisnLabs/tajweed ; model — https://huggingface.co/Hisnlabs/tajweed-v2
 - Quran Lab TajweedFormer V4 — https://huggingface.co/Quran-Lab/tajweedformer-v4
 - `fastconformer-quran` — https://huggingface.co/Muno459/fastconformer-quran
-- What Counts as a Mistake? Annotating Recitation Events in Quran Memorization Transcripts. arXiv:2609.12085 (SRC-068) — abstract
+- What Counts as a Mistake? LLM Agentic Harness for Quranic Recitation (в v1 — «Annotating Recitation Events in Quran Memorization Transcripts»). arXiv:2609.12085 (SRC-068) — abstract
 - A Comparative Study of Pretrained Transformer Models for Quranic ASR. arXiv:2606.19747 — abstract
 - Earlier reports in this folder: `PHASE_1_ASR_RESEARCH.md`, `PHASE_2_DATASET_RESEARCH.md`, `PHASE_5_ARCHITECTURE_AND_CONSENT.md`
 

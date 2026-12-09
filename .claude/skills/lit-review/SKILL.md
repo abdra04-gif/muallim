@@ -265,14 +265,14 @@ cheapest and most deterministic first:
      view?
    It flags; it does not certify. Log each flag and what was done about it.
    Synthesis is where the models we tested differed most: every number was right in all
-   of them, the reasoning was not (`docs/example/5-synthesise/` in the starter). In that
+   of them, the reasoning was not (github.com/agilebotanist/lit-review-starter, folder docs/example/5-synthesise). In that
    test a cheap reviewer found most mean-for-median and design errors for a few cents,
    but most of them missed a metric mismatch. A model checking its own insight, without
    knowing it was its own, found about as many errors as in the others' insights, and even
    the strongest missed one of its own; the gain from another vendor is that two models
    miss different things. Use two reviewers from different vendors when the section
    matters: together they found most of what either missed. Which models did well:
-   `docs/setup/routes.md` in the starter.
+   file docs/setup/routes.md in github.com/agilebotanist/lit-review-starter.
 3. **The student** judges whether the source supports the argument, and signs off.
 
 One line per claim, one fact per line: id, claim, source key, result (grep: verbatim / partial / not found; DOI: match / mismatch),

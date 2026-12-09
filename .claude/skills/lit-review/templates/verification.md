@@ -1,7 +1,7 @@
 # Verification log
 
 Every load-bearing claim in `insights/` (each number, each quote, each "X shows Y") gets one
-row before it reaches the thesis, and so does every number `scripts/check_numbers.py` flags
+row before it reaches the thesis, and so does every number `.claude/skills/lit-review/scripts/check_numbers.py` flags
 in a summary. Check deterministically first: grep the converted text,
 resolve the DOI. A second model from another vendor only for what grep cannot settle.
 
