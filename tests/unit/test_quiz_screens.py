@@ -1,5 +1,6 @@
-"""Экраны «🧠 Закрепления» (FR-53, ADR-0066): шапка «k из 10 · ✅ n», три ступени, разбор
-неверного ответа, итог раунда, «N ждут» на главной, «⭐ уверенно» в прогрессе.
+"""Экраны «🧠 Закрепления» (FR-53, ADR-0066): шапка «k из 10 · ✅ n», ступени «послушать» и
+«прочитать» (вопрос с русскими ответами убран автором 2026-12-01), разбор неверного ответа, итог
+раунда, «N ждут» на главной, «⭐ уверенно» в прогрессе.
 
 Тексты — черновики автора в ``texts.py``; тест проверяет, что экран их использует, а не их слова.
 """
@@ -36,8 +37,8 @@ def _header(position: int = 3, correct: int = 2) -> str:
     return texts.QUIZ_HEADER.format(position=position, total=quiz.QUIZ_ROUND, correct=correct)
 
 
-def test_recognize_screen_has_header_four_answers_and_home(curriculum: Curriculum) -> None:
-    v = _view(curriculum, 1)
+def test_hear_screen_has_header_four_answers_and_home(curriculum: Curriculum) -> None:
+    v = _view(curriculum, 2)
     s = screens.quiz(v)
     assert _header() in s.caption
     answers = [d for _, d in _buttons(s.keyboard) if d.startswith("qa:")]
@@ -65,7 +66,7 @@ def test_read_screen_asks_for_voice_without_answer_buttons(curriculum: Curriculu
 
 
 def test_wrong_answer_screen_colours_and_moves_on(curriculum: Curriculum) -> None:
-    v = _view(curriculum, 1)
+    v = _view(curriculum, 2)
     picked = (v.question.answer + 1) % 4
     s = screens.quiz_answer(QuizResult(v, picked, correct=False, finished=False))
     styles = {b.text: b.style for row in s.keyboard.inline_keyboard for b in row}
@@ -75,7 +76,7 @@ def test_wrong_answer_screen_colours_and_moves_on(curriculum: Curriculum) -> Non
     assert cb.Quiz().pack() in data
     assert cb.Listen(item_id=v.question.item_id).pack() in data  # послушать верный слог
     assert v.question.options[v.question.answer] in s.caption
-    wrong = texts.QUIZ_WRONG.format(
+    wrong = texts.QUIZ_WRONG_HEAR.format(
         prompt=escape(v.question.prompt),
         answer=escape(v.question.options[v.question.answer]),
         picked=escape(v.question.options[picked]),
@@ -127,11 +128,6 @@ def test_hear_screen_offers_cant_listen_now(curriculum: Curriculum) -> None:
 def test_read_screen_offers_cant_speak_now(curriculum: Curriculum) -> None:
     s = screens.quiz(_view(curriculum, 3))
     assert (texts.QUIZ_CANT_SPEAK, cb.QuizSkip(a=ANSWER.hex).pack()) in _buttons(s.keyboard)
-
-
-def test_recognize_screen_has_no_skip(curriculum: Curriculum) -> None:
-    s = screens.quiz(_view(curriculum, 1))
-    assert not [d for _, d in _buttons(s.keyboard) if d.startswith(cb.QuizSkip.__prefix__ + ":")]
 
 
 def test_rest_screen_says_come_back_and_offers_lessons(curriculum: Curriculum) -> None:

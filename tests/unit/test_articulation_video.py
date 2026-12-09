@@ -2,6 +2,8 @@
 
 Решения автора 2026-10-25: где для текста карточки есть ролик — только ролик (кнопки 🔊 нет,
 вместо неё «🎬 Как произносить»; после попытки — тоже ролик); где ролика нет — как было (FR-20).
+Автор 2026-12-01: кнопок 🎬 нет ни на карточке, ни в результате (в кадрах русская транскрипция)
+— см. tests/unit/test_no_russian_readings.py; здесь остались сценарии и запись просмотра.
 Разбор ошибки (FR-54): ошибка в одном слоге — ролик этого (нужного) слога, нет такого ролика или
 группа в нескольких слогах — тройка буквы; хамза (أ, إ) — тройка أ; у буквы без роликов кнопки
 нет. Ролик после попытки и ролик разбора совпали — одна кнопка (из разбора). Шпаргалка (FR-52):
@@ -29,7 +31,7 @@ from muallim.domain.curriculum import Curriculum, ItemKind, Lesson, LessonItem, 
 from muallim.domain.learner import Learner
 from muallim.domain.policy import GradingPolicy
 from muallim.presentation.telegram import callbacks as cb
-from muallim.presentation.telegram import render, screens, texts
+from muallim.presentation.telegram import render, screens
 from tests.fakes import (
     FixedClock,
     InMemoryLearners,
@@ -48,7 +50,6 @@ MA = "L006-02"  # مَ — у م роликов нет
 MIM, AFTER_LETTERS = "L006", "L031"
 MIM_LINE = "L006-06"  # أَمْ إِمْ أُمْ مُرْ مُزْ رُمْ أَمَرَ أُمِرَ أَمْرُ
 
-VIDEO_BUTTON = "🎬 Как произносить"  # подпись утвердил автор 2026-10-25
 TRIPLE_LETTERS = ("أ", "ر", "ز")
 
 
@@ -81,10 +82,6 @@ def _watched(kb: InlineKeyboardMarkup) -> list[str]:
 
 def _listen(kb: InlineKeyboardMarkup) -> list[str]:
     return [d for _, d in _buttons(kb) if d.startswith(cb.Listen.__prefix__ + ":")]
-
-
-def test_video_button_text_is_the_one_approved_by_author() -> None:
-    assert texts.VIDEO_BUTTON == VIDEO_BUTTON
 
 
 # ---------- сценарии: ролик и запись просмотра ----------
@@ -152,15 +149,6 @@ def _card(c: Curriculum, item_id: str, *, has_audio: bool = True, **kw: Any) -> 
     return screens.card(c, c.item(item_id), has_audio, False, **kw)
 
 
-def test_card_with_video_but_without_reference_sound_has_video_button(
-    curriculum: Curriculum,
-) -> None:
-    videos = _videos()
-    s = _card(curriculum, RI, has_audio=False, videos=videos)
-    assert _watched(s.keyboard) == [videos.for_text("رِ")]
-    assert _listen(s.keyboard) == []
-
-
 @pytest.mark.parametrize("item_id", [MA, RA_LINE, MIM_LINE])
 def test_card_without_video_keeps_listen_button(curriculum: Curriculum, item_id: str) -> None:
     """Регрессия FR-20: у текста нет ролика — 🔊 как было, 🎬 нет."""
@@ -172,13 +160,6 @@ def test_card_without_video_keeps_listen_button(curriculum: Curriculum, item_id:
 def test_card_without_any_reference_or_video_has_neither(curriculum: Curriculum) -> None:
     s = _card(curriculum, MA, has_audio=False, videos=_videos())
     assert _listen(s.keyboard) == [] and _watched(s.keyboard) == []
-
-
-def test_card_video_callback_carries_card_source(curriculum: Curriculum) -> None:
-    """Для журнала (video_played): с карточки — from=card и id карточки."""
-    [data] = _video_datas(_card(curriculum, RA, videos=_videos()).keyboard)
-    assert len(data.encode()) <= 64
-    assert RA in data and "card" in data
 
 
 # ---------- результат попытки и разбор ошибки (FR-54) ----------
@@ -232,25 +213,6 @@ def test_breakdown_shows_no_video(
     в разборе строк и сур кнопок 🎬 нет, чтобы не путать ученика."""
     s = _shown(curriculum, renderer, item_id, heard, _videos())
     assert _watched(s.keyboard) == []
-
-
-def test_error_on_card_with_video_offers_only_that_card_video(
-    curriculum: Curriculum, renderer: FeedbackRenderer
-) -> None:
-    """Карточка «رِ», прочитано «لِ»: после попытки — ролик самой карточки, без разбора."""
-    videos = _videos()
-    s = _shown(curriculum, renderer, RI, "لِ", videos)
-    assert _watched(s.keyboard) == [videos.for_text("رِ")]
-    [data] = _video_datas(s.keyboard)
-    assert "after" in data and "breakdown" not in data
-
-
-def test_error_on_triple_card_offers_only_the_triple(
-    curriculum: Curriculum, renderer: FeedbackRenderer
-) -> None:
-    videos = _videos()
-    s = _shown(curriculum, renderer, RA_TRIPLE, "رَ لِ رُ", videos)
-    assert _watched(s.keyboard) == [videos.for_text("رَ رِ رُ")]
 
 
 # ---------- шпаргалка (FR-52) ----------

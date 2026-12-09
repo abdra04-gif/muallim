@@ -10,7 +10,6 @@ from aiogram.types import InlineKeyboardMarkup
 
 from muallim.application.feedback import Explanation, FeedbackRenderer
 from muallim.application.use_cases.progress import LessonProgress, Progress
-from muallim.application.use_cases.reading import CardReading
 from muallim.application.use_cases.recitation import RecitationResult
 from muallim.domain.assessment import assess, unread_from
 from muallim.domain.attempt import Attempt
@@ -110,7 +109,6 @@ def test_rule_card_without_readable_text_asks_no_voice(curriculum: Curriculum) -
     """Правило буквы «ر» прочесть нельзя — голосовое не просим, «Прочитал — нажми» нет."""
     rule = curriculum.item("L004-01")
     s = screens.card(curriculum, rule, has_audio=False, is_teacher=False)
-    assert rule.name in s.caption and "Правило" in s.caption
     assert "голосовое" not in s.caption and "Прочитал" not in s.caption
 
 
@@ -122,24 +120,10 @@ def test_rule_card_with_readable_text_asks_voice(curriculum: Curriculum) -> None
     assert texts.CARD_READ in s.caption
 
 
-def test_long_rule_shows_first_paragraph_and_points_to_more(curriculum: Curriculum) -> None:
-    rule = curriculum.item("L003-02")
-    first, rest = rule.tip.split("\n", maxsplit=1)
-    s = screens.card(curriculum, rule, has_audio=False, is_teacher=False)
-    assert first.split(".")[0] in s.caption and rest.split(".")[0] not in s.caption
-    assert texts.CARD_RULE_MORE in s.caption
-
-
-def test_alphabet_names_start_left_to_right(curriculum: Curriculum) -> None:
+def test_alphabet_card_asks_no_voice(curriculum: Curriculum) -> None:
     item = next(i for les in curriculum.lessons for i in les.items if i.kind is ItemKind.ALPHABET)
     s = screens.card(curriculum, item, has_audio=False, is_teacher=False)
-    assert "\u200eا — элиф" in s.caption
-
-
-def test_alphabet_card_shows_names(curriculum: Curriculum) -> None:
-    item = next(i for les in curriculum.lessons for i in les.items if i.kind is ItemKind.ALPHABET)
-    s = screens.card(curriculum, item, has_audio=False, is_teacher=False)
-    assert "элиф" in s.caption and "голосовое" not in s.caption
+    assert "голосовое" not in s.caption
 
 
 def test_quran_card_shows_reference_and_listen(curriculum: Curriculum) -> None:
@@ -261,21 +245,7 @@ def test_every_card_caption_fits_telegram_photo_limit(
     assert len(screens.signs().caption) <= screens.CAPTION_LIMIT
 
 
-# ---------- «как читается» и подробные объяснения (FR-43) ----------
-LEGEND = ("с̣ — точка снизу: твёрдый звук",)
-
-
-def test_card_hides_reading_under_spoiler(curriculum: Curriculum) -> None:
-    """Сначала ученик пробует прочитать буквы сам, транскрипция — по касанию (M-09)."""
-    item = _head(_letters(curriculum)[1])
-    shown = CardReading((("с̣а", False), ("ба", False)), LEGEND)
-    s = screens.card(curriculum, item, has_audio=False, is_teacher=False, reading=shown)
-    deep = screens.deep(curriculum, item, reading=shown)  # «Как читается» — в «Углублённо»
-    assert "<tg-spoiler>с̣а-ба" in deep.caption and LEGEND[0] in deep.caption
-    assert "tg-spoiler" not in screens.card(curriculum, item, False, False).caption
-    assert "tg-spoiler" not in s.caption
-
-
+# ---------- разбор ошибок (FR-43, FR-54) ----------
 def _words_right(ok: int, total: int) -> str:
     """Счётчик «Верно N слов из M» со склонением (FR-54, вид одобрен автором 2026-10-23)."""
     return texts.RESULT_WORDS.format(ok=ok, words=views.plural(ok, texts.WORD_FORMS), total=total)
@@ -388,11 +358,11 @@ def test_result_caption_fits_telegram_photo_limit(
     assert len(s.caption) <= screens.CAPTION_LIMIT
 
 
-def test_syllable_card_says_how_to_read_and_offers_listen(curriculum: Curriculum) -> None:
+def test_syllable_card_asks_to_say_it_and_offers_listen(curriculum: Curriculum) -> None:
     item = next(i for les in _letters(curriculum) for i in les.items if i.kind is ItemKind.SYLLABLE)
     s = screens.card(curriculum, item, has_audio=True, is_teacher=False)
-    assert item.sound in s.caption and texts.CARD_READ_SYLLABLE in s.caption
-    assert item.tip not in s.caption  # подсказка — в «Подробнее»
+    assert texts.CARD_READ_SYLLABLE in s.caption
+    assert item.tip not in s.caption
     assert (texts.LISTEN_BUTTON, cb.Listen(item_id=item.id).pack()) in _buttons(s.keyboard)
 
 

@@ -3,7 +3,8 @@
 Решения автора 2026-10-23/24: в тексте не больше двух пунктов; буква урока — первой, словами
 «Буква урока …» (у каждой её путаницы — свой пункт; ⭐ убрана — Р6); групп больше — «Ещё K — на
 картинке» (только если картинка есть; без картинки — все группы текстом); пункт — «N раз» и «В
-словах:» до трёх слов, дальше «…»; каждая строка пункта начинается по-русски; «⏹ Запись
+словах:» до трёх слов, дальше «…» (с 2026-12-01 — слова и звуки без русского чтения); каждая
+строка пункта начинается по-русски; «⏹ Запись
 закончилась …» — отдельной строкой вне пунктов; один счётчик «Верно N слов из M» (не при 0 и не у
 строки из одного слова); «было → стало» — в процентах, «✨ Исправлено» — по буквам; «👄 Как
 сказать», «Нужно / У тебя» по слогам, «Точность» и счёт слогов уходят; значков х̣ с̣ һ ħ θ ʿ ð ’ ‘
@@ -123,11 +124,17 @@ def _no_marks(text: str) -> None:
     assert not [m for m in MARKS if m in text], [m for m in MARKS if m in text]
 
 
-def _words_line(g: ErrorGroup) -> str:
-    """Слова пункта, как одобрил автор: «مُحْسِنُ «мух-си-ну» · مِنْحَرُ «мин-ха-ру»», до трёх."""
+def _words_shown(g: ErrorGroup, line: str) -> None:
+    """Слова пункта (до трёх) — по порядку, арабским письмом без чтения (автор 2026-12-01)."""
     unique = list({p.word_index: p for p in g.places}.values())[:3]
-    shown = [texts.POINT_WORD.format(word=p.word_text, reading=p.word_reading) for p in unique]
-    return texts.WORDS_SEPARATOR.join(shown)
+    at = [line.index(p.word_text) for p in unique]
+    assert at == sorted(at), line
+    assert "«" not in line, line
+
+
+def _line(point: str, start: str) -> str:
+    (line,) = [ln for ln in point.splitlines() if ln.startswith(start)]
+    return line
 
 
 def _says(point: str, g: ErrorGroup) -> None:
@@ -162,7 +169,7 @@ def test_same_swap_in_three_words_is_one_point_with_its_words(
     assert views.times(3) in point
     _says(point, g)
     assert "Буква урока ص" in point  # урок ص
-    assert f"В словах: {_words_line(g)}" in point
+    _words_shown(g, _line(point, "В словах: "))
 
 
 def test_same_swap_twice_in_one_word_shows_the_word_once(
@@ -176,15 +183,16 @@ def test_same_swap_twice_in_one_word_shows_the_word_once(
     assert views.times(2) in point
     word = g.places[0]
     assert "В слове:" in point and "В словах:" not in point
-    assert point.count(word.word_text) == 1  # «مَرْمَرُ» — один раз, рядом с чтением
-    assert texts.POINT_WORD.format(word=word.word_text, reading=word.word_reading) in point
+    assert point.count(word.word_text) == 1  # «مَرْمَرُ» — один раз
+    assert "«" not in _line(point, "В слове:")
 
 
 def test_lesson_letter_point_is_first_and_named_in_words(
     curriculum: Curriculum, lexicon: Lexicon, renderer: FeedbackRenderer, drawn: list[Any]
 ) -> None:
-    """Баг 2 (L024-07), вид Р6: «1️⃣ Буква урока ح (Хэ): нужно «ха» горлом, у тебя «ха» легко…
-    (2 раза)» и «В словах: …»; «2️⃣ Знак над ف — фатха: нужно «фа», у тебя «фи»» и «В слове: …».
+    """Баг 2 (L024-07), вид Р6: «1️⃣ Буква урока ح: нужно …, у тебя … (2 раза)» и «В словах: …»;
+    «2️⃣ Знак над ف — фатха: нужно …, у тебя …» и «В слове: …». Названия буквы и звука по-русски
+    нет (автор 2026-12-01).
     ⭐ нет (в «Закреплении» ⭐ — «знаю уверенно»); групп две — «Ещё … на картинке» нет."""
     r = _result(curriculum, lexicon, renderer, L024_07, HA_AND_FATHA)
     assert r.breakdown is not None
@@ -193,14 +201,15 @@ def test_lesson_letter_point_is_first_and_named_in_words(
     first, second = _point(text, 1), _point(text, 2)
     assert "⭐" not in text
     name = lexicon.consonants["ح"][0]
-    assert f"Буква урока ح ({name})" in first and text.count("Буква урока") == 1
+    assert "Буква урока ح" in first and text.count("Буква урока") == 1
+    assert name not in text
     _says(first, letter)
-    assert views.times(2) in first and f"В словах: {_words_line(letter)}" in first
+    assert views.times(2) in first
+    _words_shown(letter, _line(first, "В словах: "))
     assert "Знак над ف" in second and "фатха" in second
     _says(second, vowel)
-    assert f"В слове: {_words_line(vowel)}" in second
+    _words_shown(vowel, _line(second, "В слове: "))
     assert "раз" not in second  # одно место — «(1 раз)» не пишем
-    assert "горлом" in first and "легко" in first  # «ха» горлом / «ха» легко
     assert texts.MORE_ON_IMAGE.split("{", maxsplit=1)[0].strip() not in text
 
 
@@ -227,7 +236,7 @@ def test_at_most_two_points_and_the_rest_is_on_the_image(
     assert texts.ERROR_NUMBERS[1] in text and texts.ERROR_NUMBERS[2] not in text
     assert texts.MORE_ON_IMAGE.format(n=1) in text
     third = r.breakdown.groups[2]
-    assert third.need_label not in text and third.heard_label not in text
+    assert f"нужно {third.need_label}" not in text  # арабские подписи: слова в тексте есть
 
 
 def test_without_image_every_group_is_in_the_text(
@@ -253,9 +262,9 @@ def test_group_lists_at_most_three_words(
     assert len(g.places) == 6
     point = _point(_text(screens.result(curriculum, r, has_audio=True)), 1)
     assert views.times(6) in point and "…" in point
-    assert _words_line(g) in point  # первые три слова с чтением
+    _words_shown(g, _line(point, "В словах: "))  # первые три слова
     for p in g.places[3:]:
-        assert p.word_text not in point and p.word_reading not in point, p.word_text
+        assert p.word_text not in point, p.word_text
 
 
 # ---------- «не дочитано» и крайние случаи ----------
@@ -274,7 +283,7 @@ def test_unread_is_its_own_line_outside_the_points(
     assert "⏹" not in _point(text, 1)
     assert views.times(2) in _point(text, 1)  # ص→س — 2 раза, а не 3
     _no_marks(line)  # тоже простой кириллицей
-    assert plain("صَبَرَ", lexicon) in line  # непрочитанное — простым чтением
+    assert "صَبَرَ" in line and plain("صَبَرَ", lexicon) not in line  # слово — без чтения
 
 
 def test_only_errors_after_the_stop_show_just_unread(
@@ -473,11 +482,12 @@ def test_every_point_line_starts_in_russian(
 def test_other_letter_is_named_without_lesson_mark(
     curriculum: Curriculum, lexicon: Lexicon, renderer: FeedbackRenderer, no_image: None
 ) -> None:
-    """Р6: «Буква урока» — только у буквы урока; прочие — «Буква ر (Ра): нужно …, у тебя …»."""
+    """Р6: «Буква урока» — только у буквы урока; прочие — «Буква ر: нужно …, у тебя …»
+    (без названия буквы, автор 2026-12-01)."""
     r = _result(curriculum, lexicon, renderer, L020_06, THREE_KINDS)  # урок ص; ر→ل, ب→م
     text = _text(screens.result(curriculum, r, has_audio=True))
     second = _point(text, 2)
-    assert f"Буква ر ({lexicon.consonants['ر'][0]})" in second
+    assert "Буква ر:" in second and lexicon.consonants["ر"][0] not in second  # без названия
     assert "Буква урока" not in second and text.count("Буква урока") == 1
 
 

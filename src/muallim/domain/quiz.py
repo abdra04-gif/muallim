@@ -1,11 +1,13 @@
 """«🧠 Закрепление» по методике (FR-53, ADR-0066, M-19): лестница по букве, паузы, повторение.
 
-Лестница: ① узнаю (слог → кириллица) → ② слышу (🔊 → арабский слог) → ③ читаю голосом. Ступень
-пройдена после ``QUIZ_CRITERION`` верных ответов на ней, и верный ответ считается, только если с
-прошлого вопроса по этой букве прошло ≥ ``QUIZ_MIN_GAP`` других вопросов или наступил другой день
-(повторное припоминание с паузами, SRC-138…SRC-140). Ошибка ступень не понижает. Каждый подъём
-на ступень запускает повторение 1·3·7 дней заново. Всё вычисляется из истории ответов, как
-«🔁 Повторение» строк (ADR-0062): своего состояния нет.
+Лестница: ② слышу (🔊 → арабский слог) → ③ читаю голосом. Ступень ① (слог → кириллица) убрана
+автором 2026-12-01: русской записи звука у ученика нет; её старые ответы в истории остаются и
+ничего не двигают. Ступень пройдена после ``QUIZ_CRITERION`` верных ответов на ней, и верный
+ответ считается, только если с прошлого вопроса по этой букве прошло ≥ ``QUIZ_MIN_GAP``
+других вопросов или наступил другой день (повторное припоминание с паузами,
+SRC-138…SRC-140). Ошибка ступень не понижает. Каждый подъём на ступень запускает
+повторение 1·3·7 дней заново. Всё вычисляется из истории ответов, как «🔁 Повторение»
+строк (ADR-0062): своего состояния нет.
 
 Буква обозначается id головной карточки её урока (``ItemKind.LETTER``), например ``L004-05`` (ر).
 """
@@ -31,11 +33,11 @@ QUIZ_NEW_SLOTS: Final = 3  # мест в раунде под новые букв
 QUIZ_INTERVALS: Final[tuple[int, ...]] = (1, 3, 7)  # дней до следующего повторения (SRC-138)
 QUIZ_RECENT: Final = 20  # по скольким последним ответам искать ошибки закрепления
 QUIZ_SKIP_PAUSE_MIN: Final = 15  # «Не могу сейчас говорить/слушать» — минут без этой ступени
-QUIZ_RULE: Final = "v2"  # версия правила отбора — пишется в каждую строку ``quiz_answers``
+QUIZ_RULE: Final = "v3"  # версия правила отбора — пишется в каждую строку ``quiz_answers``
 OPTIONS: Final = 4
 
 # Буквы, которые путают (ADR-0066 п. 6, утверждено автором 2026-10-22): на вид и на слух для
-# русскоязычных (SRC-034). ① — пары на слух; ② — и на вид, и на слух.
+# русскоязычных (SRC-034). ② — и на вид, и на слух.
 CONFUSABLE_SHAPE: Final[tuple[str, ...]] = (
     "بتثني", "جحخ", "دذ", "رز", "سش", "صض", "طظ", "عغ", "فق",
 )  # fmt: skip
@@ -53,7 +55,7 @@ class NothingToday(Exception):  # noqa: N818 — не ошибка, а отве�
 
 
 class Step(IntEnum):
-    RECOGNIZE = 1  # слог → как читается (кириллица)
+    RECOGNIZE = 1  # убрана 2026-12-01 (кириллица); номер живёт в старых строках quiz_answers
     HEAR = 2  # 🔊 слог → какой это слог (арабский)
     READ = 3  # прочитать строку буквы голосом
 
@@ -62,7 +64,7 @@ class PickReason(StrEnum):
     RETRY = "retry"  # ошибка этого раунда — через пару вопросов
     DUE = "due"  # срок повторения 1·3·7
     MISTAKE = "mistake"  # ошибка закрепления или чтения голосом
-    NEW = "new"  # буква ещё на ступени ①
+    NEW = "new"  # буква ещё на первой ступени
     OLD = "old"  # давно не спрашивали
 
 
@@ -81,7 +83,7 @@ class QuizOutcome:
 @dataclass(frozen=True, slots=True)
 class LetterState:
     letter_id: str
-    step: int = 1  # 1..3 — текущая ступень; 4 — все пройдены (⭐ уверенно)
+    step: int = Step.HEAR  # 2..3 — текущая ступень; 4 — все пройдены (⭐ уверенно)
     counted: int = 0  # засчитанных верных ответов на текущей ступени
     stage: int = 0  # ступень повторения 1..3; 0 — не в повторении
     due: date | None = None
@@ -111,9 +113,9 @@ class QuizQuestion:
     letter_id: str
     step: int
     vowel: int
-    item_id: str  # слог (①②) или строка буквы (③)
+    item_id: str  # слог (②) или строка буквы (③)
     prompt: str  # арабский текст: слог или строка
-    options: tuple[str, ...]  # ① — кириллица, ② — арабские слоги, ③ — пусто
+    options: tuple[str, ...]  # ② — арабские слоги, ③ — пусто
     answer: int  # индекс верного варианта; ③ — -1
 
     @property
@@ -168,12 +170,12 @@ def letter_states(
     min_gap: int = QUIZ_MIN_GAP,
 ) -> dict[str, LetterState]:
     """Ступень и срок каждой буквы по истории ответов. ``skip_hear`` — буквы без записей слогов:
-    у них нет ступени ② (после ① сразу ③)."""
+    у них нет ступени ② (сразу ③)."""
     states: dict[str, LetterState] = {}
     last: dict[str, tuple[int, date]] = {}
     top: dict[str, date] = {}  # день, когда буква прошла ③
     for k, o in enumerate(outcomes):
-        s = states.get(o.letter_id) or LetterState(o.letter_id)
+        s = states.get(o.letter_id) or LetterState(o.letter_id, _first_step(o.letter_id, skip_hear))
         step, counted, stage, due, confirmed = s.step, s.counted, s.stage, s.due, s.confirmed
         reached = top.get(o.letter_id)
         if o.correct and reached is not None and o.day > reached:
@@ -185,9 +187,7 @@ def letter_states(
             counted += 1
             if counted >= QUIZ_CRITERION:
                 step, counted, stepped = step + 1, 0, True
-                if step == Step.HEAR and o.letter_id in skip_hear:
-                    step = Step.READ
-        stage, due = _reschedule(stage, due, o, step)
+        stage, due = _reschedule(stage, due, o, step, _first_step(o.letter_id, skip_hear))
         if stepped:  # новая ступень — новое умение: 1·3·7 заново (ADR-0066, уточнения)
             stage, due = 1, o.day + timedelta(days=QUIZ_INTERVALS[0])
             if step > Step.READ:
@@ -197,7 +197,14 @@ def letter_states(
     return states
 
 
-def _reschedule(stage: int, due: date | None, o: QuizOutcome, step: int) -> tuple[int, date | None]:
+def _first_step(letter: str, skip_hear: Collection[str]) -> int:
+    """С чего начинается буква: слушать; нет записей слогов — сразу читать голосом."""
+    return Step.READ if letter in skip_hear else Step.HEAR
+
+
+def _reschedule(
+    stage: int, due: date | None, o: QuizOutcome, step: int, lowest: int = Step.HEAR
+) -> tuple[int, date | None]:
     """Повторение 1·3·7: ответ в срок — дальше, ошибка — снова через день (M-19)."""
     first = o.day + timedelta(days=QUIZ_INTERVALS[0])
     if stage:  # в повторении: срок двигает только ответ в срок или ошибка
@@ -208,7 +215,7 @@ def _reschedule(stage: int, due: date | None, o: QuizOutcome, step: int) -> tupl
                 return 0, None
             return stage + 1, o.day + timedelta(days=QUIZ_INTERVALS[stage])
         return stage, due
-    if not o.correct and step > Step.RECOGNIZE:  # забыл уже поднятую букву
+    if not o.correct and step > lowest and o.step >= lowest:  # забыл уже поднятую букву
         return 1, first
     return stage, due
 
@@ -243,7 +250,7 @@ def next_pick(
     round_ = list(history[len(history) - round_len :]) if round_len else []
     groups = _groups(
         curriculum, letters, states, history=history, round_=round_, today=today,
-        reading_errors=reading_errors, gap=gap,
+        reading_errors=reading_errors, gap=gap, has_audio=has_audio,
     )  # fmt: skip
     recent = {o.letter_id for o in history[-gap:]}
     last = history[-1].letter_id if history else None
@@ -252,7 +259,9 @@ def next_pick(
             for letter, step, vowel in candidates:
                 if (strictness >= 1 and letter == last) or (strictness == 2 and letter in recent):
                     continue
-                asked = _allowed_step(step, blocked_steps)
+                asked = _allowed_step(step, blocked_steps, letter in skip)
+                if asked is None:  # ниже «послушать» ступеней нет — эта буква сегодня пропущена
+                    continue
                 chosen = (
                     vowel
                     if vowel >= 0 and asked == step
@@ -275,9 +284,15 @@ def _groups(
     today: date,
     reading_errors: Mapping[str, int],
     gap: int = QUIZ_MIN_GAP,
+    has_audio: Callable[[str], bool] = lambda _: True,
 ) -> list[tuple[PickReason, list[Candidate]]]:
     def step_of(x: str) -> int:
-        return min(states[x].step, Step.READ) if x in states else Step.RECOGNIZE
+        return min(states[x].step, Step.READ) if x in states else first_of(x)
+
+    skip = without_hearing(curriculum, letters, has_audio)
+
+    def first_of(x: str) -> int:
+        return _first_step(x, skip)
 
     taken = Counter(o.reason for o in round_)
     retry: list[Candidate] = []
@@ -289,7 +304,7 @@ def _groups(
             and len(after) >= gap
             and all(a.letter_id != o.letter_id for a in after)
         ):
-            retry.append((o.letter_id, o.step, o.vowel))
+            retry.append((o.letter_id, max(o.step, first_of(o.letter_id)), o.vowel))
     book = _book_order(curriculum)
     due = sorted(
         (x for x in letters if x in states and states[x].due is not None),
@@ -310,7 +325,11 @@ def _groups(
 
     new: list[Candidate] = []
     if taken[PickReason.NEW] < QUIZ_NEW_SLOTS:
-        new = [(x, Step.RECOGNIZE, -1) for x in reversed(letters) if step_of(x) == Step.RECOGNIZE]
+        new = [
+            (x, first_of(x), -1)
+            for x in reversed(letters)
+            if x not in states or states[x].step <= first_of(x)
+        ]
     asked = {o.letter_id: k for k, o in enumerate(history)}
     old = sorted(letters, key=lambda x: (asked.get(x, -1), book[x]))
     return [
@@ -344,10 +363,15 @@ def _mistake_letters(
     return found
 
 
-def _allowed_step(step: int, blocked: Collection[int]) -> int:
-    while step in blocked and step > Step.RECOGNIZE:
-        step -= 1
-    return step
+def _allowed_step(step: int, blocked: Collection[int], no_audio: bool) -> int | None:
+    """Ступень на паузе — спрашиваем ближайшей ниже (читать → слушать, если есть записи); ниже
+    «послушать» ничего нет: None."""
+    if step not in blocked:
+        return step
+    lower = step - 1
+    if lower >= Step.HEAR and lower not in blocked and not no_audio:
+        return lower
+    return None
 
 
 def _vowel(
@@ -370,7 +394,7 @@ def _vowel(
 def build_question(
     curriculum: Curriculum, pick: Pick, started: Sequence[str], shuffle: str = ""
 ) -> QuizQuestion:
-    """Вопрос по выбору: ① варианты кириллицей, ② арабскими слогами, ③ строка буквы из книги.
+    """Вопрос по выбору: ② арабскими слогами, ③ строка буквы из книги.
 
     Отвлекающие (ADR-0058, ADR-0066): та же буква с другими огласовками, затем буквы — начатые
     раньше неначатых, похожие раньше непохожих, ближе по книге раньше дальних. Порядок вариантов
@@ -383,16 +407,14 @@ def build_question(
     syllable = _syllables(curriculum, pick.letter_id)[pick.vowel]
 
     def value(item: LessonItem) -> str:
-        return item.sound if pick.step == Step.RECOGNIZE else item.text
+        return item.text
 
     right = value(syllable)
     pool = [value(s) for s in _syllables(curriculum, pick.letter_id) if s.id != syllable.id]
     heads = list(_book_order(curriculum))
     at = heads.index(pick.letter_id)
     known = set(started)
-    groups = (
-        CONFUSABLE_SOUND if pick.step == Step.RECOGNIZE else CONFUSABLE_SHAPE + CONFUSABLE_SOUND
-    )
+    groups = CONFUSABLE_SHAPE + CONFUSABLE_SOUND
     mine = _letter_char(curriculum, pick.letter_id)
     similar = {c for g in groups if mine in g for c in g}
 

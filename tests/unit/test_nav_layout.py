@@ -1,5 +1,6 @@
 """Кнопки карточки и результата (автор 2026-11-08): «◀️ Назад · 🏠 · ▶️ Дальше» одним рядом на
-любом шаге, 🏠 по центру, без длинных «Предыдущий/Следующий урок: …»; 🔊 и 🎬 — оба, если есть.
+любом шаге, 🏠 по центру, без длинных «Предыдущий/Следующий урок: …»; 🔊 — если есть; кнопки
+ролика 🎬 нет (автор 2026-12-01).
 
 Заменяет прежние раскладки FR-50/ADR-0082 (назад отдельной строкой, ролик вместо 🔊).
 """
@@ -73,12 +74,12 @@ def test_first_card_of_book_has_no_back(curriculum: Curriculum) -> None:
     assert [t for t, _ in _nav_row(kb)] == [texts.HOME_BUTTON, texts.NEXT_BUTTON]
 
 
-def test_card_with_video_and_audio_has_both(curriculum: Curriculum) -> None:
+def test_card_with_video_and_audio_has_only_listen_and_deep(curriculum: Curriculum) -> None:
+    """Автор 2026-12-01: кнопки ролика нет, даже когда ролик для карточки есть."""
     item = curriculum.item("L004-02")
     videos = InMemoryVideos({item.text: "ra"})
     kb = screens.card(curriculum, item, has_audio=True, is_teacher=False, videos=videos).keyboard
-    first = [t for t, _ in _rows(kb)[0]]
-    assert first[:2] == [texts.LISTEN_BUTTON, texts.VIDEO_BUTTON]
+    assert [t for t, _ in _rows(kb)[0]] == [texts.LISTEN_BUTTON, texts.DEEP_BUTTON]
 
 
 def test_result_nav_matches_card(curriculum: Curriculum, renderer: FeedbackRenderer) -> None:

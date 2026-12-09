@@ -249,6 +249,7 @@ async def test_voice_on_menu_is_not_downloaded(app: tuple[Dispatcher, AsyncConta
 async def test_quiz_answer_shows_the_options_the_learner_saw(
     app: tuple[Dispatcher, AsyncContainer],
     curriculum: Curriculum,
+    tmp_path: Path,
 ) -> None:
     """TD-FN-90 п. 4 (ADR-0025, FR-49): ответ закрепления показывает ровно те варианты, что были
     на кнопках, даже если между вопросом и ответом ученик начал новый урок буквы. С ADR-0066
@@ -257,6 +258,9 @@ async def test_quiz_answer_shows_the_options_the_learner_saw(
     from muallim.presentation.telegram.callbacks import Quiz, QuizAnswer  # noqa: PLC0415
 
     lessons = {les.id: les for les in curriculum.lessons}
+    (tmp_path / "reference").mkdir(exist_ok=True)  # записи слогов: вопрос с кнопками ответов
+    for item in (*lessons["L003"].items, *lessons["L005"].items):
+        (tmp_path / "reference" / f"{item.id}.ogg").write_bytes(b"OggS-syllable")
     dp, container = app
     ali = _person(dp)
     await ali.write("/start")

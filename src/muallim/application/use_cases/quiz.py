@@ -74,6 +74,7 @@ class QuizRest:
 
     confident: int
     letters: int
+    paused: bool = False  # вопросов нет, потому что ступени на паузе («не могу слушать»)
 
 
 @dataclass(frozen=True, slots=True)
@@ -101,7 +102,12 @@ class PracticeQuiz:
         if len(started) < 2:
             return None
         rows = await self.answers.history(learner.id)
-        if rows and rows[-1].answered_at is None and self._known(rows[-1]):
+        if (
+            rows
+            and rows[-1].answered_at is None
+            and self._known(rows[-1])
+            and rows[-1].step != Step.RECOGNIZE  # вопрос с русскими ответами убран (2026-12-01)
+        ):
             return self._view(rows[-1], rows)
         round_no, position = _next_place(rows)  # строку убранной карточки — бросаем
         offset = await self._offset(learner)
@@ -169,7 +175,9 @@ class PracticeQuiz:
                 gap_for(len(started)),
             )
             confident = sum(states[x].confident for x in started if x in states)
-            return QuizRest(confident, len(started))
+            return QuizRest(
+                confident, len(started), await self._cut_by_pause(learner, started, rows)
+            )
         except QuizError:
             return None
         return None
@@ -210,7 +218,7 @@ class PracticeQuiz:
             row is None
             or row.learner_id != learner.id
             or row.answered_at is not None
-            or row.step == Step.READ
+            or row.step in (Step.READ, Step.RECOGNIZE)
             or picked not in range(len(row.options))
         ):
             raise QuizStale(answer_id)
@@ -304,6 +312,24 @@ class PracticeQuiz:
             for r in rows
             if r.answered_at is not None and r.answered_at >= since and _skipped(r)
         }
+
+    async def _cut_by_pause(
+        self, learner: Learner, started: Sequence[str], rows: Sequence[QuizAnswer]
+    ) -> bool:
+        """Вопросов нет именно из-за паузы «не могу слушать»: без неё вопрос нашёлся бы."""
+        if not self._paused(rows):
+            return False
+        offset = await self._offset(learner)
+        try:
+            next_pick(
+                self.curriculum, started=started, history=_outcomes(rows, offset),
+                round_len=_next_place(rows)[1] - 1,
+                today=local_date(self.clock.now(), offset),
+                reading_errors=await self._reading_errors(learner), has_audio=self.audio.has,
+            )  # fmt: skip
+        except (NothingToday, QuizError):
+            return False
+        return True
 
     def _known(self, row: QuizAnswer) -> bool:
         """Карточка строки ещё есть в программе (её могли убрать при пересборке книги)."""

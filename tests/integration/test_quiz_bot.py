@@ -5,6 +5,7 @@
 
 from collections.abc import Callable
 from dataclasses import replace
+from pathlib import Path
 
 import pytest
 from aiogram import Dispatcher
@@ -15,12 +16,19 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from muallim.application.ports.repositories import LearnerRepository
 from muallim.domain import quiz
-from muallim.domain.curriculum import Curriculum
+from muallim.domain.curriculum import Curriculum, ItemKind
 from muallim.domain.quiz import QuizAnswer as QuizRow
 from muallim.infrastructure.db.repositories.quiz import SqlQuizAnswerRepository
 from muallim.infrastructure.db.tables import quiz_answers
 from muallim.presentation.telegram import texts
-from muallim.presentation.telegram.callbacks import Consent, GoItem, Quiz, QuizAnswer, QuizSkip
+from muallim.presentation.telegram.callbacks import (
+    Consent,
+    GoItem,
+    Home,
+    Quiz,
+    QuizAnswer,
+    QuizSkip,
+)
 from tests.integration import test_bot_flow as flow
 from tests.integration.test_bot_flow import Learner
 
@@ -29,6 +37,17 @@ pytestmark = pytest.mark.integration
 # окружение бота и ученик — те же фикстуры, что в сквозном пути (SQLite, DI, заглушка модели)
 bot_app = flow.bot_app
 learner_factory = flow.learner_factory
+
+
+@pytest.fixture
+def syllable_audio(tmp_path: Path, curriculum: Curriculum) -> None:
+    """Записи слогов уроков ر и ز: есть ступень «послушать» с кнопками ответов."""
+    root = tmp_path / "reference"  # reference_audio_dir фикстуры bot_app
+    root.mkdir(exist_ok=True)
+    for lesson_id in ("L004", "L005"):
+        for item in curriculum.lesson(lesson_id).items:
+            if item.kind is ItemKind.SYLLABLE:
+                (root / f"{item.id}.ogg").write_bytes(b"OggS-syllable")
 
 
 async def _ready(make: Callable[[int], Learner], curriculum: Curriculum, tg: int) -> Learner:
@@ -71,6 +90,7 @@ async def test_correct_answer_goes_straight_to_next_question(
     bot_app: tuple[Dispatcher, AsyncContainer],
     learner_factory: Callable[[int], Learner],
     curriculum: Curriculum,
+    syllable_audio: None,
 ) -> None:
     _, container = bot_app
     ali = await _ready(learner_factory, curriculum, 7101)
@@ -87,6 +107,7 @@ async def test_wrong_answer_shows_right_one_and_next_button(
     bot_app: tuple[Dispatcher, AsyncContainer],
     learner_factory: Callable[[int], Learner],
     curriculum: Curriculum,
+    syllable_audio: None,
 ) -> None:
     _, container = bot_app
     ali = await _ready(learner_factory, curriculum, 7102)
@@ -107,6 +128,7 @@ async def test_pressing_the_same_answer_twice_is_stale(
     bot_app: tuple[Dispatcher, AsyncContainer],
     learner_factory: Callable[[int], Learner],
     curriculum: Curriculum,
+    syllable_audio: None,
 ) -> None:
     _, container = bot_app
     ali = await _ready(learner_factory, curriculum, 7103)
@@ -186,6 +208,7 @@ async def test_cant_speak_now_moves_on_without_voice(
     bot_app: tuple[Dispatcher, AsyncContainer],
     learner_factory: Callable[[int], Learner],
     curriculum: Curriculum,
+    syllable_audio: None,
 ) -> None:
     """Ступень ③ без голоса: «🎙 Не могу сейчас говорить» — следующий вопрос, не ③, не ошибка."""
     _, container = bot_app
@@ -211,3 +234,49 @@ async def test_cant_speak_now_moves_on_without_voice(
     assert saved is not None and saved.answered_at is not None and saved.correct is None
     await ali.press(QuizSkip(a=row.id.hex))  # второе нажатие — устарела
     assert texts.QUIZ_STALE in ali.tg.alerts()
+
+
+async def test_cant_speak_without_recordings_leaves_a_screen_with_a_way_out(
+    bot_app: tuple[Dispatcher, AsyncContainer],
+    learner_factory: Callable[[int], Learner],
+    curriculum: Curriculum,
+) -> None:
+    """Записей нет и говорить нельзя (автор 2026-12-01: третьей ступени больше нет) — не тупик:
+    экран без вариантов ответа и с 🏠."""
+    _, container = bot_app
+    ali = await _ready(learner_factory, curriculum, 7108)
+    await ali.press(Quiz())
+    row = await _open_row(container, 7108)
+    assert row.step == quiz.Step.READ
+    await ali.press(QuizSkip(a=row.id.hex))
+    markup = ali.last_screen().reply_markup or _empty()
+    buttons = [b for r in markup.inline_keyboard for b in r]
+    assert Home().pack() in [b.callback_data for b in buttons]
+    assert _answer_buttons(ali) == []
+    assert texts.QUIZ_READ_ASK not in ali.tg.texts()[-1]
+    assert texts.SOMETHING_WENT_WRONG not in ali.tg.texts()
+
+
+async def test_button_of_old_russian_question_is_stale(
+    bot_app: tuple[Dispatcher, AsyncContainer],
+    learner_factory: Callable[[int], Learner],
+    curriculum: Curriculum,
+    syllable_audio: None,
+) -> None:
+    """Вопрос «как читается этот слог?», показанный до выкладки: кнопка — «устарела»."""
+    _, container = bot_app
+    ali = await _ready(learner_factory, curriculum, 7109)
+    await ali.press(Quiz())
+    row = await _open_row(container, 7109)
+    async with container() as request:
+        session = await request.get(AsyncSession)
+        await session.execute(quiz_answers.delete().where(quiz_answers.c.id == row.id))
+        await SqlQuizAnswerRepository(session).add(
+            replace(row, step=1, options=("ра", "ри", "ру", "за"), answer=0)
+        )
+        await session.commit()
+    await ali.press(QuizAnswer(a=row.id.hex, p=0))
+    assert texts.QUIZ_STALE in ali.tg.alerts()
+    async with container() as request:
+        saved = await SqlQuizAnswerRepository(await request.get(AsyncSession)).get(row.id)
+    assert saved is not None and saved.answered_at is None

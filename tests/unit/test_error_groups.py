@@ -6,14 +6,14 @@
 число разных мест (две одинаковые ошибки в одном слове — 2 раза, слово одно). Буква урока —
 первой (каждая её путаница — своя группа, все впереди), затем явные ошибки, затем мадд, внутри —
 по строке. Ошибки после «не дочитал» в группы не входят; до этого места ни одна ошибка не
-теряется (кроме огласовки и мадда пропущенной буквы — они уходят вместе с ней). Подписи — простой
-кириллицей из ``Lexicon.sounds`` («ха» горлом / «ха» легко — Р8), без значков х̣ с̣ һ ħ θ ʿ ð ’ ‘;
-без подписи — буква и название.
+теряется (кроме огласовки и мадда пропущенной буквы — они уходят вместе с ней). Подписи звуков —
+арабским письмом, без русского чтения и названий букв (автор 2026-12-01, было «ха» горлом — Р8).
 
 Строки — из curriculum/course.ru.yaml; «услышано» — та же строка с заменой букв. Эталон — текст
 строки или фонемы, как у Muaalem (без сукуна и пробелов). Распознавание не нужно: ``assess``.
 """
 
+import re
 from dataclasses import replace
 from typing import Any
 
@@ -68,6 +68,12 @@ def _no_marks(label: str) -> None:
     assert not [m for m in MARKS if m in label], label
 
 
+def _no_russian(label: str) -> None:
+    """Подпись без значков и кириллицы; по-русски — только «пропущено» из словаря."""
+    _no_marks(label)
+    assert label == "пропущено" or not re.search("[А-Яа-яЁё]", label), label
+
+
 # ---------- одинаковые ошибки — одна группа ----------
 def test_same_swap_in_three_words_is_one_group_three_times(lexicon: Lexicon) -> None:
     """Баг: «ص→س» в трёх словах — третья пропадала. Теперь одна группа, 3 места, слова названы."""
@@ -109,7 +115,7 @@ def test_lesson_letter_group_comes_first_then_vowel_group(lexicon: Lexicon) -> N
     assert _words(first) == [0, 2]
     assert second.kind is ErrorKind.VOWEL_SUBSTITUTION and not second.lesson_letter
     assert _words(second) == [3]
-    assert "фа" in second.need_label and "фи" in second.heard_label  # «над ف: фа, у тебя фи»
+    assert "فَ" in second.need_label and "فِ" in second.heard_label  # «над ف: فَ, у тебя فِ»
 
 
 def test_same_vowel_swap_on_same_letter_in_two_words_is_one_group(lexicon: Lexicon) -> None:
@@ -292,37 +298,33 @@ def test_correct_reading_has_no_groups(lexicon: Lexicon) -> None:
     assert review.groups == () and (review.words_ok, review.words_total) == (6, 6)
 
 
-# ---------- подписи звуков и чтение слова — простой кириллицей ----------
-def test_throat_sounds_are_told_apart_by_word_not_by_marks(lexicon: Lexicon) -> None:
-    """«ха» горлом / «ха» легко — без значков х̣ һ ħ: новичок их не читает (audience.md)."""
+# ---------- подписи звуков — арабским письмом; чтение слова ----------
+def test_throat_sounds_are_shown_as_arabic_letters(lexicon: Lexicon) -> None:
+    """ح и ه показываются самими буквами: ни «ха» горлом, ни значков х̣ һ ħ."""
     review = _review(lexicon, L024_07, "مُهْسِنُ مَحْشَرُ مِنْحَرُ مَحْفَلُ أَحْسَنَ", letter="ح")
     g = review.groups[0]
-    assert "ха" in g.need_label and "горлом" in g.need_label
-    assert "ха" in g.heard_label and "легко" in g.heard_label
-    assert "ح" not in g.need_label  # буква — в начале пункта («Буква урока ح (Хэ): …»)
-    _no_marks(g.need_label)
-    _no_marks(g.heard_label)
+    assert "ح" in g.need_label and "ه" in g.heard_label
+    _no_russian(g.need_label)
+    _no_russian(g.heard_label)
 
 
-def test_vowel_labels_are_syllables_as_on_course_cards(curriculum: Curriculum) -> None:
-    """Слоги огласовки — как в карточках курса (ل: «ля · ли · лю»): над ل дамма → кясра —
-    нужно «лю», у тебя «ли». Проверяет и черновик ``sounds`` автора в lexicon.ru.yaml."""
+def test_vowel_labels_are_arabic_syllables(curriculum: Curriculum) -> None:
+    """Над ل дамма → кясра: нужно «لُ», у тебя «لِ»."""
     review = _review(curriculum.lexicon, L024_07, "مُحْسِنُ مَحْشَرُ مِنْحَرُ مَحْفَلِ أَحْسَنَ")
     (g,) = review.groups
     assert g.kind is ErrorKind.VOWEL_SUBSTITUTION
-    assert "лю" in g.need_label and "ли" in g.heard_label
-    _no_marks(g.need_label)
-    _no_marks(g.heard_label)
+    assert "لُ" in g.need_label and "لِ" in g.heard_label
+    _no_russian(g.need_label)
+    _no_russian(g.heard_label)
 
 
-def test_vowel_label_over_marked_letter_keeps_its_note(lexicon: Lexicon) -> None:
-    """Р2: огласовка над ح — «ха» → «хи», обе с пометкой «горлом», без значков."""
+def test_vowel_label_over_throat_letter_is_arabic(lexicon: Lexicon) -> None:
+    """Р2: огласовка над ح — «حَ» → «حِ»."""
     review = _review(lexicon, L024_07, "مُحْسِنُ مَحْشَرُ مِنْحِرُ مَحْفَلُ أَحْسَنَ")
     (g,) = review.groups
-    assert "ха" in g.need_label and "хи" in g.heard_label
-    assert "горлом" in g.need_label and "горлом" in g.heard_label
-    _no_marks(g.need_label)
-    _no_marks(g.heard_label)
+    assert "حَ" in g.need_label and "حِ" in g.heard_label
+    _no_russian(g.need_label)
+    _no_russian(g.heard_label)
 
 
 @pytest.mark.parametrize(
@@ -334,7 +336,7 @@ def test_vowel_label_over_marked_letter_keeps_its_note(lexicon: Lexicon) -> None
     ids=["ha", "sad"],
 )
 def test_vowel_labels_have_no_marks(lexicon: Lexicon, text: str, heard: str) -> None:
-    """Р2: подпись огласовки — слог как в карточке, простой кириллицей (со/сы/су, ха/хи/ху)."""
+    """Р2: в подписи огласовки нет значков транскрипции х̣ с̣ һ."""
     review = _review(lexicon, text, heard)
     assert review.groups
     for g in review.groups:
@@ -342,13 +344,14 @@ def test_vowel_labels_have_no_marks(lexicon: Lexicon, text: str, heard: str) -> 
         _no_marks(g.heard_label)
 
 
-def test_letter_without_sound_falls_back_to_letter_and_name(curriculum: Curriculum) -> None:
-    """Подписи нет в ``sounds`` — буква и название из словаря: «ح (Хэ)»."""
+def test_letter_without_sound_is_shown_as_the_letter_without_name(curriculum: Curriculum) -> None:
+    """Подписи нет в ``sounds`` — только буква, без названия (автор 2026-12-01)."""
     bare = replace(curriculum.lexicon, sounds={})
     review = _review(bare, L024_07, "مُهْسِنُ مَحْشَرُ مِنْحَرُ مَحْفَلُ أَحْسَنَ")
     g = review.groups[0]
-    assert "ح" in g.need_label and "Хэ" in g.need_label
-    assert "ه" in g.heard_label and curriculum.lexicon.consonants["ه"][0] in g.heard_label
+    assert "ح" in g.need_label and "ه" in g.heard_label
+    _no_russian(g.need_label)
+    _no_russian(g.heard_label)
 
 
 def test_lexicon_sounds_are_empty_by_default() -> None:
@@ -473,23 +476,6 @@ def test_missing_tanwin_does_not_name_a_letter_absent_from_the_word(lexicon: Lex
         assert "ن" not in label and "Нун" not in label, label
 
 
-def test_lexicon_syllables_give_vowel_labels() -> None:
-    """Слоги огласовки — из словаря (``sounds.<буква>.syllables``: фатха, кясра, дамма), а не из
-    правила в коде: на своём словаре подписи — ровно эти слоги."""
-    small = Lexicon(
-        consonants={"ص": ("Сад", "с"), "م": ("Мим", "м")},
-        vowels={"َ": "фатха", "ِ": "кясра", "ُ": "дамма"},
-        letter_tips={},
-        pair_tips={},
-        transcription={"ص": "с", "م": "м", "َ": "а", "ِ": "и", "ُ": "у"},
-        sounds={"ص": ("со", "")},
-        syllables={"ص": ("so", "si", "su")},
-    )
-    b = build_breakdown(assess("صَمْ", "صِمْ"), "صَمْ", small)
-    (g,) = b.groups
-    assert "so" in g.need_label and "si" in g.heard_label
-
-
 # ---------- раунд 3 (повторное ревью 2026-10-24) ----------
 # Эталоны (wasl) — quran-transcript с MOSHAF_PARAMS бота, без модели
 SWEEP = {
@@ -527,9 +513,8 @@ def test_need_and_heard_labels_differ_on_sweep(
         assert g.need_label != g.heard_label, g
 
 
-def test_missing_tanwin_n_is_named_as_n() -> None:
-    """Танвин: в «ثَوْبًا» (L043-03) пропущено «н» — «нужно «н»», а не «на» (огласовки у «н»
-    танвина нет)."""
+def test_missing_tanwin_n_is_not_a_russian_n_nor_a_syllable() -> None:
+    """Танвин: в «ثَوْبًا» (L043-03) пропущено «н» — не «на» и не по-русски."""
     from muallim.infrastructure.curriculum.yaml_loader import load_lexicon  # noqa: PLC0415
     from tests.conftest import CURRICULUM_DIR  # noqa: PLC0415
 
@@ -538,7 +523,9 @@ def test_missing_tanwin_n_is_named_as_n() -> None:
     ref = "ثَوبَنثَوبِنثَوبُنفَوتَنفَوتِنفَوتُن"
     (g,) = _review(lexicon, text, ref.replace("بَن", "بَ", 1), reference=ref).groups
     assert [p.word_index for p in g.places] == [0]
-    assert "«н»" in g.need_label and "на" not in g.need_label
+    assert "نَ" not in g.need_label
+    assert g.need_label != g.heard_label
+    _no_russian(g.need_label)
 
 
 @pytest.mark.parametrize(

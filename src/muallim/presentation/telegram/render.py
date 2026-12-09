@@ -899,10 +899,9 @@ def _shaped(words: Ayah, scale: float) -> list[list[_Cell]]:
         pieces = [cell.text for cell in word]
         for i, cell in enumerate(word):
             text = in_word(pieces, i)
-            width = max(
-                font.getlength(text, direction="rtl"),
-                sound_font.getlength(cell.sound) + SOUND_PAD * scale,
-            )
+            width = font.getlength(text, direction="rtl")
+            if cell.sound:  # подписи нет (русской записи звука у ученика нет) — клетка уже
+                width = max(width, sound_font.getlength(cell.sound) + SOUND_PAD * scale)
             cells.append(_Cell(text, cell.sound, int(width + CELL_PAD * scale)))
         out.append(cells)
     return out
@@ -957,7 +956,9 @@ def ayah(
     s = layout.scale
     font, sound_font = _font(round(AYAH_SIZE * s)), _ui_font(round(SOUND_SIZE * s))
     number_font = _ui_font(round(NUMBER_SIZE * s), bold=True)
-    cell_h, sound_h, gap = round(CELL_H * s), round(SOUND_H * s), round(WORD_GAP * s)
+    cell_h, gap = round(CELL_H * s), round(WORD_GAP * s)
+    captioned = any(cell.sound for word in shaped for cell in word)
+    sound_h = round(SOUND_H * s) if captioned else 0
     row_h = cell_h + sound_h + round(ROW_GAP * s)
     bottom = AYAH_DOTS if position[1] > 1 else AYAH_BOTTOM
     img = Image.new("RGB", (WIDTH, AYAH_TOP + row_h * len(layout.rows) + bottom), PAPER)
@@ -978,10 +979,11 @@ def ayah(
                     (cx, y + cell_h / 2 - 8 * s), cell.text, font=font, fill=ink, anchor="mm",
                     direction="rtl",
                 )  # fmt: skip
-                draw.text(
-                    (cx, y + cell_h + sound_h / 2 - 6 * s), cell.sound, font=sound_font,
-                    fill=SOUND_INK, anchor="mm",
-                )  # fmt: skip
+                if cell.sound:
+                    draw.text(
+                        (cx, y + cell_h + sound_h / 2 - 6 * s), cell.sound, font=sound_font,
+                        fill=SOUND_INK, anchor="mm",
+                    )  # fmt: skip
                 x -= cell.width
                 k += 1
             if n == len(shaped) - 1 and number is not None:

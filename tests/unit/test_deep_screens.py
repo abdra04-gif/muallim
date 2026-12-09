@@ -15,7 +15,6 @@ import pytest
 from aiogram.types import InlineKeyboardMarkup
 
 from muallim.application.feedback import FeedbackRenderer
-from muallim.application.use_cases.reading import CardReading
 from muallim.application.use_cases.settings import TOGGLES, parse
 from muallim.domain.curriculum import (
     Curriculum,
@@ -34,8 +33,6 @@ DEEP = texts.DEEP_BUTTON
 HOME = "🏠"
 YOUTUBE = "🎥 Видеоурок на YouTube"
 TO_LESSON = "◀️ К уроку"
-LEGEND = ("с̣ — точка снизу: твёрдый звук",)
-READING = CardReading((("с̣а", False), ("ба", False)), LEGEND)
 CALLBACK_LIMIT = 64  # байт, Telegram Bot API
 
 
@@ -158,24 +155,20 @@ def _one_of_each_kind(c: Curriculum) -> dict[str, LessonItem]:
 def test_card_hides_tip_how_to_read_and_book_page_in_card_text(
     curriculum: Curriculum, captions_only: None, kind: str, mode: HowToRead
 ) -> None:
-    """Подсказка, «Как читается» и «книга, с. N» — только в «Углублённо», для любого вида
-    карточки и любой настройки «Как читается» (в т. ч. суры: автор подтвердил)."""
+    """Подсказки и «книга, с. N» на карточке нет; «Как читается» нет нигде (автор 2026-12-01) —
+    для любого вида карточки и любого сохранённого значения настройки."""
     item = _one_of_each_kind(curriculum)[kind]
     s = screens.card(
         curriculum,
         item,
         has_audio=True,
         is_teacher=False,
-        reading=READING,
         view=LearnerSettings(how_to_read=mode),
     )
-    assert "Как читается" not in s.caption and "с̣а-ба" not in s.caption
-    assert "tg-spoiler" not in s.caption
+    assert "Как читается" not in s.caption and "tg-spoiler" not in s.caption
     assert "книга, с." not in s.caption
-    if kind != "rule":  # у правила tip — сам текст правила (CARD_RULE), он на карточке остаётся
-        assert not item.tip or escape(item.tip) not in s.caption
+    assert not item.tip or escape(item.tip) not in s.caption
     if kind in ("syllable", "letter"):
-        assert item.name in s.caption and item.sound in s.caption
         assert "💡" not in s.caption
     if kind == "syllable":
         assert "голосовое" in s.caption  # «🎙 …»
@@ -188,7 +181,6 @@ def test_card_keeps_head_letter_line_and_quran_line(
     head = _head(lesson)
     s = screens.card(curriculum, head, has_audio=True, is_teacher=False)
     assert unit_title(lesson) in s.caption and "шаг" in s.caption
-    assert head.name in s.caption and head.sound in s.caption
     quran = next(i for les in curriculum.lessons for i in les.items if i.quran == "112:1")
     assert "Коран 112:1" in screens.card(curriculum, quran, True, False).caption
 
@@ -198,35 +190,12 @@ def _syllable_item(c: Curriculum) -> LessonItem:
     return next(i for les in _letters(c) for i in les.items if i.kind is ItemKind.SYLLABLE)
 
 
-def test_deep_shows_tip_how_to_read_and_book_page(
-    curriculum: Curriculum, captions_only: None
-) -> None:
+def test_deep_shows_book_page(curriculum: Curriculum, captions_only: None) -> None:
+    """Подсказки и «Как читается» в «Подробнее» нет (автор 2026-12-01); страница книги — есть."""
     item = _head(_letters(curriculum)[1])  # строка буквы с подсказкой и страницей книги
     assert item.tip and item.source is not None
-    s = screens.deep(curriculum, item, READING)
-    assert escape(item.tip) in s.caption  # подсказка целиком, с учётом HTML-экранирования
+    s = screens.deep(curriculum, item)
     assert f"с. {item.source.page}" in s.caption and "книга" in s.caption
-
-
-@pytest.mark.parametrize(
-    ("mode", "expected"),
-    [
-        (HowToRead.SPOILER, "<tg-spoiler>с̣а-ба"),
-        (HowToRead.SHOWN, "с̣а-ба"),
-        (HowToRead.HIDDEN, None),
-    ],
-)
-def test_deep_shows_how_to_read_by_setting(
-    curriculum: Curriculum, captions_only: None, mode: HowToRead, expected: str | None
-) -> None:
-    item = _head(_letters(curriculum)[1])
-    s = screens.deep(curriculum, item, READING, view=LearnerSettings(how_to_read=mode))
-    if expected is None:  # «Не показывать»: строки нет, подсказка остаётся
-        assert "Как читается" not in s.caption and "с̣а-ба" not in s.caption
-        assert escape(item.tip) in s.caption
-        return
-    assert expected in s.caption and LEGEND[0] in s.caption
-    assert ("tg-spoiler" in s.caption) is (mode is HowToRead.SPOILER)
 
 
 def test_deep_without_book_page_has_no_book_line(

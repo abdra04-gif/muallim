@@ -38,16 +38,11 @@ def _all_questions(c: Curriculum, started: list[str], step: int):  # type: ignor
             yield build_question(c, Pick(letter, step, vowel, PickReason.OLD), started)
 
 
-@pytest.mark.parametrize("step", [1, 2])
-def test_question_has_four_distinct_options_with_one_answer(
-    curriculum: Curriculum, step: int
-) -> None:
+def test_question_has_four_distinct_options_with_one_answer(curriculum: Curriculum) -> None:
     started = _heads(_letters(curriculum)[:6])
-    for q in _all_questions(curriculum, started, step):
+    for q in _all_questions(curriculum, started, 2):
         assert len(q.options) == 4 and len(set(q.options)) == 4, q
-        syllable = curriculum.item(q.item_id)
-        right = syllable.sound if step == 1 else syllable.text
-        assert q.options[q.answer] == right
+        assert q.options[q.answer] == curriculum.item(q.item_id).text
 
 
 def test_needs_at_least_two_letters(curriculum: Curriculum) -> None:
@@ -73,23 +68,10 @@ def test_first_quiz_lesson_is_none_without_letter_lessons(curriculum: Curriculum
 
 
 # ---------- отвлекающие варианты — из начатых букв (FR-49, решение автора 2026-10-20) ----------
-def _started_sounds(c: Curriculum, started: list[str]) -> set[str]:
-    return {s for h in started for s in c.item(h).sound.split(" · ")}
-
-
-def test_options_come_only_from_started_letters(curriculum: Curriculum) -> None:
-    """Начаты ء, ر, ز — вариантов хватает на 4, поэтому чужих букв в ответах нет."""
-    started = _heads(_letters(curriculum)[:3])
-    allowed = _started_sounds(curriculum, started)
-    for q in _all_questions(curriculum, started, 1):
-        assert set(q.options) <= allowed, q.options
-
-
 def test_two_started_letters_still_give_four_options(curriculum: Curriculum) -> None:
     started = _heads(_letters(curriculum)[:2])
-    for step in (1, 2):
-        for q in _all_questions(curriculum, started, step):
-            assert len(set(q.options)) == 4, q.options
+    for q in _all_questions(curriculum, started, 2):
+        assert len(set(q.options)) == 4, q.options
 
 
 def test_hear_options_come_only_from_started_letters(curriculum: Curriculum) -> None:

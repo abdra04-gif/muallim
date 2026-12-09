@@ -1,5 +1,6 @@
 """FR-52 (пакет В, круг 1, ADR-0062): шпаргалка букв по книге, «новая буква / уже знаешь»,
 ошибка в букве урока — первой строкой разбора (с FR-54 — первым пунктом «Буква урока …»).
+Автор 2026-12-01: названий букв и их чтения по-русски нет.
 
 Решения автора 2026-10-21 (ADR-0062, В3): строгость к букве урока НЕ вводится — зачёт как раньше
 (от 80 %, OQ-14); ошибка в букве урока только выделяется в разборе первой строкой.
@@ -7,6 +8,7 @@
 Экраны проверяются без Telegram и без картинок; распознавание — готовая оценка ``assess``.
 """
 
+import re
 from typing import Any
 from uuid import UUID
 
@@ -95,26 +97,26 @@ def test_lesson_after_the_alphabet_knows_all_28_letters(curriculum: Curriculum) 
 
 
 # ---------- шпаргалка: экран ----------
-def test_sheet_lists_letter_name_and_sound_of_each_known_letter(curriculum: Curriculum) -> None:
+def test_sheet_lists_each_known_letter_without_name_and_sound(curriculum: Curriculum) -> None:
+    """Автор 2026-12-01: в шпаргалке только арабские буквы."""
     s = screens.letters_sheet(curriculum, MIM, audio=frozenset())
     for letter, lid in (("أ", HAMZA), ("ر", RA), ("ز", ZAY)):
         head = _head(curriculum.lesson(lid))
-        assert letter in s.caption
-        assert head.name in s.caption
-        assert head.sound in s.caption
+        (line,) = [ln for ln in s.caption.splitlines() if letter in ln]
+        assert not re.search("[А-Яа-яЁёҺһ]", line), line
+        assert head.sound not in s.caption
 
 
 def test_sheet_keeps_book_order(curriculum: Curriculum) -> None:
     s = screens.letters_sheet(curriculum, MIM, audio=frozenset())
-    sounds = [_head(curriculum.lesson(lid)).sound for lid in (HAMZA, RA, ZAY)]
-    positions = [s.caption.index(sound) for sound in sounds]
+    positions = [s.caption.index(letter) for letter in ("أ", "ر", "ز")]
     assert positions == sorted(positions)
 
 
 def test_sheet_does_not_show_the_lesson_own_letter(curriculum: Curriculum) -> None:
     mim = _head(curriculum.lesson(MIM))
     s = screens.letters_sheet(curriculum, MIM, audio={mim.id})
-    assert mim.sound not in s.caption
+    assert "م" not in s.caption
     assert cb.Listen(item_id=mim.id).pack() not in _datas(s.keyboard)
 
 
@@ -201,21 +203,27 @@ def _first_step(c: Curriculum, lesson_id: str) -> str:
     return screens.card(c, item, has_audio=False, is_teacher=False).caption
 
 
+def _new_letter_line(caption: str, letter: str, name: str) -> bool:
+    """«Новая буква: X» — с буквой и без её названия (автор 2026-12-01)."""
+    lines = [ln for ln in caption.splitlines() if _marker(texts.NEW_LETTER) in ln]
+    return len(lines) == 1 and f"<b>{letter}</b>" in lines[0] and name not in lines[0]
+
+
 def test_first_step_of_mim_names_new_letter_and_known_ones(curriculum: Curriculum) -> None:
     caption = _first_step(curriculum, MIM)
-    assert texts.NEW_LETTER.format(letter="م", name="Мим") in caption
+    assert _new_letter_line(caption, "م", "Мим")
     assert texts.ALREADY_KNOW.format(letters="أ ر ز") in caption
 
 
 def test_first_step_of_ra_knows_only_hamza(curriculum: Curriculum) -> None:
     caption = _first_step(curriculum, RA)
-    assert texts.NEW_LETTER.format(letter="ر", name="Ра") in caption
+    assert _new_letter_line(caption, "ر", "Ра")
     assert texts.ALREADY_KNOW.format(letters="أ") in caption
 
 
 def test_first_letter_lesson_has_no_already_know(curriculum: Curriculum) -> None:
     caption = _first_step(curriculum, HAMZA)
-    assert texts.NEW_LETTER.format(letter="أ", name="Элиф с хэмзэ") in caption
+    assert _new_letter_line(caption, "أ", "Элиф с хэмзэ")
     marker = _marker(texts.ALREADY_KNOW)
     assert marker, "у «уже знаешь» должна быть постоянная часть до {letters}"
     assert marker not in caption

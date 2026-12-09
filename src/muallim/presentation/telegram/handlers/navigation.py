@@ -9,7 +9,6 @@ from dishka import FromDishka
 
 from muallim.application.ports.reading import AyahSyllables
 from muallim.application.ports.storage import (
-    ArticulationVideoLibrary,
     BookPages,
     LessonLinks,
     ReferenceAudioLibrary,
@@ -17,11 +16,9 @@ from muallim.application.ports.storage import (
 from muallim.application.use_cases.cards import OpenItem, RecordDeepOpened
 from muallim.application.use_cases.progress import GetProgress
 from muallim.application.use_cases.quiz import PracticeQuiz
-from muallim.application.use_cases.reading import HowToRead
 from muallim.application.use_cases.reference import GetReferenceAudio, RecordReference
 from muallim.application.use_cases.screen import ScreenState
 from muallim.application.use_cases.settings import GetSettings
-from muallim.application.use_cases.video import GetArticulationVideo, RecordVideoPlayed
 from muallim.domain.curriculum import Curriculum
 from muallim.domain.learner import Learner
 from muallim.presentation.telegram import screens, sura_errors, texts
@@ -143,7 +140,6 @@ async def cb_deep(
     learner: FromDishka[Learner],
     uc: FromDishka[RecordDeepOpened],
     cur: FromDishka[Curriculum],
-    reading: FromDishka[HowToRead],
     learner_settings: FromDishka[GetSettings],
     links: FromDishka[LessonLinks],
     pages: FromDishka[BookPages],
@@ -160,7 +156,6 @@ async def cb_deep(
         screen = screens.deep(
             cur,
             item,
-            reading.execute(learner, item),
             view=await learner_settings.execute(learner),
             video_url=links.for_lesson(cur.locate(item.id)[0].id),
             book_page=item.source is not None
@@ -198,13 +193,9 @@ async def cb_go(
     cur: FromDishka[Curriculum],
     library: FromDishka[ReferenceAudioLibrary],
     recorder: FromDishka[RecordReference],
-    reading: FromDishka[HowToRead],
     learner_settings: FromDishka[GetSettings],
     reference: FromDishka[GetReferenceAudio],
-    videos: FromDishka[ArticulationVideoLibrary],
     syllables: FromDishka[AyahSyllables],
-    watch: FromDishka[GetArticulationVideo],
-    played: FromDishka[RecordVideoPlayed],
     links: FromDishka[LessonLinks],
     state: FSMContext,
 ) -> None:
@@ -222,17 +213,14 @@ async def cb_go(
             item,
             has_audio,
             recorder.allowed(learner),
-            reading.execute(learner, item),
             view=view,
-            videos=videos,
             syllables=syllables,
             sura_errors=await sura_errors.sura_of(state, item.id),
             lesson_video=links.for_lesson(cur.locate(item.id)[0].id),
         )
         await show_card(
             msg, display, screen, learner=learner, item_id=item.id, has_audio=has_audio,
-            view=view, reference=reference, video_key=screens.card_video(videos, item),
-            watch=watch, played=played,
+            view=view, reference=reference,
         )  # fmt: skip
     await cb.answer()
 

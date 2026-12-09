@@ -119,17 +119,33 @@ class Page:
 
 _TITLE_NUMBER = re.compile(r"^\d+\.\s*")
 _TITLE_PART = re.compile(r"\s*\(\d+/\d+\)$")
+_ARABIC_START = re.compile("^[\u0600-\u06ff]")
+_CYRILLIC_START = re.compile(r"\s+(?=[А-Яа-яЁё])")
 
 
 def unit_title(lesson: "Lesson") -> str:
-    """Название раздела без номера урока и «(1/4)»: «4. ر · Ра» → «ر · Ра»."""
-    return _TITLE_PART.sub("", _TITLE_NUMBER.sub("", lesson.title))
+    """Название раздела без номера урока и «(1/4)»; если оно начинается арабским, русская часть
+    (название буквы) не показывается (автор 2026-12-01): «4. ر · Ра» → «ر»."""
+    title = _TITLE_PART.sub("", _TITLE_NUMBER.sub("", lesson.title))
+    if _ARABIC_START.match(title):
+        if " · " in title:
+            return title.split(" · ", maxsplit=1)[0]
+        return _CYRILLIC_START.split(title, maxsplit=1)[0].strip()
+    return title
+
+
+def lesson_label(lesson: "Lesson") -> str:
+    """Название раздела с номером урока и «(1/4)» — как в списке прогресса, но без названия
+    буквы по-русски (2026-12-01): «4. ر · Ра (1/4)» → «4. ر (1/4)»."""
+    number = _TITLE_NUMBER.match(lesson.title)
+    part = _TITLE_PART.search(lesson.title)
+    return f"{number.group(0) if number else ''}{unit_title(lesson)}{part.group(0) if part else ''}"
 
 
 def page_title(page: Page) -> str:
     """Что на странице: буквы — «ر ز م», иначе разделы через запятую."""
     if page.lessons and all(les.section == "letter" for les in page.lessons):
-        return " ".join(unit_title(les).split(" · ")[0] for les in page.lessons)
+        return " ".join(unit_title(les) for les in page.lessons)
     names = list(dict.fromkeys(unit_title(les) for les in page.lessons))
     return ", ".join(names)
 

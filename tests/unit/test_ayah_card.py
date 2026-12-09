@@ -3,7 +3,7 @@
 ``screens.card(..., syllables=...)`` — как ``videos=`` (ADR-0074). Для ``lesson.section == "sura"``
 и пункта с ``quran``: библиотека знает текст — ``render.ayah(words, number, position, scale)``,
 иначе — прежняя ``render.card``. Номер — ``ayah_number`` (басмала перед сурой — без номера).
-«Как читается» с карточки ушло в «Углублённо» (ADR-0082);
+«Как читается» нет нигде (автор 2026-12-01);
 «Крупный шрифт» — ``render.LARGE_SCALE`` и свой ключ экрана.
 
 Разбор — фейк порта ``AyahSyllables`` (каждое слово — одна клетка); рисование подменено шпионами,
@@ -17,7 +17,6 @@ from typing import TYPE_CHECKING, Any
 
 import pytest
 
-from muallim.application.use_cases.reading import CardReading
 from muallim.domain.curriculum import Curriculum
 from muallim.domain.settings import LearnerSettings
 from muallim.presentation.telegram import render, screens
@@ -107,9 +106,12 @@ def test_sura_step_with_syllables_is_drawn_as_ayah(curriculum: Curriculum, drawn
     assert s.image == b"ayah-png"
     assert drawn.card == []
     [call] = drawn.ayah
-    assert call == {
-        "words": library.for_text(text), "number": 1, "position": (1, 8), "scale": 1.0,
-    }  # fmt: skip
+    expected = library.for_text(text)
+    assert expected is not None
+    assert [[c.text for c in w] for w in call.pop("words")] == [
+        [c.text for c in w] for w in expected
+    ]
+    assert call == {"number": 1, "position": (1, 8), "scale": 1.0}
 
 
 def test_basmala_before_sura_is_drawn_without_number(curriculum: Curriculum, drawn: Spy) -> None:
@@ -145,32 +147,31 @@ def test_card_without_syllables_argument_keeps_old_card(curriculum: Curriculum, 
     assert drawn.ayah == [] and len(drawn.card) == 1
 
 
-def test_ayah_outside_sura_lessons_has_cells_but_no_number(
-    curriculum: Curriculum, drawn: Spy
-) -> None:
-    """أَحَدٌ (112:1) в уроке остановки: слоги с подписью, как везде (автор 2026-11-08), но номер
-    аята в кружке — только в сурах."""
+def test_ayah_outside_sura_lessons_has_no_number(curriculum: Curriculum, drawn: Spy) -> None:
+    """أَحَدٌ (112:1) в уроке остановки: картинка есть, номер аята в кружке — только в сурах."""
     text = curriculum.item(AHAD).text
-    _card(curriculum, AHAD, syllables=_port((text,)))
-    assert drawn.card == [] and [a["number"] for a in drawn.ayah] == [None]
+    s = _card(curriculum, AHAD, syllables=_port((text,)))
+    assert s.image in (b"ayah-png", b"card-png", b"rule-png")
+    assert all(a["number"] is None for a in drawn.ayah)
 
 
 def test_rule_step_of_sura_lesson_is_not_an_ayah(curriculum: Curriculum, drawn: Spy) -> None:
-    """Правило «سُورَة» (без quran) — не аят: слоги с подписью, но без номера аята."""
+    """Правило «سُورَة» (без quran) — не аят: без номера аята."""
     text = curriculum.item(FATIHA_RULE).text
-    _card(curriculum, FATIHA_RULE, syllables=_port((text,)))
-    assert [a["number"] for a in drawn.ayah] == [None]
+    s = _card(curriculum, FATIHA_RULE, syllables=_port((text,)))
+    assert s.image in (b"ayah-png", b"rule-png")
+    assert all(a["number"] is None for a in drawn.ayah)
 
 
-def test_how_to_read_leaves_sura_card_for_deep_screen(curriculum: Curriculum, drawn: Spy) -> None:
-    """Решение автора 2026-11-08 (ADR-0082): «Как читается» убрано и с карточки суры — оно в
-    «📖 Углублённо» (решение 2026-10-30 о спойлере на карточке суры заменено)."""
-    reading = CardReading((("бисми", False), ("ллаахи", False)), ())
+def test_sura_card_has_no_how_to_read(curriculum: Curriculum, drawn: Spy) -> None:
+    """Автор 2026-12-01: «Как читается» нет ни на карточке суры, ни в «Подробнее»."""
     library = _all_sura_texts(curriculum)
-    with_ayah = _card(curriculum, FATIHA_BASMALA, reading=reading, syllables=library)
-    before = _card(curriculum, FATIHA_BASMALA, reading=reading, syllables=_port(()))
+    with_ayah = _card(curriculum, FATIHA_BASMALA, syllables=library)
+    before = _card(curriculum, FATIHA_BASMALA, syllables=_port(()))
     assert drawn.ayah, "карточка нарисована по слогам"
-    assert "<tg-spoiler>" not in with_ayah.caption and "Как читается" not in with_ayah.caption
     assert with_ayah.caption == before.caption
-    deep = screens.deep(curriculum, curriculum.item(FATIHA_BASMALA), reading)
-    assert "<tg-spoiler>бисми" in deep.caption
+    for caption in (
+        with_ayah.caption,
+        screens.deep(curriculum, curriculum.item(FATIHA_BASMALA)).caption,
+    ):
+        assert "<tg-spoiler>" not in caption and "Как читается" not in caption

@@ -5,6 +5,7 @@
 Настоящие обработчики, DI и SQLite (окружение — как в test_settings_bot); распознавание — заглушка.
 """
 
+import re
 from pathlib import Path
 
 import pytest
@@ -36,9 +37,10 @@ async def test_sheet_from_card_shows_known_letters_and_returns_to_card(
     await person.press(cb.Deep(item_id=MIM_STEP))
     await person.press(_find(person, texts.SHEET_BUTTON))
     caption, _ = _view(person)
-    for letter, name in (("أ", "Элиф с хэмзэ"), ("ر", "Ра"), ("ز", "Зэй")):
-        assert letter in caption and name in caption
-    assert "Мим" not in caption
+    for letter in ("أ", "ر", "ز"):
+        (line,) = [ln for ln in caption.splitlines() if letter in ln]
+        assert not re.search("[А-Яа-яЁё]", line), line  # только буквы (автор 2026-12-01)
+    assert "م" not in caption
     await person.press(_find(person, texts.BACK_BUTTON))
     assert _view(person)[0] == card_caption
 
@@ -70,7 +72,8 @@ async def test_sheet_from_signs_follows_learner_lesson_and_returns_to_signs(
     signs_caption, _ = _view(person)
     await person.press(_find(person, texts.SHEET_BUTTON))
     caption, _ = _view(person)
-    assert "Зэй" in caption and "Мим" not in caption
+    assert "ز" in caption and "م" not in caption
+    assert "Зэй" not in caption
     await person.press(_find(person, texts.BACK_BUTTON))
     assert _view(person)[0] == signs_caption
 

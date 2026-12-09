@@ -36,7 +36,9 @@ class World:
         self.curriculum = curriculum
         self.attempts = InMemoryAttempts()
         self.answers = InMemoryQuizAnswers()
-        self.audio = InMemoryReferenceAudio()
+        self.audio = InMemoryReferenceAudio(  # у слогов есть записи: ступень «послушать»
+            {i.id: b"ogg" for les in curriculum.lessons for i in les.items}
+        )
         self.events = ListEventLog()
         self.uow = SpyUoW()
         self.clock = FixedClock()
@@ -294,6 +296,7 @@ async def test_voice_without_open_read_question_is_not_linked(w: World) -> None:
 
 async def test_hear_step_is_skipped_for_letters_without_syllable_audio(w: World) -> None:
     """Нет ни одной записи слога — ступени ② нет (ADR-0066 п. 2); с записями — есть."""
+    w.audio.files.clear()
     learner = await w.learner()
     await w.start_letters(learner, 4)
     q = w.quiz()
@@ -315,9 +318,6 @@ async def test_hear_step_is_skipped_for_letters_without_syllable_audio(w: World)
 async def test_hear_step_appears_when_syllables_have_audio(w: World) -> None:
     learner = await w.learner()
     await w.start_letters(learner, 4)
-    for les in w.curriculum.lessons:
-        for item in les.items:
-            w.audio.files[item.id] = b"ogg"
     q = w.quiz()
     steps = set()
     for _ in range(40):
@@ -357,6 +357,8 @@ async def _open_at_step(w: World, learner: Learner, step: int) -> UUID:
 
 @pytest.mark.parametrize("step", [quiz.Step.HEAR, quiz.Step.READ])
 async def test_skip_is_not_a_mistake_and_shows_next_question(w: World, step: int) -> None:
+    for item in w.curriculum.lesson("L003").items:  # буква без записей — её можно только читать
+        w.audio.files.pop(item.id, None)
     learner = await w.learner()
     await w.start_letters(learner, 4)
     answer_id = await _open_at_step(w, learner, step)
@@ -373,7 +375,7 @@ async def test_skip_is_not_a_mistake_and_shows_next_question(w: World, step: int
 async def test_recognize_step_cannot_be_skipped(w: World) -> None:
     learner = await w.learner()
     await w.start_letters(learner, 3)
-    answer_id = await _open_at_step(w, learner, quiz.Step.RECOGNIZE)
+    answer_id = await _open_at_step(w, learner, 1)  # строка убранной ступени
     with pytest.raises(QuizStale):
         await w.quiz().skip(learner, answer_id)
 
@@ -495,7 +497,7 @@ async def test_no_rest_when_quiz_is_locked(w: World) -> None:
 
 
 async def test_two_letters_show_progress_on_first_day(w: World) -> None:
-    """Начаты две буквы, все ответы верные: за первый раунд буквы поднимаются со ступени ①."""
+    """Начаты две буквы, все ответы верные: за первый раунд буквы поднимаются до чтения голосом."""
     learner = await w.learner()
     await w.start_letters(learner, 2)
     q = w.quiz()
@@ -508,4 +510,4 @@ async def test_two_letters_show_progress_on_first_day(w: World) -> None:
             await q.attach_attempt(learner, view.question.item_id, UUID(int=9), passed=True)
         else:
             await q.answer(learner, view.answer_id, view.question.answer)
-    assert max(steps) > quiz.Step.RECOGNIZE
+    assert quiz.Step.READ in steps

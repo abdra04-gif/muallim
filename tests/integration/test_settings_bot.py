@@ -3,9 +3,9 @@
 Главная: Продолжить / Уроки, Закрепление / Знаки, Прогресс / ⚙️ Настройки; «Как заниматься»,
 «Мои данные» и ID — внутри настроек. Экран настроек — одно окно (ADR-0024): нажатие меняет
 значение в `learner_settings`, пишет `setting_changed` и перерисовывает экран на месте.
-Настройки действуют: «Как читается» (Закрыта / Видна сразу / Не показывать — подписи утвердил
-автор 2026-10-21), блок исследования (ADR-0057), начало занятия (ADR-0050), крупный шрифт
-(ADR-0059), автозвук эталона (В5: по умолчанию выключен).
+Настройка «Как читается» убрана с экрана и ни на что не влияет (автор 2026-12-01; колонка БД
+остаётся). Настройки действуют: блок исследования (ADR-0057), начало занятия (ADR-0050),
+крупный шрифт (ADR-0059), автозвук эталона (В5: по умолчанию выключен).
 
 Круг 4: напоминание (В1–В3: раз в день в выбранный час, по умолчанию выключено; при включении —
 «который у тебя час?» кнопками, хранится только смещение от UTC) и доводка TD-FN-93 пп. 1–5.
@@ -261,7 +261,8 @@ async def test_settings_screen_offers_every_option_and_inner_screens(
     await _open_settings(ali)
     labels = [text for text, _ in _buttons(ali)]
     for label in HOW_TO_READ_LABELS.values():
-        assert any(label in text for text in labels), (label, labels)
+        assert not any(label in text for text in labels), (label, labels)
+    assert "Как читается" not in " ".join([_view(ali)[0], *labels])
     for icon, _ in TOGGLES.values():
         assert sum(icon in text for text in labels) == 1, (icon, labels)
     for inner in (texts.PRIVACY_BUTTON, texts.HOME_BUTTON):
@@ -292,34 +293,6 @@ async def test_settings_buttons_fit_telegram_callback_limit(
     for text, data in _buttons(ali):
         assert data, f"у кнопки «{text}» нет callback_data"
         assert len(data.encode()) <= CALLBACK_LIMIT, (text, data)
-
-
-@pytest.mark.parametrize("choice", [HowToRead.SHOWN, HowToRead.HIDDEN])
-async def test_choosing_how_to_read_is_saved_and_redrawn_in_place(
-    app: tuple[Dispatcher, AsyncContainer], choice: HowToRead
-) -> None:
-    dp, container = app
-    ali = await _on_home(dp)
-    await _open_settings(ali)
-    before, screen_id = _view(ali), ali.last_screen().message_id
-    await _press_text(ali, HOW_TO_READ_LABELS[choice])
-    assert (await _settings(container)).how_to_read is choice
-    assert _view(ali) != before, "экран показывает новое значение"
-    assert ali.last_screen().message_id == screen_id, "экран меняется на месте (ADR-0024)"
-    assert await _events(container, "setting_changed") == [
-        {"name": "how_to_read", "value": str(choice)}
-    ]
-
-
-async def test_how_to_read_can_be_closed_again(app: tuple[Dispatcher, AsyncContainer]) -> None:
-    dp, container = app
-    ali = await _on_home(dp)
-    await _open_settings(ali)
-    default = _view(ali)
-    await _press_text(ali, HOW_TO_READ_LABELS[HowToRead.SHOWN])
-    await _press_text(ali, HOW_TO_READ_LABELS[HowToRead.SPOILER])
-    assert (await _settings(container)).how_to_read is HowToRead.SPOILER
-    assert _view(ali) == default
 
 
 @pytest.mark.parametrize("name", sorted(TOGGLES))
@@ -378,36 +351,21 @@ def _card_caption(person: Learner) -> str:
 
 
 async def _deep_caption(person: Learner, item_id: str) -> str:
-    """«Как читается» живёт в «📖 Углублённо» (ADR-0082): карточка → кнопка → подпись."""
+    """Карточка → «📖 Подробнее» → подпись."""
     await person.press(GoItem(item_id=item_id))
     assert "Как читается" not in _card_caption(person)  # на карточке его больше нет
     await person.press(cb.Deep(item_id=item_id))
     return _card_caption(person)
 
 
-async def test_how_to_read_is_under_spoiler_by_default(
-    app: tuple[Dispatcher, AsyncContainer],
+@pytest.mark.parametrize("choice", list(HowToRead))
+async def test_deep_has_no_how_to_read_for_any_saved_value(
+    app: tuple[Dispatcher, AsyncContainer], choice: HowToRead
 ) -> None:
-    dp, _ = app
-    ali = await _on_home(dp)
-    assert texts.CARD_HOW_TO_READ.split("{")[0] in await _deep_caption(ali, WITH_REFERENCE)
-
-
-async def test_how_to_read_shown_has_no_spoiler(app: tuple[Dispatcher, AsyncContainer]) -> None:
+    """Автор 2026-12-01: значение в БД осталось, но «Подробнее» транскрипцию не показывает."""
     dp, container = app
     ali = await _on_home(dp)
-    await _set(container, PUPIL, how_to_read=HowToRead.SHOWN)
-    caption = await _deep_caption(ali, WITH_REFERENCE)
-    assert "Как читается" in caption, caption
-    assert "tg-spoiler" not in caption
-
-
-async def test_how_to_read_hidden_removes_the_line(
-    app: tuple[Dispatcher, AsyncContainer],
-) -> None:
-    dp, container = app
-    ali = await _on_home(dp)
-    await _set(container, PUPIL, how_to_read=HowToRead.HIDDEN)
+    await _set(container, PUPIL, how_to_read=choice)
     caption = await _deep_caption(ali, WITH_REFERENCE)
     assert "Как читается" not in caption and "tg-spoiler" not in caption
 
@@ -731,22 +689,18 @@ async def test_my_id_is_shown_on_privacy_screen_in_place(
     assert _view(ali)[0] == texts.SETTINGS
 
 
-async def test_how_to_read_header_explains_itself_in_a_popup(
+async def test_old_how_to_read_header_button_explains_nothing(
     app: tuple[Dispatcher, AsyncContainer],
 ) -> None:
-    """П. 5: заголовок «🔤 Как читается:» выглядит кнопкой — отвечает подсказкой."""
+    """Заголовок «Как читается» из старого сообщения: ни всплывающего окна о нём, ни изменений."""
     dp, container = app
     ali = await _on_home(dp)
     await _open_settings(ali)
-    before = _view(ali)
     calls_before = len(ali.tg.calls)  # всплывающее «Понял…» из согласия — не в счёт
-    await _press_text(ali, texts.SETTING_HOW_TO_READ)
-    answers = [
-        c for c in ali.tg.calls[calls_before:] if isinstance(c, AnswerCallbackQuery) and c.text
-    ]
-    assert [c.text for c in answers] == [texts.HOW_TO_READ_HINT]
-    assert answers[0].show_alert, "всплывающее окно, а не исчезающая строка"
-    assert _view(ali) == before
+    await ali.press(ShowSettings(page="hint"))
+    answers = [c for c in ali.tg.calls[calls_before:] if isinstance(c, AnswerCallbackQuery)]
+    assert answers, "нажатие получает ответ"
+    assert not [c for c in answers if c.text and "Как читается" in c.text]
     assert await _events(container, "setting_changed") == []
 
 

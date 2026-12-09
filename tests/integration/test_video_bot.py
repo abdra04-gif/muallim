@@ -9,6 +9,9 @@
 показана, в лог — предупреждение, события нет. Каждый успешный показ — событие ``video_played``
 {video, item_id | letter, from}.
 
+Автор 2026-12-01: кнопок 🎬 и авторолика нет (в кадрах русская транскрипция); кнопка из старого
+сообщения отвечает «устарела» и ничего не присылает.
+
 Настоящие DI и SQLite; ролики — временная папка с фальшивым mp4 (``Settings.video_dir``),
 распознавание — заглушка, «Как читается» — подменён (как в test_settings_bot.py).
 """
@@ -27,7 +30,7 @@ from aiogram.methods import (
     SendVoice,
     TelegramMethod,
 )
-from aiogram.types import BufferedInputFile, Chat, Message, Video
+from aiogram.types import Chat, Message, Video
 from dishka import AsyncContainer
 from dishka.integrations.aiogram import setup_dishka
 from pydantic import SecretStr
@@ -42,8 +45,7 @@ from muallim.infrastructure.db.engine import create_engine
 from muallim.infrastructure.db.tables import metadata
 from muallim.infrastructure.db.views import create_views
 from muallim.presentation.telegram import texts
-from muallim.presentation.telegram.callbacks import GoItem, LettersSheet
-from muallim.presentation.telegram.display import Display
+from muallim.presentation.telegram.callbacks import GoItem, LettersSheet, Watch
 from muallim.presentation.telegram.handlers import router
 from tests.fakes import ScriptedReadingGuide
 from tests.integration.test_bot_flow import BOT_USER, NOW, Learner
@@ -52,6 +54,7 @@ from tests.integration.test_settings_bot import (
     _buttons,
     _events,
     _on_home,
+    _set,
 )
 
 pytestmark = pytest.mark.integration
@@ -197,62 +200,54 @@ def _labels(person: Learner) -> list[str]:
     return [t for t, _ in _buttons(person)]
 
 
-async def _press_label(person: Learner, label: str) -> None:
-    found = [d for t, d in _buttons(person) if t == label]
-    assert len(found) == 1, f"кнопка «{label}»: {_buttons(person)}"
-    await person.press(found[0])
-
-
 def test_videos_are_read_from_curriculum_video_by_default() -> None:
     assert Settings.model_fields["video_dir"].default == PROJECT_ROOT / "curriculum" / "video"
 
 
 # ---------- карточка ----------
-async def test_card_with_video_has_video_button(
+async def test_card_with_video_has_no_video_button(
     app: tuple[Dispatcher, AsyncContainer],
 ) -> None:
+    """Автор 2026-12-01: в кадрах роликов — русская транскрипция, кнопки нет."""
     dp, _ = app
     ali = await _on_home(dp)
     await ali.press(GoItem(item_id=RA))
-    assert texts.VIDEO_BUTTON in _labels(ali)
+    assert not [t for t in _labels(ali) if "🎬" in t], _buttons(ali)
+    assert texts.LISTEN_BUTTON in _labels(ali)
 
 
-async def test_video_button_sends_streaming_video_not_voice_and_logs_it(
+async def test_auto_reference_on_card_with_video_sends_sound_not_video(
     app: tuple[Dispatcher, AsyncContainer],
-    key: Callable[[str], str],
 ) -> None:
+    """Авторолика над карточкой нет; автозвука тоже (ADR-0084: «Автозвук» всегда выключен)."""
     dp, container = app
     ali = await _on_home(dp)
+    await _set(container, ali.user.id, auto_reference=True)
     await ali.press(GoItem(item_id=RA))
-    await _press_label(ali, texts.VIDEO_BUTTON)
-    [sent] = _videos(ali)
-    assert sent.supports_streaming is True
-    assert (sent.width, sent.height, sent.duration) == (1280, 720, round(SECONDS))
-    assert isinstance(sent.video, BufferedInputFile)  # первый раз — файлом
-    assert sent.video.data == FAKE_MP4 + b"ra.mp4"
+    assert _videos(ali) == []
     assert _sounds(ali) == []
-    assert await _events(container, "video_played") == [
-        {"video": key("رَ"), "item_id": RA, "from": "card"}
-    ]
-    assert await _events(container, "reference_played") == []
+    assert await _events(container, "video_played") == []
 
 
-async def test_second_showing_reuses_telegram_file_id(
+def _old_button(key: str, source: str = "card") -> Watch:
+    """Кнопка 🎬 из сообщения, отправленного до решения 2026-12-01."""
+    return Watch(v=key, src=source, item_id=RA)
+
+
+async def test_old_video_button_sends_nothing_and_says_stale(
     app: tuple[Dispatcher, AsyncContainer],
     key: Callable[[str], str],
 ) -> None:
+    """Кнопка 🎬 из старого сообщения: ролик с русской транскрипцией не приходит (2026-12-01)."""
     dp, container = app
     ali = await _on_home(dp)
     await ali.press(GoItem(item_id=RA))
-    await _press_label(ali, texts.VIDEO_BUTTON)
-    await ali.press(GoItem(item_id=RA))
-    await _press_label(ali, texts.VIDEO_BUTTON)
-    first, second = _videos(ali)
-    assert isinstance(first.video, BufferedInputFile)
-    file_id = f"vid{ali.tg.video_ids[0]}"  # type: ignore[attr-defined]
-    assert second.video == file_id, "второй раз — по file_id, без загрузки файла"
-    display = await container.get(Display)
-    assert display.file_ids[f"video:{key('رَ')}"] == file_id
+    await ali.press(_old_button(key("رَ")))
+    assert _videos(ali) == []
+    assert await _events(container, "video_played") == []
+    answers = [c for c in ali.tg.calls if isinstance(c, AnswerCallbackQuery)]
+    assert answers[-1].show_alert is True
+    assert answers[-1].text == texts.STALE_BUTTON
 
 
 async def test_auto_off_sends_no_video(app: tuple[Dispatcher, AsyncContainer]) -> None:
@@ -263,60 +258,17 @@ async def test_auto_off_sends_no_video(app: tuple[Dispatcher, AsyncContainer]) -
     assert await _events(container, "video_played") == []
 
 
-async def test_failed_video_button_answers_and_logs_nothing(
-    app: tuple[Dispatcher, AsyncContainer],
-) -> None:
-    """Сбой по нажатию 🎬 (не авто): нажатие получает ответ, исключения нет, события нет."""
-    dp, container = app
-    ali = await _on_home(dp)
-    await ali.press(GoItem(item_id=RA))
-    assert isinstance(ali.tg, VideoTelegram)
-    ali.tg.fail_video = True
-    answered = sum(isinstance(c, AnswerCallbackQuery) for c in ali.tg.calls)
-    await _press_label(ali, texts.VIDEO_BUTTON)  # не бросает исключение
-    assert ali.tg.rejected
-    assert sum(isinstance(c, AnswerCallbackQuery) for c in ali.tg.calls) == answered + 1
-    assert await _events(container, "video_played") == []
-
-
-async def test_stale_file_id_is_replaced_by_a_new_upload(
-    app: tuple[Dispatcher, AsyncContainer],
-    key: Callable[[str], str],
-) -> None:
-    """Telegram не узнал сохранённый file_id — ролик загружается файлом, file_id обновляется."""
-    dp, container = app
-    ali = await _on_home(dp)
-    await ali.press(GoItem(item_id=RA))
-    await _press_label(ali, texts.VIDEO_BUTTON)
-    assert isinstance(ali.tg, VideoTelegram)
-    ali.tg.stale_file_ids = True
-    await ali.press(GoItem(item_id=RA))
-    await _press_label(ali, texts.VIDEO_BUTTON)
-    [rejected] = ali.tg.rejected
-    assert isinstance(rejected.video, str)
-    first, second = _videos(ali)
-    assert isinstance(first.video, BufferedInputFile)
-    assert isinstance(second.video, BufferedInputFile), "второй раз — снова файлом"
-    display = await container.get(Display)
-    assert display.file_ids[f"video:{key('رَ')}"] == f"vid{ali.tg.video_ids[-1]}"
-    assert len(await _events(container, "video_played")) == 2
-
-
 # ---------- после попытки ----------
-async def test_result_after_attempt_offers_video(
+async def test_result_after_attempt_has_no_video_button(
     app: tuple[Dispatcher, AsyncContainer],
-    key: Callable[[str], str],
 ) -> None:
     dp, container = app
     ali = await _on_home(dp)
     await ali.press(GoItem(item_id=RA))
     await ali.voice()
-    assert texts.VIDEO_BUTTON in _labels(ali)
-    await _press_label(ali, texts.VIDEO_BUTTON)
-    assert len(_videos(ali)) == 1 and _sounds(ali) == []
-    assert await _events(container, "video_played") == [
-        {"video": key("رَ"), "item_id": RA, "from": "after"}
-    ]
+    assert not [t for t in _labels(ali) if "🎬" in t], _buttons(ali)
+    assert _videos(ali) == []
+    assert await _events(container, "video_played") == []
 
 
 # ---------- шпаргалка ----------
@@ -333,14 +285,10 @@ async def test_button_of_removed_video_sends_nothing_and_logs_nothing(
     app: tuple[Dispatcher, AsyncContainer],
 ) -> None:
     """Ролика с таким ключом больше нет (``bad`` после перезапуска): «кнопка устарела»."""
-    from muallim.presentation.telegram.callbacks import Watch  # noqa: PLC0415
-
     dp, container = app
     ali = await _on_home(dp)
     await ali.press(GoItem(item_id=RA))
-    data = next(d for t, d in _buttons(ali) if t == texts.VIDEO_BUTTON)
-    forged = Watch.unpack(data).model_copy(update={"v": "0" * 16}).pack()
-    await ali.press(forged)
+    await ali.press(_old_button("0" * 16))
     assert _videos(ali) == []
     assert await _events(container, "video_played") == []
     answers = [c for c in ali.tg.calls if isinstance(c, AnswerCallbackQuery)]

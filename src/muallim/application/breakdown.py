@@ -14,13 +14,14 @@
 эталоном не годится: «أ»/«إ» там не согласные, и место ошибки уезжает на соседний слог (TD-FN-112).
 """
 
+import unicodedata
 from bisect import bisect_left, bisect_right
 from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Final
 
 from muallim.application.feedback import FOLLOW_MISSING, PRIORITY, focus
-from muallim.application.transcription import EMPTY, plain, transcribe
+from muallim.application.transcription import EMPTY, plain
 from muallim.domain import arabic
 from muallim.domain.assessment import Assessment, ErrorKind, PronunciationError
 from muallim.domain.curriculum import Lexicon
@@ -305,51 +306,46 @@ def _place(line: _Line, found: list[tuple[int, _Focused]]) -> Place:
 def _letter_labels(
     line: _Line, main: PronunciationError, k: int, *, written: str
 ) -> tuple[str, str]:
-    """Буква: «ха» горлом → «ха» легко; пропуск — «пропущено»; шадда — «кук-ки» → «ку-ки»."""
-    lexicon = line.lexicon
-    missing = lexicon.missing or EMPTY
+    """Буква: нужная и услышанная — самими буквами; пропуск — «пропущено»; шадда — буква с
+    ташдидом и без (автор 2026-12-01: ни названий букв, ни русского чтения)."""
+    missing = line.lexicon.missing or EMPTY
     if main.kind is ErrorKind.SHADDA_MISSING and line.consonants:
-        need, heard = _shadda(line, k)
-        need, heard = f"«{plain(need, lexicon)}»", f"«{plain(heard, lexicon)}»"
-        if need == heard:  # ع и ء простой кириллицей не видны: «би-а» — удвоение покажем звуком
-            sound = _sound_label(main.expected, lexicon, written=written or None)
-            need, heard = f"{sound} ×2", sound
-        return need, heard
-    need = _sound_label(main.expected, lexicon, written=written or None)
-    heard = missing if main.kind is ErrorKind.SOUND_MISSING else _sound_label(main.heard, lexicon)
+        letter = written or main.expected
+        return letter + SHADDA, letter
+    if main.expected == "ن" and not written:  # «н» танвина: в тексте — знак, не буква
+        sign = next((ch for ch in _word_at(line, k) if ch in TANWIN), "")
+        if sign:
+            heard = missing if main.kind is ErrorKind.SOUND_MISSING else _sound_label(main.heard)
+            return TATWEEL + sign, heard
+    need = _sound_label(main.expected, written=written or None)
+    heard = missing if main.kind is ErrorKind.SOUND_MISSING else _sound_label(main.heard)
     return need, heard
 
 
-def _shadda(line: _Line, k: int) -> tuple[str, str]:
-    """Слог с удвоением и без: от предыдущей согласной до гласных после удвоенной буквы."""
-    ref, consonants = line.ref, line.consonants
-    letter = ref[consonants[k]]
-    first = last = k
-    while first > 0 and ref[consonants[first - 1]] == letter:
-        first -= 1
-    while last + 1 < len(consonants) and ref[consonants[last + 1]] == letter:
-        last += 1
-    start = consonants[first - 1] if first > 0 else consonants[first]
-    end = consonants[last] + 1
-    while end < len(ref) and ref[end] in _VOWELS:
-        end += 1
-    head, tail = ref[start : consonants[first]], ref[consonants[last] + 1 : end]
-    return head + letter * 2 + tail, head + letter + tail
+def _word_at(line: _Line, k: int) -> str:
+    """Слово текста, в котором стоит k-я согласная записи."""
+    word = line.word_of_consonant(k)
+    return line.words[word] if word < len(line.words) else ""
 
 
-def _sound_label(sound: str, lexicon: Lexicon, *, written: str | None = "") -> str:
-    """«ха» горлом; без подписи в словаре — буква как в тексте и название: ة (Тэ), ح (Хэ); звук
-    без буквы в тексте (``written is None``: н танвина) — только звук: «н»."""
+TATWEEL: Final = "ـ"  # носитель знака без буквы
+TANWIN: Final = "ًٌٍ"  # фатхатан, дамматан, кясратан
+SHADDA: Final = "ّ"
+
+
+def _arabic(signs: str) -> str:
+    """Знаки без буквы показываем на «ـ» — иначе огласовка повисает в воздухе."""
+    return signs if not signs or unicodedata.category(signs[0]).startswith("L") else TATWEEL + signs
+
+
+def _sound_label(sound: str, *, written: str | None = "") -> str:
+    """Звук — самой буквой, как в тексте (ة, أ); звук без буквы в тексте (н танвина) — тоже
+    буквой звука. Русского чтения и названия буквы нет."""
     if not sound:
         return EMPTY
-    if len(sound) == 1 and sound in CONSONANTS and written is not None:
-        say, note = lexicon.sounds.get(sound, ("", ""))
-        if say:  # буква — в начале пункта, в подписи — только звук
-            return " ".join(x for x in (f"«{say}»", note) if x)
-        name = lexicon.consonants.get(sound, ("", ""))[0]
-        letter = written or sound
-        return f"{letter} ({name})" if name else letter
-    return f"«{plain(sound, lexicon)}»"
+    if written and len(sound) == 1 and sound in CONSONANTS:
+        return written
+    return _arabic(sound)
 
 
 def _vowel_labels(
@@ -381,22 +377,9 @@ def _vowel_labels(
             ErrorKind.MADD_TOO_LONG: (sound, sound * 2),
         }.get(main.kind, (main.expected, main.heard))
         carrier = ""
-    note = lexicon.sounds.get(carrier, ("", ""))[1] if carrier else ""
     missing = main.kind is ErrorKind.VOWEL_MISSING and not heard[len(carrier) :]
-    need_label = _syllable_label(need, lexicon, note)
-    heard_label = (lexicon.missing or EMPTY) if missing else _syllable_label(heard, lexicon, note)
-    if heard_label == need_label:  # «ثُۥۥ» → «ثۥۥ»: на слух слог тот же — огласовка пропущена
+    need_label = _arabic(need)
+    heard_label = (lexicon.missing or EMPTY) if missing else _arabic(heard)
+    if heard_label == need_label:  # на слух слог тот же — огласовка пропущена
         heard_label = lexicon.missing or EMPTY
     return need_label, heard_label
-
-
-def _syllable_label(syllable: str, lexicon: Lexicon, note: str) -> str:
-    """Слог как в карточке курса: «фа», «сы», «ха» горлом; знак без буквы — «у», «аа»."""
-    if syllable and syllable[0] in CONSONANTS:
-        spoken = plain(syllable, lexicon)
-    else:
-        spoken = "".join(
-            ch for ch in transcribe(syllable, lexicon) if ch.isalpha() and not ch.isascii()
-        )
-    shown = f"«{spoken}»" if spoken and spoken != EMPTY else EMPTY
-    return " ".join(x for x in (shown, note) if x)

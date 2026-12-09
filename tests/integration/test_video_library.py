@@ -218,35 +218,6 @@ def test_every_video_file_is_in_the_manifest() -> None:
     assert not stray, stray
 
 
-def test_video_button_callbacks_fit_telegram_limit_for_every_card(
-    curriculum: Curriculum, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    """Настоящие ключи роликов: 🎬 на карточках и в шпаргалке ≤ 64 байт; на карточках
-    встречается каждый ролик манифеста, кроме ``bad``."""
-    from muallim.infrastructure.video.library import VideoLibrary  # noqa: PLC0415
-    from muallim.presentation.telegram import callbacks, render, screens  # noqa: PLC0415
-
-    monkeypatch.setattr(render, "available", lambda: False)
-    library = VideoLibrary.load(VIDEO_DIR)
-    prefix = callbacks.Watch.__prefix__ + ":"
-    keys: set[str] = set()
-    for les in curriculum.lessons:
-        for item in les.items:
-            s = screens.card(curriculum, item, True, True, videos=library)
-            for row in s.keyboard.inline_keyboard:
-                for b in row:
-                    data = b.callback_data or ""
-                    if data.startswith(prefix):
-                        assert len(data.encode()) <= 64, data
-                        keys.add(callbacks.Watch.unpack(data).v)
-    expected = {library.for_text(r["text"]) for r in _rows() if r["status"] != "bad"}
-    assert keys == expected
-    sheet = screens.letters_sheet(curriculum, "L031", audio=frozenset(), videos=library)
-    for row in sheet.keyboard.inline_keyboard:
-        for b in row:
-            assert len((b.callback_data or "").encode()) <= 64, b.callback_data
-
-
 # ---------- общий контракт порта: фейк тестов и настоящий адаптер ----------
 def _in_memory(tmp_path: Path) -> Any:
     from tests.fakes import InMemoryVideos  # noqa: PLC0415

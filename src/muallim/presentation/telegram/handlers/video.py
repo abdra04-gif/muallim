@@ -11,15 +11,11 @@ from typing import Final
 from aiogram import Bot, Router
 from aiogram.exceptions import TelegramAPIError
 from aiogram.types import CallbackQuery, Message
-from dishka import FromDishka
 
 from muallim.application.ports.storage import Video
-from muallim.application.use_cases.settings import GetSettings
-from muallim.application.use_cases.video import GetArticulationVideo, RecordVideoPlayed
-from muallim.domain.learner import Learner
 from muallim.presentation.telegram import texts
 from muallim.presentation.telegram.callbacks import Watch
-from muallim.presentation.telegram.display import Display, drop_sound, message_of
+from muallim.presentation.telegram.display import Display
 
 logger: Final = logging.getLogger(__name__)
 router: Final = Router(name="learner.video")
@@ -39,32 +35,6 @@ async def send_articulation(
 
 
 @router.callback_query(Watch.filter())
-async def cb_watch(
-    cb: CallbackQuery,
-    callback_data: Watch,
-    learner: FromDishka[Learner],
-    uc: FromDishka[GetArticulationVideo],
-    played: FromDishka[RecordVideoPlayed],
-    display: FromDishka[Display],
-    learner_settings: FromDishka[GetSettings],
-) -> None:
-    """С автозвуком ролик над карточкой — один, как эталон 🔊 (TD-FN-93 п. 2)."""
-    video = await uc.execute(callback_data.v) if callback_data.src in SOURCES else None
-    if video is None:  # ролик убран или отклонён (``bad``) после перезапуска
-        await cb.answer(texts.STALE_BUTTON, show_alert=True)
-        return
-    msg = message_of(cb)
-    if msg is not None and msg.bot is not None:
-        sent = await send_articulation(msg.bot, msg.chat.id, display, video)
-        if sent is not None:
-            if (await learner_settings.execute(learner)).auto_reference:
-                await drop_sound(display, msg)
-                display.keep_sound(msg.chat.id, sent.message_id)
-            await played.execute(
-                learner,
-                video.key,
-                source=callback_data.src,
-                item_id=callback_data.item_id or None,
-                letter=callback_data.letter or None,
-            )
-    await cb.answer()
+async def cb_watch(cb: CallbackQuery) -> None:
+    """Кнопка ролика из старого сообщения: роликов нет (в кадрах русская транскрипция)."""
+    await cb.answer(texts.STALE_BUTTON, show_alert=True)

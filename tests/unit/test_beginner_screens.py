@@ -19,7 +19,7 @@ from muallim.application.use_cases.progress import LessonProgress, Progress
 from muallim.application.use_cases.recitation import RecitationResult
 from muallim.domain.assessment import assess
 from muallim.domain.attempt import Attempt
-from muallim.domain.curriculum import Curriculum, ItemKind, Lesson
+from muallim.domain.curriculum import Curriculum, ItemKind, Lesson, unit_title
 from muallim.domain.policy import GradingPolicy, Verdict
 from muallim.domain.quiz import QuizError, next_pick
 from muallim.presentation.telegram import callbacks as cb
@@ -89,16 +89,19 @@ def test_voice_on_rule_text_points_to_next_button() -> None:
 
 
 # ---------- тексты не обещают лишнего (FR-49, FR-50, второй круг) ----------
-def test_rule_card_does_not_promise_reading() -> None:
-    assert "к чтению" not in texts.CARD_RULE
+def test_rule_card_does_not_promise_reading(curriculum: Curriculum) -> None:
+    rules = [i for les in curriculum.lessons for i in les.items if i.kind is ItemKind.RULE]
+    for item in rules:
+        s = screens.card(curriculum, item, has_audio=False, is_teacher=False)
+        assert "к чтению" not in s.caption, item.id
 
 
 def test_wrong_quiz_answer_moves_on_to_next_question() -> None:
     """Ответ уже показан в цвете — «попробуй ещё» не к чему; текст называет кнопку дальше
     (с ADR-0066 — «▶️ Дальше», буква вернётся сама через пару вопросов)."""
-    assert "попробуй ещё" not in texts.QUIZ_WRONG.casefold()
+    assert "попробуй ещё" not in texts.QUIZ_WRONG_HEAR.casefold()
     button = texts.QUIZ_NEXT.split(" ", 1)[-1].casefold()
-    assert button in texts.QUIZ_WRONG.casefold()
+    assert button in texts.QUIZ_WRONG_HEAR.casefold()
 
 
 def test_send_voice_hint_does_not_point_down() -> None:
@@ -177,7 +180,8 @@ def test_quiz_lock_names_the_lesson_that_opens_it(curriculum: Curriculum) -> Non
     opens = _quiz_opens_at(curriculum)
     assert "{lesson}" in texts.QUIZ_LOCKED
     s = screens.quiz_unavailable(curriculum, _progress(curriculum))
-    assert escape(opens.title) in s.caption
+    assert escape(unit_title(opens)) in s.caption  # «ر», без русского названия буквы
+    assert "· Ра" not in s.caption
     assert "урок 3" not in s.caption
 
 

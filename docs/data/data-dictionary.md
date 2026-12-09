@@ -53,7 +53,7 @@
 | Поле | Тип | Описание | Кат. |
 |---|---|---|---|
 | `learner_id` | UUID, PK → learners, CASCADE | чьи настройки | 🟡 |
-| `how_to_read` | varchar(16), CHECK, по умолч. `spoiler` | «🔤 Как читается»: `spoiler` «Закрыта» / `shown` «Видна сразу» / `hidden` «Не показывать» (ADR-0029) | 🟢 |
+| `how_to_read` | varchar(16), CHECK, по умолч. `spoiler` | не используется с 2026-12-01 (ADR-0096: настройки «Как читается» и подписей нет); раньше `spoiler` / `shown` / `hidden` (ADR-0029); удалить колонку — миграцией, решение человека | 🟢 |
 | `auto_reference` | bool, по умолч. false | присылать эталон голосовым перед карточкой (В5) | 🟢 |
 | `daily_opening` | bool, по умолч. true | не используется с ADR-0089 (начало занятия убрано); колонку удалить отдельной миграцией, TD-FN-173 | 🟢 |
 | `large_font` | bool, по умолч. false | крупный шрифт картинок (ADR-0059) | 🟢 |
@@ -216,7 +216,7 @@
 - `sura_reading_ayahs.outcome` ∈ clean / pronunciation / forgot_part / skipped / not_reached / again (CHECK `ck_sura_reading_ayahs_outcome_values`; again — с миграции 0016, откат превращает его в pronunciation и удаляет `model_output`).
 - Уникально: `detected_errors(attempt_id, ordinal)`; `learner_reports(attempt_id, learner_id)` — одна жалоба ученика на попытку.
 - `annotations.detected_error_id` удалено миграцией 0007.
-- `learner_settings` (миграция 0008): `how_to_read` ∈ spoiler / shown / hidden; `reminder_minute` NULL или 0…1439; `utc_offset_min` −720…840; одна строка на ученика (PK `learner_id`).
+- `learner_settings` (миграция 0008): `how_to_read` ∈ spoiler / shown / hidden (не используется, ADR-0096); `reminder_minute` NULL или 0…1439; `utc_offset_min` −720…840; одна строка на ученика (PK `learner_id`).
 
 ## `learner_reports` — жалобы «бот ошибся» (ADR-0020)
 | Поле | Тип | Описание |
@@ -239,9 +239,9 @@
 | `learner_id` | UUID → learners, CASCADE | удаляется вместе с учеником |
 | `round_no` | int | номер раунда ученика (1, 2, …); `UNIQUE (learner_id, round_no, position)` — одно место, один вопрос |
 | `position` | smallint ≥ 1 | место в раунде (1–10, `QUIZ_ROUND`) |
-| `step` | smallint 1–3 | ступень: 1 — узнаю (кириллица), 2 — слышу (🔊 → арабский слог), 3 — читаю голосом |
+| `step` | smallint 1–3 | ступень: 2 — слышу (🔊 → арабский слог), 3 — читаю голосом; 1 — узнаю (кириллица) — только в строках правила `v2`, с `v3` её нет (ADR-0096) |
 | `letter_id` | varchar(32) | буква — id головной карточки урока (`L007-05` = ت); для профиля ошибок по буквам (модель усвоения отложена в докторантуру, ADR-0078) |
-| `item_id` | varchar(32) | что было на экране: слог (`L007-03`) на ступенях 1–2, строка буквы на 3 |
+| `item_id` | varchar(32) | что было на экране: слог (`L007-03`) на ступенях 1–2 (с `v3` — 2), строка буквы на 3 |
 | `vowel` | smallint 0–2 | огласовка: 0 фатха, 1 кясра, 2 дамма |
 | `options` | JSON | варианты в том порядке, как показаны; на ступени 3 — пусто |
 | `answer` | smallint | индекс верного варианта; на ступени 3 — −1 |
@@ -252,7 +252,7 @@
 | `shown_at` | timestamptz | когда показан |
 | `answered_at` | timestamptz, NULL | когда ответил; время ответа = `answered_at − shown_at` |
 | `curriculum_version` | varchar(32) | версия программы при показе |
-| `rule` | varchar(8) | версия правила отбора (`v2` — ADR-0066) |
+| `rule` | varchar(8) | версия правила отбора (`v2` — ADR-0066; `v3` с 2026-12-01 — без ступени ①, ADR-0096) |
 
 ## `sura_readings` — чтения сур целиком и наизусть (FR-57…FR-60, ADR-0076, миграция 0010)
 Одна строка — одно голосовое со всей сурой. Подробности — в трёх таблицах ниже (по аятам, кускам записи,

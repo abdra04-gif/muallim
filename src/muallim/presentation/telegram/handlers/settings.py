@@ -34,9 +34,6 @@ async def cb_settings(
     callback_data: ShowSettings | None = None,
 ) -> None:
     page = callback_data.page if callback_data is not None else ""
-    if page == "hint":  # заголовок «🔤 Как читается:» — объяснение (TD-FN-93 п. 5)
-        await cb.answer(texts.HOW_TO_READ_HINT, show_alert=True)
-        return
     await screen_state.menu(learner)  # не карточка: голосовое здесь не оценивается
     if msg := message_of(cb):
         await drop_sound(display, msg)

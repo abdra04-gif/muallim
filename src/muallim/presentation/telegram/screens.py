@@ -20,13 +20,10 @@ from aiogram.utils.keyboard import InlineKeyboardBuilder
 from muallim.application.breakdown import VOWEL_KINDS, Breakdown, ErrorGroup, Place
 from muallim.application.ports.reading import AyahSyllables
 from muallim.application.ports.storage import ArticulationVideoLibrary
-from muallim.application.transcription import as_text, plain
 from muallim.application.use_cases.progress import LessonStatus, Progress
 from muallim.application.use_cases.quiz import QuizOverview, QuizRest, QuizResult, QuizView
-from muallim.application.use_cases.reading import CardReading
 from muallim.application.use_cases.recitation import RecitationResult
 from muallim.application.use_cases.sura import SuraReadingResult
-from muallim.domain import arabic
 from muallim.domain.assessment import ErrorKind
 from muallim.domain.card_check import in_book
 from muallim.domain.curriculum import (
@@ -35,6 +32,7 @@ from muallim.domain.curriculum import (
     Lesson,
     LessonItem,
     Page,
+    lesson_label,
     lesson_letter,
     letters_before,
     page_title,
@@ -46,7 +44,6 @@ from muallim.domain.quiz import QUIZ_ROUND, RoundSummary, Step, first_quiz_lesso
 from muallim.domain.settings import (
     ASK_OFFSET_HOURS,
     REMINDER_HOURS,
-    HowToRead,
     LearnerSettings,
     local_minute,
 )
@@ -348,7 +345,6 @@ def card(
     item: LessonItem,
     has_audio: bool,
     is_teacher: bool,
-    reading: CardReading | None = None,  # не используется: транскрипция — plain на картинке
     *,
     view: LearnerSettings | None = None,
     videos: ArticulationVideoLibrary | None = None,
@@ -356,15 +352,14 @@ def card(
     sura_errors: int | None = None,
     lesson_video: str | None = None,
 ) -> Screen:
-    """``sura_errors`` — аят из списка ошибок суры: «📋 К ошибкам суры» (автор 2026-11-08).
+    """Карточка шага. Русской записи звука нет ни в тексте, ни на картинке (автор 2026-12-01):
+    ни «как читается», ни названий букв; тексты правил программы пока не показываются.
 
+    ``sura_errors`` — аят из списка ошибок суры: «📋 К ошибкам суры» (автор 2026-11-08).
     ``lesson_video`` — ссылка на видеоурок (``lesson_links.yaml``): на карточках алфавита —
     кнопка «🎬 Видео: арабский алфавит» (автор 2026-11-21, ADR-0089).
-
-    ``view`` — настройки ученика: «Как читается» и крупный шрифт (FR-51).
-
-    ``videos`` — ролики «🎬 Как произносить» (FR-56, ADR-0074): есть ролик для текста карточки —
-    кнопка ролика вместо 🔊 (решение автора: где есть ролик — только ролик).
+    ``view`` — настройки ученика: крупный шрифт (FR-51).
+    ``videos`` — не используется: роликов «Как произносить» нет (в кадрах русская транскрипция).
     ``syllables`` — аяты по слогам (FR-61, ADR-0077): аят урока «Суры» рисуется клетками-слогами."""
     view = view or LearnerSettings()
     lesson, i = curriculum.locate(item.id)
@@ -374,52 +369,30 @@ def card(
     known = letters_before(curriculum, lesson.id)
     if i == 0 and lesson.section == "letter":
         parts.append(_new_letter(curriculum, lesson, known))
-    # простой кириллицей по словам, как в разборе (audience.md: значков х̣ с̣ новичок не читает)
-    shown = (
-        " ".join(plain(word, curriculum.lexicon) for word in item.text.split())
-        if item.is_checkable and view.how_to_read is not HowToRead.HIDDEN
-        else ""
-    )
-    image = _card_image(lesson, item, (k, len(page.items)), view.large_font, syllables, shown=shown)
+    image = _card_image(lesson, item, (k, len(page.items)), view.large_font, syllables)
     if image is None:
         parts.append(f"<b>{escape(item.text)}</b>")
-    if item.kind is ItemKind.RULE:  # первый абзац; целиком — в «📖 Подробнее»
-        first, *rest = item.tip.split("\n", maxsplit=1)
-        parts.append(texts.CARD_RULE.format(title=escape(item.name), body=escape(first)))
-        parts += [texts.CARD_RULE_MORE] * bool(rest)
-        parts += [texts.CARD_READ] * item.is_checkable  # прочитал правило — сразу проверь
+    if item.kind is ItemKind.RULE:  # текст правила не показывается: пример и кнопки
+        parts.append(texts.CARD_READ if item.is_checkable else texts.CARD_SAMPLE)
     elif item.kind is ItemKind.SAMPLE:
         parts.append(texts.CARD_SAMPLE)
     elif item.kind is ItemKind.ALPHABET:
-        names = "\n".join(  # LRM: строка слева направо, буква не уезжает вправо (bidi)
-            f"\u200e{letter} — {escape(name)}"
-            for letter, name in zip(item.text.split(), item.name.split(" · "), strict=False)
-        )
-        parts.append(texts.CARD_ALPHABET.format(names=names))
+        parts.append(texts.CARD_ALPHABET)
     else:
-        if item.kind in (ItemKind.LETTER, ItemKind.SYLLABLE):
-            info = (
-                texts.CARD_SYLLABLE_INFO
-                if item.kind is ItemKind.SYLLABLE
-                else texts.CARD_LETTER_INFO
-            )
-            parts.append(info.format(name=escape(item.name), sound=escape(item.sound)))
         if item.note and not item.note.startswith(("фраза", "сура", "басмала", "слог")):
             parts.append(texts.CARD_NOTE.format(note=escape(item.note)))
         parts.append(
             texts.CARD_READ_SYLLABLE if item.kind is ItemKind.SYLLABLE else texts.CARD_READ
         )
-    if item.quran:  # подсказка, «Как читается» и книга — в «📖 Углублённо» (ADR-0082)
+    if item.quran:  # книга — в «📖 Подробнее» (ADR-0082)
         parts.append("<i>" + texts.CARD_QURAN.format(ref=item.quran) + "</i>")
 
-    video = card_video(videos, item)
-    kb = _card_keyboard(curriculum, item, has_audio, is_teacher, video=video)
+    kb = _card_keyboard(curriculum, item, has_audio, is_teacher)
     if lesson_video is not None and item.kind is ItemKind.ALPHABET:
         kb = _with_link(kb, texts.ALPHABET_VIDEO_BUTTON, lesson_video)
     if sura_errors is not None:
         kb = _with_sura_errors(kb, sura_errors)
     key = f"card:{item.id}:{curriculum.version}" + (":large" if view.large_font else "")
-    key += ":r" if shown else ""
     return Screen("\n\n".join(parts), kb, image, key)
 
 
@@ -437,32 +410,16 @@ def _with_sura_errors(kb: InlineKeyboardMarkup, sura: int) -> InlineKeyboardMark
     return InlineKeyboardMarkup(inline_keyboard=[[back], *kb.inline_keyboard])
 
 
-def card_video(videos: ArticulationVideoLibrary | None, item: LessonItem) -> str | None:
-    """Ключ ролика «🎬 Как произносить» для текста карточки (ADR-0074); None — ролика нет."""
-    return videos.for_text(item.text) if videos is not None else None
-
-
 def _card_keyboard(
-    curriculum: Curriculum,
-    item: LessonItem,
-    has_audio: bool,
-    is_teacher: bool,
-    *,
-    video: str | None = None,
+    curriculum: Curriculum, item: LessonItem, has_audio: bool, is_teacher: bool
 ) -> InlineKeyboardMarkup:
-    """Кнопки карточки (ADR-0082): «🔊 или 🎬» + «📖 Углублённо», навигация с 🏠.
-
-    ``video`` — ключ ролика «🎬» рядом с 🔊 (FR-56, ADR-0074)."""
+    """Кнопки карточки (ADR-0082): «🔊» + «📖 Подробнее», навигация с 🏠. Кнопки ролика нет."""
     lesson, _ = curriculum.locate(item.id)
     kb = InlineKeyboardBuilder()
-    if has_audio:  # 🔊 и 🎬 — оба, если есть (автор 2026-11-08: везде одинаково)
+    if has_audio:
         kb.button(text=texts.LISTEN_BUTTON, callback_data=Listen(item_id=item.id))
-    if video is not None:
-        kb.button(
-            text=texts.VIDEO_BUTTON, callback_data=Watch(v=video, src="card", item_id=item.id)
-        )
     kb.button(text=texts.DEEP_BUTTON, callback_data=Deep(item_id=item.id))
-    rows: list[int] = [1 + has_audio + (video is not None)]
+    rows: list[int] = [1 + has_audio]
     if is_teacher and item.kind is not ItemKind.ALPHABET:  # учитель озвучивает и правило
         kb.button(text=texts.RECORD_BUTTON, callback_data=RecordReference(item_id=item.id))
         rows.append(1)
@@ -479,7 +436,6 @@ def _card_keyboard(
 def deep(
     curriculum: Curriculum,
     item: LessonItem,
-    reading: CardReading | None = None,
     *,
     view: LearnerSettings | None = None,
     video_url: str | None = None,
@@ -487,21 +443,11 @@ def deep(
 ) -> Screen:
     """``book_page`` — есть картинка страницы книги: кнопка «📄 Страница книги».
 
-    «📖 Подробнее» (ADR-0082): подсказка, «Как читается» (по настройке), страница книги,
-    видеоурок (URL-кнопка), шпаргалка букв; «◀️ К уроку» — на карточку. Текст без картинки."""
-    view = view or LearnerSettings()
+    «📖 Подробнее» (ADR-0082): страница книги, видеоурок (URL-кнопка), шпаргалка букв;
+    «◀️ К уроку» — на карточку. Подсказки программы и «Как читается» не показываются (автор
+    2026-12-01); ``view`` не влияет. Текст без картинки."""
     lesson, _ = curriculum.locate(item.id)
-    parts = [texts.DEEP_HEAD.format(lesson=escape(lesson.title))]
-    if item.tip:
-        parts.append(texts.DEEP_TIP.format(tip=escape(item.tip)))
-    if reading is not None and reading.reading and view.how_to_read is not HowToRead.HIDDEN:
-        legend = "".join(f"\n<i>{escape(line)}</i>" for line in reading.legend)
-        line = (
-            texts.CARD_HOW_TO_READ_SHOWN
-            if view.how_to_read is HowToRead.SHOWN
-            else texts.CARD_HOW_TO_READ
-        )
-        parts.append(line.format(reading=escape(as_text(reading.reading)), legend=legend))
+    parts = [texts.DEEP_HEAD.format(lesson=escape(unit_title(lesson)))]
     if item.source is not None and item.source.page is not None:
         parts.append("<i>" + texts.CARD_BOOK.format(page=item.source.page) + "</i>")
     kb = InlineKeyboardBuilder()
@@ -532,10 +478,7 @@ def book_page(item: LessonItem, page: int, image: bytes) -> Screen:
 
 def _new_letter(curriculum: Curriculum, lesson: Lesson, known: Sequence[LessonItem]) -> str:
     """«Новая буква: X · уже знаешь: …» на первом шаге урока буквы (ADR-0062 п. 7)."""
-    head = next((it for it in lesson.items if it.kind is ItemKind.LETTER), None)
-    line = texts.NEW_LETTER.format(
-        letter=_letter_shown(lesson), name=escape(head.name if head else "")
-    )
+    line = texts.NEW_LETTER.format(letter=_letter_shown(lesson))
     if known:
         letters = " ".join(_letter_shown(curriculum.locate(it.id)[0]) for it in known)
         line += "\n" + texts.ALREADY_KNOW.format(letters=letters)
@@ -551,32 +494,27 @@ def _card_image(
     position: tuple[int, int],
     large: bool = False,
     syllables: AyahSyllables | None = None,
-    *,
-    shown: str = "",
 ) -> bytes | None:
     """``large`` — «Крупный шрифт»: крупнее строка карточки и правила (ADR-0061).
 
-    Аят урока «Суры» с разбором на слоги — клетками-слогами (ADR-0077); остальные строки — тоже
-    клетками с подписью, если транскрипция не выключена; иначе — строка целиком."""
+    Аят урока «Суры» с разбором на слоги — клетками-слогами без подписей (ADR-0077; русской записи
+    звука нет, автор 2026-12-01); остальное — арабская строка целиком."""
     if not render.available():
         return None
     scale = render.LARGE_SCALE if large else 1.0
     cells = syllables.for_text(item.text) if syllables is not None else None
-    ayah = lesson.section == "sura" and bool(item.quran)
-    # под каждым слогом — как он читается (автор 2026-11-08), буква урока красная; аят суры —
-    # клетками всегда (ADR-0077), остальное — если транскрипция не выключена
-    if cells is not None and (ayah or (shown and item.kind not in _WHOLE_PICTURE)):
-        number = ayah_number(lesson, item) if ayah else None  # номер в кружке — только в сурах
-        return render.ayah(cells, number, position, scale, () if ayah else lesson.accent)
+    if cells is not None and lesson.section == "sura" and item.quran:
+        quiet = tuple(tuple(replace(cell, sound="") for cell in word) for word in cells)
+        return render.ayah(quiet, ayah_number(lesson, item), position, scale, ())
     if item.kind is ItemKind.ALPHABET:
         return render.letters(item.text)
     if item.kind in (ItemKind.RULE, ItemKind.SAMPLE):
-        return render.rule(item.text, scale, shown)
+        return render.rule(item.text, scale)
     if item.kind is ItemKind.LETTER and (letter := _letter_shown(lesson)):
         zone = articulation_zone(letter)
         zones = [(texts.ZONES[z.value], z is zone) for z in Zone] if zone else []
         return render.letter_forms(letter, item.text, texts.LETTER_FORMS, zones)
-    return render.card(item.text, lesson.accent, position, scale, shown)
+    return render.card(item.text, lesson.accent, position, scale)
 
 
 def _nav(kb: InlineKeyboardBuilder, curriculum: Curriculum, item: LessonItem) -> list[int]:
@@ -737,15 +675,12 @@ def result(
         if (hidden := len(groups) - max(legend, shown)) > 0:
             blocks.append(texts.MORE_NOT_SHOWN.format(n=hidden))
     blocks.append(unread)
-    after = card_video(videos, r.item)
     listen = has_audio  # 🔊 есть и рядом с роликом (автор 2026-11-08)
     if groups or unread or wrong:
         blocks.append(texts.PLAN_LISTEN if listen else texts.PLAN_READ)
     limit = MESSAGE_LIMIT if wrong else CAPTION_LIMIT  # со слогами картинки нет
     caption, details = _split_caption([b for b in blocks if b], limit)
-    keyboard = _result_keyboard(
-        curriculum, r, lesson, has_audio, after=after, sura_errors=sura_errors
-    )
+    keyboard = _result_keyboard(curriculum, r, lesson, has_audio, sura_errors=sura_errors)
     return Screen(caption, keyboard, image, details=details)
 
 
@@ -806,9 +741,8 @@ _MADD_POINTS: Final = {
 
 
 def _letter_head(curriculum: Curriculum, letter: str, *, lesson_letter: bool = False) -> str:
-    name = curriculum.lexicon.consonants.get(arabic.phoneme_of(letter), ("", ""))[0] or letter
     template = texts.HEAD_LESSON_LETTER if lesson_letter else texts.HEAD_LETTER
-    return template.format(letter=letter, name=name)
+    return template.format(letter=letter)
 
 
 def _group_text(curriculum: Curriculum, g: ErrorGroup) -> str:
@@ -821,7 +755,7 @@ def _group_text(curriculum: Curriculum, g: ErrorGroup) -> str:
         return _MADD_POINTS[g.kind].format(head=head, need=need, heard=heard)
     if g.kind in VOWEL_KINDS:
         sign = g.expected or g.heard
-        name = curriculum.lexicon.vowels.get(sign, sign).split(" (", maxsplit=1)[0]
+        name = re.split(r" \(| — ", curriculum.lexicon.vowels.get(sign, sign))[0]
         if not g.carrier:
             head = texts.HEAD_SIGN.format(vowel_name=name)
         else:
@@ -857,8 +791,7 @@ def _group_point(curriculum: Curriculum, n: int, g: ErrorGroup) -> str:
 
 def _words(places: Sequence[Place]) -> str:
     return texts.WORDS_SEPARATOR.join(
-        texts.POINT_WORD.format(word=escape(p.word_text), reading=escape(p.word_reading))
-        for p in places
+        texts.POINT_WORD.format(word=escape(p.word_text)) for p in places
     )
 
 
@@ -868,10 +801,7 @@ def _unread_line(curriculum: Curriculum, text: str, breakdown: Breakdown) -> str
     if not breakdown.unread or breakdown.unread[0] >= len(words):
         return ""
     word = words[breakdown.unread[0]]
-    reading = plain(word, curriculum.lexicon)
-    return texts.RESULT_UNREAD.format(
-        word=texts.POINT_WORD.format(word=escape(word), reading=escape(reading))
-    )
+    return texts.RESULT_UNREAD.format(word=texts.POINT_WORD.format(word=escape(word)))
 
 
 def _split_caption(blocks: Sequence[str], limit: int = CAPTION_LIMIT) -> tuple[str, str]:
@@ -905,21 +835,14 @@ def _result_keyboard(
     lesson: Lesson,
     has_audio: bool,
     *,
-    after: str | None = None,
     sura_errors: int | None = None,
 ) -> InlineKeyboardMarkup:
-    """``after`` — ролик карточки (вместо 🔊). Роликов к ошибкам разбора нет: ролики — только
-    на карточках алфавита (решение автора 2026-10-25, ADR-0074)."""
+    """Кнопки результата; роликов нет (автор 2026-12-01: в кадрах русская транскрипция)."""
     kb = InlineKeyboardBuilder()
     item_id = r.item.id
-    top = 0  # 🔊, 🎬 и при ошибках «📖 Подробнее» — один ряд (ADR-0082)
+    top = 0  # 🔊 и при ошибках «📖 Подробнее» — один ряд (ADR-0082)
     if has_audio:
         kb.button(text=texts.LISTEN_BUTTON, callback_data=Listen(item_id=item_id))
-        top += 1
-    if after is not None:
-        kb.button(
-            text=texts.VIDEO_BUTTON, callback_data=Watch(v=after, src="after", item_id=item_id)
-        )
         top += 1
     if r.attempt.assessment.errors:
         kb.button(text=texts.DEEP_BUTTON, callback_data=Deep(item_id=item_id))
@@ -961,7 +884,7 @@ def progress(curriculum: Curriculum, p: Progress, quiz: QuizOverview | None = No
     shown = [lp for lp in p.lessons if lp.total and lp.status is not LessonStatus.NEW]
     for lp in shown:
         line = (
-            f"{_ICON[lp.status]} {escape(lp.lesson.title)} "
+            f"{_ICON[lp.status]} {escape(lesson_label(lp.lesson))} "
             f"{views.bar(lp.percent)} {lp.mastered}/{lp.total}"
         )
         if lp.weak:
@@ -1038,14 +961,6 @@ def _back_to_settings(kb: InlineKeyboardBuilder) -> None:
 def settings(s: LearnerSettings) -> Screen:
     """⚙️ Настройки (FR-51): одно окно, нажатие ставит значение и перерисовывает экран."""
     kb = InlineKeyboardBuilder()
-    kb.button(text=texts.SETTING_HOW_TO_READ, callback_data=ShowSettings(page="hint"))
-    for option in HowToRead:
-        label = texts.HOW_TO_READ_OPTIONS[option.value]
-        chosen = option is s.how_to_read
-        kb.button(
-            text=texts.SETTING_CHOSEN.format(label=label) if chosen else label,
-            callback_data=ChangeSetting(name="how_to_read", value=option.value),
-        )
     toggles = (("large_font", texts.SETTING_LARGE_FONT, s.large_font),)
     for name, label, on in toggles:
         kb.button(
@@ -1194,9 +1109,7 @@ def letters_sheet(
     listen = 0
     for head in known:
         letter = _letter_shown(curriculum.locate(head.id)[0])
-        lines.append(
-            texts.SHEET_LINE.format(letter=letter, name=escape(head.name), sound=escape(head.sound))
-        )
+        lines.append(texts.SHEET_LINE.format(letter=letter))
         if head.id in audio:
             kb.button(text=f"🔊 {letter}", callback_data=Listen(item_id=head.id))
             listen += 1
@@ -1210,8 +1123,8 @@ def letters_sheet(
 
 
 def quiz(view: QuizView) -> Screen:
-    """Вопрос закрепления (ADR-0066): ① картинка слога и варианты кириллицей; ② 🔊 и арабские
-    слоги, сам слог не показан; ③ строка буквы — прочитать голосом."""
+    """Вопрос закрепления (ADR-0066): ② 🔊 и арабские
+    слоги, сам слог не показан; ③ строка буквы — прочитать голосом (ступени ① нет, 2026-12-01)."""
     q = view.question
     header = texts.QUIZ_HEADER.format(
         position=view.position, total=QUIZ_ROUND, correct=view.correct_so_far
@@ -1228,7 +1141,7 @@ def quiz(view: QuizView) -> Screen:
     if q.step == Step.HEAR:
         kb.adjust(1, 2, 2, 1, 1)
         return Screen(f"{header}\n\n{texts.QUIZ_HEAR_ASK}", kb.as_markup())
-    ask = texts.QUIZ_ASK if q.step == Step.RECOGNIZE else texts.QUIZ_READ_ASK
+    ask = texts.QUIZ_READ_ASK
     kb.adjust(*((2, 2) if q.options else ()), *((1,) if skip else ()), 1)
     image = render.card(q.prompt, set(), (0, 1)) if render.available() else None
     body = ask if image else f"<b>{escape(q.prompt)}</b>\n\n{ask}"
@@ -1259,8 +1172,9 @@ def quiz_answer(result: QuizResult) -> Screen:
     picked = result.picked if result.picked is not None else -1
     right = q.options[q.answer] if q.options else ""
     shown = q.options[picked] if 0 <= picked < len(q.options) else ""
-    template = texts.QUIZ_WRONG_HEAR if q.step == Step.HEAR else texts.QUIZ_WRONG
-    caption = template.format(prompt=escape(q.prompt), answer=escape(right), picked=escape(shown))
+    caption = texts.QUIZ_WRONG_HEAR.format(
+        prompt=escape(q.prompt), answer=escape(right), picked=escape(shown)
+    )
     kb = InlineKeyboardBuilder()
     for k, option in enumerate(q.options):
         style = (
@@ -1272,10 +1186,7 @@ def quiz_answer(result: QuizResult) -> Screen:
         kb.button(text=texts.QUIZ_NEXT, callback_data=Quiz(), style=ButtonStyle.PRIMARY)
     _home_row(kb)
     kb.adjust(*((2, 2) if q.options else ()), 1, 1, 1)
-    image = None
-    if q.step == Step.RECOGNIZE and render.available():
-        image = render.card(q.prompt, set(), (0, 1))
-    return Screen(caption, kb.as_markup(), image, f"quiz:{q.item_id}" if image else "")
+    return Screen(caption, kb.as_markup())
 
 
 def quiz_summary(curriculum: Curriculum, summary: RoundSummary) -> Screen:
@@ -1301,7 +1212,7 @@ def quiz_summary(curriculum: Curriculum, summary: RoundSummary) -> Screen:
 
 def quiz_rest(rest: QuizRest) -> Screen:
     """«На сегодня всё»: буквы ждут срока повторения (ADR-0066) — вместо однообразных кругов."""
-    lines = [texts.QUIZ_REST]
+    lines = [texts.QUIZ_PAUSED if rest.paused else texts.QUIZ_REST]
     if rest.letters:
         lines.append(texts.QUIZ_CONFIDENT.format(n=rest.confident, total=rest.letters))
     kb = InlineKeyboardBuilder()
@@ -1348,7 +1259,7 @@ def quiz_unavailable(curriculum: Curriculum, progress: Progress) -> Screen:
     here = curriculum.locate(item.id)[0]
     if opens is None or here.number >= opens.number:
         return Screen(texts.QUIZ_LOCKED_MORE, kb.as_markup())
-    return Screen(texts.QUIZ_LOCKED.format(lesson=escape(opens.title)), kb.as_markup())
+    return Screen(texts.QUIZ_LOCKED.format(lesson=escape(unit_title(opens))), kb.as_markup())
 
 
 # ---------- сура целиком и наизусть (FR-57, FR-59, ADR-0076) ----------
