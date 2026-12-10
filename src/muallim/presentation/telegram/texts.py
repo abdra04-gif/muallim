@@ -199,6 +199,7 @@ BOOK_PAGE_BUTTON = "📄 Страница книги"
 BOOK_PAGE_CAPTION = "📖 Книга, с. {page}"
 DEEP_VIDEO_BUTTON = "🎥 Видеоурок на YouTube"
 ALPHABET_VIDEO_BUTTON = "🎬 Видео: арабский алфавит · 5 мин"  # Абу Ясин; автор 2026-11-21
+LETTER_VIDEO_BUTTON = "🎬 Видеоурок по этой букве"  # @Myallim_sani, ADR-0097
 DEEP_BACK_BUTTON = "◀️ К уроку"
 CARD_READ_SYLLABLE = "🎙 Скажи этот слог и отправь голосовое — я проверю."
 CARD_ALPHABET = (
@@ -262,7 +263,6 @@ SIGNS = (
 )
 # Шпаргалка букв и «новая буква» (FR-52, ADR-0062 п. 7). ЧЕРНОВИК агента 2026-10-21 — утвердить
 # автору. SHEET_LINE: {letter} — буква, {name} — название, {sound} — как читается с огласовками.
-SHEET_BUTTON = "📋 Шпаргалка букв"
 LETTERS_SHEET = "📋 <b>Шпаргалка: буквы, которые уже прошли</b>\n🔊 — послушать букву.\n"
 SHEET_LINE = "{letter}"
 NEW_LETTER = "🆕 Новая буква: <b>{letter}</b>"

@@ -62,7 +62,6 @@ from muallim.presentation.telegram.callbacks import (
     Help,
     Home,
     Lessons,
-    LettersSheet,
     Listen,
     Noop,
     PageOpen,
@@ -194,7 +193,7 @@ def home(curriculum: Curriculum, progress: Progress, quiz_waiting: int = 0) -> S
     page = curriculum.page_of(item.id)[0]
     kb = InlineKeyboardBuilder()
     if fresh:  # новичок — скан первой страницы (урок = страница, ADR-0084; автор 2026-11-21)
-        kb.button(text=texts.START_BUTTON, callback_data=PageOpen(n=page.number))
+        kb.button(text=texts.START_BUTTON, callback_data=GoItem(item_id=item.id))
     else:
         kb.button(
             text=texts.HOME_CONTINUE.format(n=pages.index(page) + 1),
@@ -274,8 +273,7 @@ def voice_on_home(curriculum: Curriculum, progress: Progress) -> Screen:
     """Голосовое, когда урок не открыт: попытку не пишем, кнопка — на карточку курсора
     (новичку — на скан первой страницы, как «Начать» на главной, ADR-0089)."""
     item = progress.continue_item or curriculum.first_item()
-    fresh = progress.attempts_total == 0 and item == curriculum.first_item()
-    start = PageOpen(n=curriculum.page_of(item.id)[0].number) if fresh else GoItem(item_id=item.id)
+    start = GoItem(item_id=item.id)
     kb = InlineKeyboardBuilder()
     kb.button(text=texts.CONTINUE_BUTTON.format(title=where(curriculum, item)), callback_data=start)
     return Screen(texts.VOICE_ON_HOME, kb.as_markup())
@@ -372,7 +370,9 @@ def card(
     image = _card_image(lesson, item, (k, len(page.items)), view.large_font, syllables)
     if image is None:
         parts.append(f"<b>{escape(item.text)}</b>")
-    if item.kind is ItemKind.RULE:  # текст правила не показывается: пример и кнопки
+    if lesson.section == "alphabet":  # весь алфавит — одним экраном (автор 2026-12-11)
+        parts.append(texts.CARD_ALPHABET)
+    elif item.kind is ItemKind.RULE:  # текст правила не показывается: пример и кнопки
         parts.append(texts.CARD_READ if item.is_checkable else texts.CARD_SAMPLE)
     elif item.kind is ItemKind.SAMPLE:
         parts.append(texts.CARD_SAMPLE)
@@ -388,8 +388,13 @@ def card(
         parts.append("<i>" + texts.CARD_QURAN.format(ref=item.quran) + "</i>")
 
     kb = _card_keyboard(curriculum, item, has_audio, is_teacher)
-    if lesson_video is not None and item.kind is ItemKind.ALPHABET:
-        kb = _with_link(kb, texts.ALPHABET_VIDEO_BUTTON, lesson_video)
+    if lesson_video is not None and lesson.section in ("alphabet", "letter"):
+        button = (
+            texts.ALPHABET_VIDEO_BUTTON
+            if lesson.section == "alphabet"
+            else texts.LETTER_VIDEO_BUTTON
+        )
+        kb = _with_link(kb, button, lesson_video)
     if sura_errors is not None:
         kb = _with_sura_errors(kb, sura_errors)
     key = f"card:{item.id}:{curriculum.version}" + (":large" if view.large_font else "")
@@ -456,11 +461,6 @@ def deep(
         kb.button(text=texts.BOOK_PAGE_BUTTON, callback_data=BookPage(page=page, item_id=item.id))
     if video_url:
         kb.button(text=texts.DEEP_VIDEO_BUTTON, url=video_url)
-    if letters_before(curriculum, lesson.id):  # шпаргалка букв, пройденных до урока (FR-52)
-        kb.button(
-            text=texts.SHEET_BUTTON,
-            callback_data=LettersSheet(lesson_id=lesson.id, item_id=item.id),
-        )
     kb.button(text=texts.DEEP_BACK_BUTTON, callback_data=GoItem(item_id=item.id))
     kb.button(text=texts.HOME_BUTTON, callback_data=Home())
     kb.adjust(*[1] * (len(list(kb.buttons)) - 2), 2)  # «◀️ К уроку · 🏠» — последним рядом
@@ -506,8 +506,11 @@ def _card_image(
     if cells is not None and lesson.section == "sura" and item.quran:
         quiet = tuple(tuple(replace(cell, sound="") for cell in word) for word in cells)
         return render.ayah(quiet, ayah_number(lesson, item), position, scale, ())
-    if item.kind is ItemKind.ALPHABET:
-        return render.letters(item.text)
+    if lesson.section == "alphabet":
+        table = [
+            ch for it in lesson.items if it.kind is ItemKind.ALPHABET for ch in it.text.split()
+        ]
+        return render.letters_table(table)
     if item.kind in (ItemKind.RULE, ItemKind.SAMPLE):
         return render.rule(item.text, scale)
     if item.kind is ItemKind.LETTER and (letter := _letter_shown(lesson)):
@@ -520,14 +523,23 @@ def _card_image(
 def _nav(kb: InlineKeyboardBuilder, curriculum: Curriculum, item: LessonItem) -> list[int]:
     """Один ряд «◀️ Назад · 🏠 · ▶️ Дальше» на любом шаге (автор 2026-11-08): назад и вперёд
     переходят и через границу урока, коротко, без названия урока; счёт шагов — в заголовке."""
-    previous = curriculum.previous_item(item.id)
-    following = curriculum.next_item(item.id)
+    previous, following = _around(curriculum, item)
     if previous is not None:
         kb.button(text=texts.BACK_BUTTON, callback_data=GoItem(item_id=previous.id))
     kb.button(text=texts.HOME_BUTTON, callback_data=Home())
     if following is not None:
         kb.button(text=texts.NEXT_BUTTON, callback_data=_forward(curriculum, item, following))
     return [1 + (previous is not None) + (following is not None)]
+
+
+def _around(
+    curriculum: Curriculum, item: LessonItem
+) -> tuple[LessonItem | None, LessonItem | None]:
+    """Соседи шага; алфавит (с. 10) — один экран: его строки пропускаются."""
+    lesson = curriculum.locate(item.id)[0]
+    if lesson.section != "alphabet":
+        return curriculum.previous_item(item.id), curriculum.next_item(item.id)
+    return curriculum.previous_item(lesson.items[0].id), curriculum.next_item(lesson.items[-1].id)
 
 
 def _forward(curriculum: Curriculum, item: LessonItem, following: LessonItem) -> CallbackData:
@@ -1069,19 +1081,13 @@ def privacy(research_consent: bool, pseudonym: str = "") -> Screen:
 def signs(curriculum: Curriculum | None = None, progress: Progress | None = None) -> Screen:
     """Что значат значки над буквой и под ней — по номерам на картинке.
 
-    С программой и прогрессом — ещё кнопка шпаргалки букв до урока, где ученик остановился
-    (FR-52); без них — как раньше.
+    Шпаргалку букв убрали до обновления (автор 2026-12-11, ADR-0097); параметры оставлены для
+    вызовов.
     """
     kb = InlineKeyboardBuilder()
-    sheet = False
-    if curriculum is not None and progress is not None:
-        item = progress.continue_item or curriculum.first_item()
-        lesson = curriculum.locate(item.id)[0]
-        if sheet := bool(letters_before(curriculum, lesson.id)):
-            kb.button(text=texts.SHEET_BUTTON, callback_data=LettersSheet(lesson_id=lesson.id))
     kb.button(text=texts.LESSONS_BUTTON, callback_data=Lessons(part=-1))
     _home_row(kb, (texts.BACK_TO_SETTINGS, ShowSettings()))  # открыт из настроек (кусок A)
-    kb.adjust(*((1,) if sheet else ()), 3)
+    kb.adjust(3)
     image = render.signs() if render.available() else None
     return Screen(texts.SIGNS, kb.as_markup(), image, "signs:v1")
 

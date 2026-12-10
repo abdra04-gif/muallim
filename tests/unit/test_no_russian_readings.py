@@ -251,7 +251,8 @@ def captions_only(monkeypatch: pytest.MonkeyPatch) -> None:
 
 Drawn = list[tuple[str, dict[str, Any]]]
 RENDERERS = (
-    "card", "rule", "ayah", "letter_forms", "letters", "alphabet", "signs", "result_marks",
+    "card", "rule", "ayah", "letter_forms", "letters", "letters_table", "alphabet", "signs",
+    "result_marks",
     "book_progress",
 )  # fmt: skip
 
@@ -477,7 +478,12 @@ def test_rule_card_keeps_arabic_example_and_buttons(
 
 
 def test_rule_card_picture_is_the_arabic_example(curriculum: Curriculum, pictures: Drawn) -> None:
-    for item in (i for i in _items(curriculum) if i.kind is ItemKind.RULE):
+    rules = (
+        i
+        for i in _items(curriculum)
+        if i.kind is ItemKind.RULE and curriculum.locate(i.id)[0].section != "alphabet"
+    )  # алфавит — своя картинка: вся таблица (ADR-0097)
+    for item in rules:
         pictures.clear()
         assert screens.card(curriculum, item, True, False).image == b"png"
         ((name, args),) = pictures

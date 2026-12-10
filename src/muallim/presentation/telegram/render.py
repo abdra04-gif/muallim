@@ -48,8 +48,8 @@ TATWEEL = "ـ"  # носитель знака, когда букв много
 WIDTH = 900
 PAD = 40
 TEXT_WIDTH = WIDTH - 2 * PAD - 40  # ширина строки арабского текста внутри рамки
-ARABIC_SIZE = 112
-SHORT_SIZE = 168  # короткая строка (слог, слово) — ещё крупнее
+ARABIC_SIZE = 132
+SHORT_SIZE = 200  # короткая строка (слог, слово) — ещё крупнее
 # ⚙️ «Крупный шрифт» (FR-51, ADR-0061): буквы карточки крупнее, холст по-прежнему 900 px —
 # длинная строка просто переносится на большее число строк.
 LARGE_SCALE = 1.3
@@ -312,6 +312,20 @@ def letters(text: str) -> bytes:
     for i, letter in enumerate(row):
         x = WIDTH - PAD - cell // 2 - i * cell
         draw.text((x, 180), letter, font=font, fill=INK, anchor="mm")
+    return _png(img)
+
+
+def letters_table(letters: Sequence[str], per_row: int = 5) -> bytes:
+    """Весь алфавит с. 10 одной картинкой: крупные буквы, справа налево, по ``per_row`` в ряду."""
+    rows = [letters[i : i + per_row] for i in range(0, len(letters), per_row)]
+    cell = (WIDTH - 2 * PAD) // per_row
+    font = _font(cell * 8 // 10)
+    img = Image.new("RGB", (WIDTH, 2 * PAD + cell * len(rows)), PAPER)
+    draw = _frame(img)
+    for r, row in enumerate(rows):
+        for i, letter in enumerate(row):
+            x = WIDTH - PAD - cell // 2 - i * cell
+            draw.text((x, PAD + r * cell + cell // 2), letter, font=font, fill=INK, anchor="mm")
     return _png(img)
 
 

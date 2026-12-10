@@ -208,12 +208,13 @@ def test_videos_are_read_from_curriculum_video_by_default() -> None:
 async def test_card_with_video_has_no_video_button(
     app: tuple[Dispatcher, AsyncContainer],
 ) -> None:
-    """Автор 2026-12-01: в кадрах роликов — русская транскрипция, кнопки нет."""
+    """Автор 2026-12-01: роликов «Как произносить» нет (в кадрах русская транскрипция). Ссылка на
+    видеоурок YouTube есть (ADR-0097)."""
     dp, _ = app
     ali = await _on_home(dp)
     await ali.press(GoItem(item_id=RA))
-    assert not [t for t in _labels(ali) if "🎬" in t], _buttons(ali)
-    assert texts.LISTEN_BUTTON in _labels(ali)
+    assert not [t for t in _labels(ali) if "🎬" in t and t != texts.LETTER_VIDEO_BUTTON]
+    assert texts.LISTEN_BUTTON in _labels(ali)  # запись учителя в этой проверке есть
 
 
 async def test_auto_reference_on_card_with_video_sends_sound_not_video(

@@ -105,8 +105,10 @@ def test_scheme_case_is_accepted_and_value_is_kept(tmp_path: Path) -> None:
     assert links.for_lesson("L004") == upper
 
 
-def test_repository_file_has_https_default() -> None:
-    """В репозитории есть ``curriculum/lesson_links.yaml`` с валидным https-default."""
+def test_repository_file_has_a_link_for_every_letter_lesson() -> None:
+    """В репозитории у алфавита и каждого урока буквы — своя https-ссылка, общей заглушки нет."""
     links = YamlLessonLinks.load(CURRICULUM_DIR / "lesson_links.yaml")
-    link = links.for_lesson("L001")
-    assert link is not None and link.startswith("https://")
+    assert links.default is None
+    for n in range(2, 31):
+        link = links.for_lesson(f"L{n:03d}")
+        assert link is not None and link.startswith("https://www.youtube.com/watch?v="), n

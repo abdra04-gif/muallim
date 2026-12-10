@@ -61,7 +61,9 @@ def test_rule_card_without_text_to_read_says_what_to_do(curriculum: Curriculum) 
     rules = (i for les in curriculum.lessons for i in les.items if i.kind is ItemKind.RULE)
     for item in rules:
         caption = screens.card(curriculum, item, True, False).caption
-        if not item.is_checkable and escape(texts.CARD_SAMPLE) not in caption:
+        alphabet = curriculum.locate(item.id)[0].section == "alphabet"
+        hint = texts.CARD_ALPHABET if alphabet else texts.CARD_SAMPLE
+        if not item.is_checkable and escape(hint) not in caption:
             bad.append(item.id)
     assert not bad, bad
 

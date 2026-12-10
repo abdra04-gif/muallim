@@ -85,18 +85,18 @@ def _sounds(root: Path, rows: str) -> None:
         (root / name).write_bytes(b"OggS" + name.encode())
 
 
-async def test_sound_library_by_card_text_skips_rejected(tmp_path: Path) -> None:
+async def test_sound_library_by_card_text_gives_only_checked(tmp_path: Path) -> None:
     from muallim.infrastructure.audio.reference_library import SoundLibrary  # noqa: PLC0415
 
     _sounds(
         tmp_path,
-        "- {text: رَ, file: a.ogg, status: unchecked, source: SRC-144}\n"
+        "- {text: رَ, file: a.ogg, status: ok, source: SRC-144}\n"
         "- {text: رِ, file: b.ogg, status: bad, source: SRC-144}\n"
         "- {text: رُ, file: ../../secret.ogg, status: ok, source: SRC-144}\n",
     )
     sounds = SoundLibrary.load(tmp_path)
     assert sounds.has("رَ") and await sounds.get("رَ") == b"OggSa.ogg"
-    assert not sounds.has("رِ")  # человек прослушал и отклонил
+    assert not sounds.has("رِ")  # человек прослушал и отклонил (и непроверенные не даём, ADR-0097)
     assert not sounds.has("رُ")  # путь за пределы папки не принимаем
     assert not SoundLibrary.load(tmp_path / "нет").has("رَ")
 
@@ -179,8 +179,9 @@ _LETTER = r"[\u0621-\u064A\u0671]"
 _SYLLABLE = rf"{_LETTER}[\u064E-\u0650]"
 
 
-def test_every_letter_and_syllable_card_has_a_library_sound(curriculum: object) -> None:
-    """Буква, слог и тройка слогов звучат готовой записью диктора, а не нарезкой (SRC-144)."""
+def test_unchecked_letter_and_syllable_sounds_are_not_given(curriculum: object) -> None:
+    """Автор 2026-12-11 (ADR-0097): записи ар-Раи не прослушаны и не совпадали с буквами —
+    пока человек не поставит ``status: ok``, буква и слог без звука; истиаза (manual) остаётся."""
     import re  # noqa: PLC0415
 
     from muallim.domain.curriculum import Curriculum  # noqa: PLC0415
@@ -196,5 +197,6 @@ def test_every_letter_and_syllable_card_has_a_library_sound(curriculum: object) 
         if not i.quran and pattern.fullmatch(i.text)
     }
     assert cards, "шаблон не нашёл ни одной карточки-слога"
-    missing = sorted(t for t in cards if not sounds.has(t) and t not in {"ٱ", "ة"})
-    assert not missing, missing
+    given = sorted(t for t in cards if sounds.has(t))
+    assert not given, given
+    assert sounds.files, "запись истиазы (manual) должна остаться"

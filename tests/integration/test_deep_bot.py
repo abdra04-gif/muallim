@@ -47,6 +47,9 @@ STUB = "https://www.youtube.com/"
 MIM_STEP = "L006-03"
 
 
+SHEET_LABEL = "📋 Шпаргалка букв"  # кнопку убрали (ADR-0097)
+
+
 def _urls(person: Learner) -> list[tuple[str, str]]:
     markup = person.last_screen().reply_markup
     assert markup is not None
@@ -122,7 +125,7 @@ async def test_deep_card_button_opens_deep_from_card(
     await ali.press(GoItem(item_id=MIM_STEP))
     assert (DEEP, cb.Deep(item_id=MIM_STEP).pack()) in _buttons(ali)
     await ali.press(cb.Deep(item_id=MIM_STEP))
-    assert texts.SHEET_BUTTON in _view(ali)[1]
+    assert SHEET_LABEL not in _view(ali)[1]  # шпаргалку убрали (ADR-0097)
 
 
 async def test_container_resolves_lesson_links(app: tuple[Dispatcher, AsyncContainer]) -> None:

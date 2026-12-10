@@ -17,7 +17,7 @@ from muallim.domain.curriculum import Curriculum, ItemKind
 from muallim.domain.settings import LearnerSettings
 from muallim.infrastructure.curriculum.lesson_links import YamlLessonLinks
 from muallim.presentation.telegram import render, screens, texts
-from muallim.presentation.telegram.callbacks import GoItem, PageOpen
+from muallim.presentation.telegram.callbacks import GoItem
 from tests.conftest import CURRICULUM_DIR
 
 ALPHABET_VIDEO = "https://www.youtube.com/watch?v=o4oRsk4BIMU"  # Абу Ясин, сверено 2026-11-18
@@ -67,10 +67,10 @@ def test_no_isti_adha_anywhere_in_the_program(curriculum: Curriculum) -> None:
 
 # ---------- экраны ----------
 def test_newcomer_home_opens_the_scan_of_page_ten(curriculum: Curriculum) -> None:
-    """«▶️ Начать первый урок» → скан с. 10 (урок = страница, ADR-0084), а не сразу карточка."""
+    """«▶️ Начать первый урок» → сразу алфавит, без скана перед ним (автор 2026-12-11)."""
     s = screens.home(curriculum, _progress(curriculum, attempts=0))
     first = _buttons(s.keyboard)[0]
-    assert first[:2] == (texts.START_BUTTON, PageOpen(n=10).pack())
+    assert first[:2] == (texts.START_BUTTON, GoItem(item_id="L002-01").pack())
 
 
 def test_returning_learner_home_still_continues_the_card(curriculum: Curriculum) -> None:
@@ -120,9 +120,9 @@ def test_no_learner_text_mentions_isti_adha() -> None:
 
 
 def test_voice_on_home_sends_newcomer_to_the_scan_too(curriculum: Curriculum) -> None:
-    """Голосовое на главной у новичка — та же дорога, что «Начать»: скан с. 10 (ревью)."""
+    """Голосовое на главной у новичка — та же дорога, что «Начать»: сразу алфавит."""
     s = screens.voice_on_home(curriculum, _progress(curriculum, attempts=0))
-    assert _buttons(s.keyboard)[0][1] == PageOpen(n=10).pack()
+    assert _buttons(s.keyboard)[0][1] == GoItem(item_id="L002-01").pack()
 
 
 def test_voice_on_home_continues_a_returning_learner(curriculum: Curriculum) -> None:

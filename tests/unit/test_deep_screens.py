@@ -36,6 +36,9 @@ TO_LESSON = "◀️ К уроку"
 CALLBACK_LIMIT = 64  # байт, Telegram Bot API
 
 
+SHEET_LABEL = "📋 Шпаргалка букв"  # кнопку убрали (ADR-0097)
+
+
 @pytest.fixture
 def captions_only(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(render, "available", lambda: False)
@@ -98,7 +101,7 @@ def test_card_drops_lessons_and_sheet_buttons(curriculum: Curriculum, captions_o
     assert letters_before(curriculum, curriculum.locate(item.id)[0].id)
     s = screens.card(curriculum, item, has_audio=True, is_teacher=False)
     assert texts.LESSONS_BUTTON not in _labels(s.keyboard)
-    assert texts.SHEET_BUTTON not in _labels(s.keyboard)
+    assert SHEET_LABEL not in _labels(s.keyboard)
     assert not [d for _, d in _flat(s.keyboard) if d.startswith(("lessons:", "sheet:"))]
 
 
@@ -253,17 +256,10 @@ def test_deep_has_no_book_page_button_without_page_file(
     assert "📄 Страница книги" not in _labels(s.keyboard)
 
 
-def test_deep_offers_letters_sheet_only_when_letters_are_known(
-    curriculum: Curriculum, captions_only: None
-) -> None:
+def test_deep_has_no_letters_sheet(curriculum: Curriculum, captions_only: None) -> None:
+    """Шпаргалку букв убрали до обновления (автор 2026-12-11, ADR-0097)."""
     late = curriculum.item("L006-03")
-    lesson = curriculum.locate(late.id)[0]
-    s = screens.deep(curriculum, late)
-    [(_, data)] = [p for p in _flat(s.keyboard) if p[0] == texts.SHEET_BUTTON]
-    assert cb.LettersSheet.unpack(data).lesson_id == lesson.id
-    first = _letters(curriculum)[0].items[0]
-    assert not letters_before(curriculum, curriculum.locate(first.id)[0].id)
-    assert texts.SHEET_BUTTON not in _labels(screens.deep(curriculum, first).keyboard)
+    assert SHEET_LABEL not in _labels(screens.deep(curriculum, late).keyboard)
 
 
 def test_deep_works_for_every_card_kind_and_fits_callback_limit(
@@ -387,7 +383,7 @@ def test_fresh_learner_home_still_starts_first_lesson(
     s = screens.home(curriculum, replace(p, attempts_total=0))
     [(label, data)] = _rows(s.keyboard)[0]
     assert label == texts.START_BUTTON
-    assert data == cb.PageOpen(n=10).pack()  # сначала скан с. 10 (ADR-0089)
+    assert data == cb.GoItem(item_id="L002-01").pack()  # сразу алфавит (ADR-0097)
     assert (texts.SETTINGS_BUTTON, cb.ShowSettings().pack()) in _flat(s.keyboard)
 
 

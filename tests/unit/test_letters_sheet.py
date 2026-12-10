@@ -33,6 +33,9 @@ AFTER_LETTERS = "L031"  # «Долгие гласные (мадд)» — пер�
 MIM_LINE = "L006-06"  # «أَمْ إِمْ أُمْ مُرْ مُزْ رُمْ أَمَرَ أُمِرَ أَمْرُ»
 
 
+SHEET_LABEL = "📋 Шпаргалка букв"  # кнопку убрали (ADR-0097)
+
+
 @pytest.fixture(autouse=True)
 def _captions_only(monkeypatch: pytest.MonkeyPatch) -> None:
     """Подписи и кнопки — без рисования картинок (и без libraqm)."""
@@ -164,15 +167,12 @@ def test_sheet_callback_fits_telegram_limit(curriculum: Curriculum) -> None:
 
 # ---------- шпаргалка: откуда открывается ----------
 @pytest.mark.parametrize("item_id", ["L006-01", "L006-03", MIM_LINE, "L004-05"])
-def test_deep_with_known_letters_opens_the_sheet(curriculum: Curriculum, item_id: str) -> None:
-    """ADR-0082: шпаргалка — в «📖 Углублённо»; с самой карточки её кнопки больше нет."""
-    lesson, _ = curriculum.locate(item_id)
+def test_deep_has_no_sheet_button_until_the_update(curriculum: Curriculum, item_id: str) -> None:
+    """Шпаргалку убрали до обновления (автор 2026-12-11, ADR-0097)."""
     item = curriculum.item(item_id)
-    s = screens.deep(curriculum, item)
-    expected = cb.LettersSheet(lesson_id=lesson.id, item_id=item_id).pack()
-    assert (texts.SHEET_BUTTON, expected) in _buttons(s.keyboard)
+    assert _sheet_buttons(screens.deep(curriculum, item).keyboard) == []
     card = screens.card(curriculum, item, has_audio=False, is_teacher=False)
-    assert texts.SHEET_BUTTON not in [t for t, _ in _buttons(card.keyboard)]
+    assert SHEET_LABEL not in [t for t, _ in _buttons(card.keyboard)]
 
 
 @pytest.mark.parametrize("item_id", ["L002-01", "L002-02", "L003-01", "L003-10"])
@@ -181,12 +181,12 @@ def test_deep_without_known_letters_has_no_sheet_button(
 ) -> None:
     s = screens.deep(curriculum, curriculum.item(item_id))
     assert _sheet_buttons(s.keyboard) == []
-    assert texts.SHEET_BUTTON not in [t for t, _ in _buttons(s.keyboard)]
+    assert SHEET_LABEL not in [t for t, _ in _buttons(s.keyboard)]
 
 
-def test_signs_open_the_sheet_of_the_learner_current_lesson(curriculum: Curriculum) -> None:
+def test_signs_have_no_sheet_button_until_the_update(curriculum: Curriculum) -> None:
     s = screens.signs(curriculum, _progress(curriculum, current="L006-03"))
-    assert (texts.SHEET_BUTTON, cb.LettersSheet(lesson_id=MIM).pack()) in _buttons(s.keyboard)
+    assert _sheet_buttons(s.keyboard) == []
 
 
 @pytest.mark.parametrize("current", ["L002-02", "L003-04"])

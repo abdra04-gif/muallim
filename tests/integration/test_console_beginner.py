@@ -20,9 +20,10 @@ ONBOARDING = [
     "/start",
     texts.CONSENT_YES_BUTTON,
 ]
-# По книге (ADR-0089): скан с. 10 → «▶️ Начать» → алфавит (урок 1: правило и 4 строки — смотреть) →
+# Алфавит — один экран (ADR-0097): «Начать» → он же → «▶️ Дальше» → урок 2.
+# Раньше (ADR-0089): скан с. 10 → «▶️ Начать» → алфавит (урок 1: правило и 4 строки — смотреть) →
 # хамза (урок 2): первый шаг — правило «أَ إِ أُ», его проверяют голосом
-LESSON_ONE = [texts.START_BUTTON, "▶️", "▶️", "▶️", "▶️", "▶️", "▶️"]
+LESSON_ONE = [texts.START_BUTTON, "▶️"]
 FIRST_READING = LESSON_ONE  # открыта первая карточка, которую читают вслух
 
 
@@ -52,18 +53,11 @@ RESEARCH_MARKS = ("Для исследования", "Услышано", "Поп
 
 
 # ---------- FR-49: голосовое на скане и на алфавите ----------
-async def test_start_opens_the_scan_and_voice_there_is_not_checked() -> None:
-    """«Начать» → скан с. 10 (урок = страница, ADR-0084): карточки нет — голосовое не в зачёт."""
+async def test_start_opens_the_alphabet_and_voice_there_is_not_checked() -> None:
+    """«Начать» → сразу алфавит одним экраном (ADR-0097): читать нечего — голосовое не в зачёт."""
     out = await _run([*ONBOARDING, texts.START_BUTTON, "🎤"])
-    assert _plain(texts.PAGE_START) in _steps(out)[-2]
-    assert _plain(texts.VOICE_ON_HOME) in _steps(out)[-1]
-
-
-async def test_voice_on_alphabet_card_says_reading_is_not_needed() -> None:
-    # скан → правило алфавита (шаг 1) → первая строка таблицы (стр. 10, шаг 2)
-    out = await _run([*ONBOARDING, texts.START_BUTTON, "▶️", "▶️", "🎤"])
-    answer = _steps(out)[-1]
-    assert _plain(texts.NOT_PRACTICE) in answer
+    assert _plain(texts.CARD_ALPHABET) in _steps(out)[-2]
+    assert _plain(texts.VOICE_ON_RULE) in _steps(out)[-1]
 
 
 # ---------- FR-49: «Продолжить» после пройденного урока ----------
@@ -82,7 +76,7 @@ async def test_home_after_lesson_one_continues_with_lesson_two(curriculum: Curri
 
 # ---------- по книге: первая карточка — правило алфавита, басмала только на скане ----------
 async def test_first_card_is_the_alphabet_rule() -> None:
-    out = await _run([*ONBOARDING, texts.START_BUTTON, "▶️"])
+    out = await _run([*ONBOARDING, texts.START_BUTTON])
     card = _steps(out)[-1]
     assert "Арабский алфавит · шаг 1" in card and _plain(texts.CARD_READ) not in card
     assert "истиаз" not in out.casefold()

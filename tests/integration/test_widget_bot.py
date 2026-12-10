@@ -96,7 +96,7 @@ async def test_go_in_widget_opens_the_first_page_for_a_newcomer(
 ) -> None:
     ali = await _home(learner_factory)
     await _tap(ali, widget_dp, "go")
-    assert "Страница 10" in ali.tg.texts()[-1]  # скан с. 10 — как «▶️ Начать первый урок»
+    assert "Арабский алфавит" in ali.tg.texts()[-1]  # сразу алфавит — как «▶️ Начать первый урок»
 
 
 async def test_bad_request_is_answered_and_changes_nothing(

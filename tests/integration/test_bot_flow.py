@@ -62,7 +62,6 @@ from muallim.presentation.telegram.callbacks import (
     Dispute,
     DisputeReason,
     GoItem,
-    PageOpen,
     QuizAnswer,
 )
 from muallim.presentation.telegram.handlers import router
@@ -291,7 +290,7 @@ async def test_new_learner_consents_reads_disputes_and_deletes_data(
     # 2. Согласие → сразу главная, без вопросов (как в демо, автор 2026-12-01)
     await ali.press(Consent(granted=True))
     assert texts.CONSENT_SAVED_YES in ali.tg.alerts()
-    assert ali.button(PageOpen)  # новичок на главной: «Начать» → скан с. 10 (ADR-0089)
+    assert ali.button(GoItem)  # новичок на главной: «Начать» → сразу алфавит (ADR-0097)
 
     # 3. Открыть строку для чтения и прочитать её голосовым
     await ali.press(GoItem(item_id=_first_practice_item(curriculum)))
@@ -374,7 +373,7 @@ async def test_consent_leads_straight_home_without_questions(
     ali = learner_factory(5101)
     await ali.write("/start")
     await ali.press(Consent(granted=granted))
-    assert ali.button(PageOpen)  # «Начать» → скан с. 10 (ADR-0089)
+    assert ali.button(GoItem)  # «Начать» → сразу алфавит (ADR-0097)
     assert not any(QUESTIONS_INTRO in text for text in ali.tg.texts())
     assert await _profile_of(container, 5101) is None
 
@@ -387,7 +386,7 @@ async def test_returning_learner_is_not_asked_anything(
     await ali.write("/start")
     await ali.press(Consent(granted=True))
     await ali.write("/start")
-    assert ali.button(PageOpen)
+    assert ali.button(GoItem)
     assert not any(QUESTIONS_INTRO in text for text in ali.tg.texts())
 
 

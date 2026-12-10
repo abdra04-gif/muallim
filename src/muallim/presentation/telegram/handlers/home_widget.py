@@ -37,8 +37,7 @@ async def cb_home_go(
     """Как большая кнопка главной: новичку — скан первой страницы, иначе — карточка курсора."""
     p = await progress.execute(learner)
     item = p.continue_item or cur.first_item()
-    fresh = p.attempts_total == 0 and item == cur.first_item()
-    target = PageOpen(n=cur.page_of(item.id)[0].number) if fresh else GoItem(item_id=item.id)
+    target = GoItem(item_id=item.id)
     await _press(cb, target.pack(), dispatcher, bot)
 
 

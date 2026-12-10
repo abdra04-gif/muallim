@@ -138,7 +138,7 @@ def test_fresh_learner_start_button_opens_lesson_one(curriculum: Curriculum) -> 
     s = screens.home(curriculum, _progress(curriculum, attempts=0))
     label, data = _buttons(s.keyboard)[0]
     assert label == texts.START_BUTTON
-    assert data == cb.PageOpen(n=10).pack()  # сначала скан с. 10 (ADR-0089)
+    assert data == cb.GoItem(item_id="L002-01").pack()  # сразу алфавит (ADR-0097)
     assert curriculum.locate(curriculum.first_item().id)[0] == curriculum.lessons[0]
 
 

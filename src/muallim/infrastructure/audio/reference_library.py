@@ -105,8 +105,10 @@ def _write(path: Path, data: bytes) -> None:
 class SoundLibrary:
     """Готовые записи букв и слогов по тексту карточки (ADR-0068).
 
-    sounds.yaml: ``- {text, file, status, source, origin}``; status ``bad`` — человек прослушал и
-    отклонил, такую запись не даём. Ключ — текст, а не id: id карточек меняются при пересборке.
+    sounds.yaml: ``- {text, file, status, source, origin}``; даём только ``status: ok`` (человек
+    прослушал) и ``manual: true`` (подобрано вручную); непроверенные записи ар-Раи не даём:
+    звук не совпадал с буквой (автор 2026-12-11, ADR-0097).
+    Ключ — текст, а не id: id карточек меняются при пересборке.
     """
 
     files: Mapping[str, Path]
@@ -120,7 +122,8 @@ class SoundLibrary:
         files = {
             row["text"]: root / Path(row["file"]).name  # только имя: не выйти за пределы root
             for row in rows
-            if row.get("status") != "bad" and (root / Path(row["file"]).name).is_file()
+            if (row.get("status") == "ok" or row.get("manual"))
+            and (root / Path(row["file"]).name).is_file()
         }
         return cls(files)
 
