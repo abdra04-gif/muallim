@@ -31,10 +31,27 @@ def _https(value: Any) -> str | None:
     return link if parts.scheme.lower() == "https" and parts.netloc else None
 
 
+def _also(value: Any) -> dict[str, tuple[tuple[str, str], ...]]:
+    """``also: {урок: [{title, url}]}`` — битые строки и негодные ссылки пропускаются."""
+    if not isinstance(value, dict):
+        return {}
+    out: dict[str, tuple[tuple[str, str], ...]] = {}
+    for lesson, rows in value.items():
+        good = tuple(
+            (str(row["title"]), link)
+            for row in (rows if isinstance(rows, list) else [])
+            if isinstance(row, dict) and row.get("title") and (link := _https(row.get("url")))
+        )
+        if good:
+            out[str(lesson)] = good
+    return out
+
+
 @dataclass(frozen=True, slots=True)
 class YamlLessonLinks(LessonLinks):
     default: str | None = None
     lessons: Mapping[str, str | None] = field(default_factory=dict)
+    also: Mapping[str, tuple[tuple[str, str], ...]] = field(default_factory=dict)
 
     @classmethod
     def load(cls, path: Path) -> "YamlLessonLinks":
@@ -51,7 +68,11 @@ class YamlLessonLinks(LessonLinks):
         return cls(
             _https(data.get("default")),
             {str(k): _https(v) for k, v in own.items()} if isinstance(own, dict) else {},
+            _also(data.get("also")),
         )
 
     def for_lesson(self, lesson_id: str) -> str | None:
         return self.lessons.get(lesson_id, self.default)
+
+    def extras(self, lesson_id: str) -> tuple[tuple[str, str], ...]:
+        return self.also.get(lesson_id, ())

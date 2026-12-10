@@ -146,10 +146,11 @@ def test_card_head_counts_steps_not_lines(curriculum: Curriculum) -> None:
     """Карточка-правило — не «строка»: урок-страница состоит из шагов (автор 2026-11-08)."""
     assert "шаг" in texts.CARD_HEAD and "строка" not in texts.CARD_HEAD
     page = curriculum.pages()[0]
-    for n, item in enumerate(page.items[:2], start=1):
+    steps = screens._steps(curriculum, page)  # без строк алфавита и повторов (ADR-0097, ADR-0099)
+    for n, item in enumerate(steps[:2], start=1):
         s = screens.card(curriculum, item, has_audio=False, is_teacher=False)
         assert f"Стр. {page.number}" in s.caption, item.id
-        assert f"шаг {n} из {len(page.items)}" in s.caption, item.id
+        assert f"шаг {n} из {len(steps)}" in s.caption, item.id
 
 
 def _quiz_opens_at(c: Curriculum) -> Lesson:

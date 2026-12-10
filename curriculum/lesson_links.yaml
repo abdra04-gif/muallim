@@ -1,36 +1,255 @@
-# Ссылки на видеоурок (ADR-0082, ADR-0097): кнопка «🎬 Видеоурок» на карточках и в «📖 Подробнее».
-# Только https://. Нет ссылки — кнопки нет (общей заглушки нет).
-# L002 — Абу Ясин (Руслан Маликов), «Урок 1. Арабский алфавит», 5:10, канал «Исламские уроки».
-# Уроки букв — короткие уроки по книге, канал @Myallim_sani (1–5 мин, по ролику на букву);
-# ID сверены по oEmbed 2026-11-16 (docs/site/lessons-content.yaml, book_short).
-# Урок элиф с хэмзэ (L003) — ролик на ا; ء и ا — одна строка книги.
+# Ссылки на видеоурок (ADR-0082, ADR-0097, ADR-0098). Только https://. Нет ссылки — кнопки нет.
+# lessons: главный ролик урока (кнопка на карточке и в «Подробнее»); also: ещё ролики (в «Подробнее»,
+#   на карточке — первый). Алфавит и буквы: главный — короткие уроки по книге (@Myallim_sani,
+#   docs/site/lessons-content.yaml, book_short), ещё — курс «Учимся читать Коран по-арабски» Абу Ясина
+#   (Руслан Маликов, @Ruslan_Malikov; abu-yasin.com/playlist/quran-reading/, 139 уроков).
+# Дальше по книге: главный — урок Абу Ясина по теме. ID взяты из его плейлистов YouTube 2026-12-11,
+#   привязка «урок книги ↔ ролик» — по названию ролика (содержимое не смотрели): автору проверить.
+# Нет роликов: L071–L073 (маленькие буквы), L075, L089 (сакт), L096 (особые знаки), суры L097–L119.
 lessons:
   L002: https://www.youtube.com/watch?v=o4oRsk4BIMU
-  L003: https://www.youtube.com/watch?v=CLcEtB7t_q8  # ا
-  L004: https://www.youtube.com/watch?v=lhVw7s6bui0  # ر
-  L005: https://www.youtube.com/watch?v=zzcG6Zp9QnQ  # ز
-  L006: https://www.youtube.com/watch?v=u3Twc5X-NsI  # م
-  L007: https://www.youtube.com/watch?v=P_gCF4cRAPo  # ت
-  L008: https://www.youtube.com/watch?v=teQf22SqGwo  # ن
-  L009: https://www.youtube.com/watch?v=WVy4-6ntKrY  # ي
-  L010: https://www.youtube.com/watch?v=RHkXHnZD6zM  # ب
-  L011: https://www.youtube.com/watch?v=57fqTDPemq8  # ك
-  L012: https://www.youtube.com/watch?v=3NjodY9BfXY  # ل
-  L013: https://www.youtube.com/watch?v=2feyjMvtbdw  # و
-  L014: https://www.youtube.com/watch?v=u5dI8nKH4CY  # ه
-  L015: https://www.youtube.com/watch?v=Xpm9S5RjU5E  # ف
-  L016: https://www.youtube.com/watch?v=e-mfoxaREcs  # ق
-  L017: https://www.youtube.com/watch?v=jgmrSHFRlBQ  # ش
-  L018: https://www.youtube.com/watch?v=2PvQsp6ndzo  # س
-  L019: https://www.youtube.com/watch?v=eEDk1gJ8MS0  # ث
-  L020: https://www.youtube.com/watch?v=kvmdt27NsLM  # ص
-  L021: https://www.youtube.com/watch?v=HO_yX2d6anM  # ط
-  L022: https://www.youtube.com/watch?v=fMluodNlF9o  # ج
-  L023: https://www.youtube.com/watch?v=C3WbUxdVCV8  # خ
-  L024: https://www.youtube.com/watch?v=vggwW1PYpT0  # ح
-  L025: https://www.youtube.com/watch?v=bbC-JuF9gdg  # غ
-  L026: https://www.youtube.com/watch?v=xGoKUKko-Xc  # ع
-  L027: https://www.youtube.com/watch?v=Z4yqjRXuOl0  # د
-  L028: https://www.youtube.com/watch?v=sVscpxZU138  # ض
-  L029: https://www.youtube.com/watch?v=JY2_-PUVFVA  # ذ
-  L030: https://www.youtube.com/watch?v=rV_wmxf4Oyk  # ظ
+  L003: https://www.youtube.com/watch?v=CLcEtB7t_q8
+  L004: https://www.youtube.com/watch?v=lhVw7s6bui0
+  L005: https://www.youtube.com/watch?v=zzcG6Zp9QnQ
+  L006: https://www.youtube.com/watch?v=u3Twc5X-NsI
+  L007: https://www.youtube.com/watch?v=P_gCF4cRAPo
+  L008: https://www.youtube.com/watch?v=teQf22SqGwo
+  L009: https://www.youtube.com/watch?v=WVy4-6ntKrY
+  L010: https://www.youtube.com/watch?v=RHkXHnZD6zM
+  L011: https://www.youtube.com/watch?v=57fqTDPemq8
+  L012: https://www.youtube.com/watch?v=3NjodY9BfXY
+  L013: https://www.youtube.com/watch?v=2feyjMvtbdw
+  L014: https://www.youtube.com/watch?v=u5dI8nKH4CY
+  L015: https://www.youtube.com/watch?v=Xpm9S5RjU5E
+  L016: https://www.youtube.com/watch?v=e-mfoxaREcs
+  L017: https://www.youtube.com/watch?v=jgmrSHFRlBQ
+  L018: https://www.youtube.com/watch?v=2PvQsp6ndzo
+  L019: https://www.youtube.com/watch?v=eEDk1gJ8MS0
+  L020: https://www.youtube.com/watch?v=kvmdt27NsLM
+  L021: https://www.youtube.com/watch?v=HO_yX2d6anM
+  L022: https://www.youtube.com/watch?v=fMluodNlF9o
+  L023: https://www.youtube.com/watch?v=C3WbUxdVCV8
+  L024: https://www.youtube.com/watch?v=vggwW1PYpT0
+  L025: https://www.youtube.com/watch?v=bbC-JuF9gdg
+  L026: https://www.youtube.com/watch?v=xGoKUKko-Xc
+  L027: https://www.youtube.com/watch?v=Z4yqjRXuOl0
+  L028: https://www.youtube.com/watch?v=sVscpxZU138
+  L029: https://www.youtube.com/watch?v=JY2_-PUVFVA
+  L030: https://www.youtube.com/watch?v=rV_wmxf4Oyk
+  L031: https://www.youtube.com/watch?v=0TVrAdsTrrs
+  L032: https://www.youtube.com/watch?v=0TVrAdsTrrs
+  L033: https://www.youtube.com/watch?v=0TVrAdsTrrs
+  L034: https://www.youtube.com/watch?v=YqfHbkffG9M
+  L035: https://www.youtube.com/watch?v=YqfHbkffG9M
+  L036: https://www.youtube.com/watch?v=YqfHbkffG9M
+  L037: https://www.youtube.com/watch?v=YqfHbkffG9M
+  L038: https://www.youtube.com/watch?v=2MqOtDfrTu8
+  L039: https://www.youtube.com/watch?v=2MqOtDfrTu8
+  L040: https://www.youtube.com/watch?v=2MqOtDfrTu8
+  L041: https://www.youtube.com/watch?v=2MqOtDfrTu8
+  L042: https://www.youtube.com/watch?v=WjMRN7MBSPA
+  L043: https://www.youtube.com/watch?v=WjMRN7MBSPA
+  L044: https://www.youtube.com/watch?v=fCfquD-8hiA
+  L045: https://www.youtube.com/watch?v=gmMQufso6vY
+  L046: https://www.youtube.com/watch?v=gmMQufso6vY
+  L047: https://www.youtube.com/watch?v=ajagLMaryzc
+  L048: https://www.youtube.com/watch?v=p85pr6o2zVg
+  L049: https://www.youtube.com/watch?v=4n37DjhlqdQ
+  L050: https://www.youtube.com/watch?v=4n37DjhlqdQ
+  L051: https://www.youtube.com/watch?v=4n37DjhlqdQ
+  L052: https://www.youtube.com/watch?v=4n37DjhlqdQ
+  L053: https://www.youtube.com/watch?v=9A0-PBJqXzI
+  L054: https://www.youtube.com/watch?v=YwU0x1F-po8
+  L055: https://www.youtube.com/watch?v=YwU0x1F-po8
+  L056: https://www.youtube.com/watch?v=w27dNJuzHVc
+  L057: https://www.youtube.com/watch?v=w27dNJuzHVc
+  L058: https://www.youtube.com/watch?v=w27dNJuzHVc
+  L059: https://www.youtube.com/watch?v=YfSXw0Bg2fw
+  L060: https://www.youtube.com/watch?v=YfSXw0Bg2fw
+  L061: https://www.youtube.com/watch?v=YfSXw0Bg2fw
+  L062: https://www.youtube.com/watch?v=YfSXw0Bg2fw
+  L063: https://www.youtube.com/watch?v=YdWsYhQ8iHI
+  L064: https://www.youtube.com/watch?v=YdWsYhQ8iHI
+  L065: https://www.youtube.com/watch?v=YdWsYhQ8iHI
+  L066: https://www.youtube.com/watch?v=YdWsYhQ8iHI
+  L067: https://www.youtube.com/watch?v=YdWsYhQ8iHI
+  L068: https://www.youtube.com/watch?v=YdWsYhQ8iHI
+  L069: https://www.youtube.com/watch?v=9BLi8ZzDQDw
+  L070: https://www.youtube.com/watch?v=Lu5LPX53ETo
+  L074: https://www.youtube.com/watch?v=wslKJtaIa1k
+  L076: https://www.youtube.com/watch?v=SqciTWByMp0
+  L077: https://www.youtube.com/watch?v=SqciTWByMp0
+  L078: https://www.youtube.com/watch?v=SqciTWByMp0
+  L079: https://www.youtube.com/watch?v=SqciTWByMp0
+  L080: https://www.youtube.com/watch?v=SqciTWByMp0
+  L081: https://www.youtube.com/watch?v=SqciTWByMp0
+  L082: https://www.youtube.com/watch?v=SqciTWByMp0
+  L083: https://www.youtube.com/watch?v=SqciTWByMp0
+  L084: https://www.youtube.com/watch?v=KUF5v0bO_8k
+  L085: https://www.youtube.com/watch?v=KUF5v0bO_8k
+  L086: https://www.youtube.com/watch?v=f0SO6wqovwI
+  L087: https://www.youtube.com/watch?v=f0SO6wqovwI
+  L088: https://www.youtube.com/watch?v=f0SO6wqovwI
+  L090: https://www.youtube.com/watch?v=0qU-3WHwfN8
+  L091: https://www.youtube.com/watch?v=0qU-3WHwfN8
+  L092: https://www.youtube.com/watch?v=0qU-3WHwfN8
+  L093: https://www.youtube.com/watch?v=0qU-3WHwfN8
+  L094: https://www.youtube.com/watch?v=A23cbbKBFOk
+  L095: https://www.youtube.com/watch?v=A23cbbKBFOk
+  L120: https://www.youtube.com/watch?v=RE5tyEcI7uU
+  L121: https://www.youtube.com/watch?v=FnBQepcudgM
+  L122: https://www.youtube.com/watch?v=r2_pcaGjaUQ
+  L123: https://www.youtube.com/watch?v=i4XzKeFIpgw
+  L124: https://www.youtube.com/watch?v=sGu-QHuoJZc
+  L125: https://www.youtube.com/watch?v=LALopQeases
+also:
+  L002:
+    - {title: "🎬 Вступление к курсу Абу Ясина", url: "https://www.youtube.com/watch?v=mjySnzjBeBY"}
+  L003:
+    - {title: "🎬 Урок Абу Ясина", url: "https://www.youtube.com/watch?v=Q4PjIyBHTSw"}
+    - {title: "🎬 Абу Ясин: огласовки", url: "https://www.youtube.com/watch?v=HxLbaC9shRg"}
+    - {title: "🎬 Абу Ясин: огласовки", url: "https://www.youtube.com/watch?v=_XnLh099IpA"}
+    - {title: "🎬 Абу Ясин: огласовки", url: "https://www.youtube.com/watch?v=m6d70M_Evs4"}
+  L004:
+    - {title: "🎬 Урок Абу Ясина", url: "https://www.youtube.com/watch?v=LjbsNdJnJlQ"}
+    - {title: "🎬 Абу Ясин: откуда звук (махрадж)", url: "https://www.youtube.com/watch?v=QTln15wk-Iw"}
+    - {title: "🎬 Абу Ясин: твёрдая и мягкая «ра»", url: "https://www.youtube.com/watch?v=lxcly0ltFlg"}
+  L005:
+    - {title: "🎬 Урок Абу Ясина", url: "https://www.youtube.com/watch?v=bN_mxfBahEo"}
+    - {title: "🎬 Абу Ясин: откуда звук (махрадж)", url: "https://www.youtube.com/watch?v=bTg-IMfr3Nw"}
+  L006:
+    - {title: "🎬 Урок Абу Ясина", url: "https://www.youtube.com/watch?v=GtHxfgLr6Qw"}
+    - {title: "🎬 Абу Ясин: откуда звук (махрадж)", url: "https://www.youtube.com/watch?v=sYWQlD-RQYI"}
+  L007:
+    - {title: "🎬 Урок Абу Ясина", url: "https://www.youtube.com/watch?v=odW0pz1eDb4"}
+    - {title: "🎬 Абу Ясин: откуда звук (махрадж)", url: "https://www.youtube.com/watch?v=O3BzF6mG95E"}
+  L008:
+    - {title: "🎬 Урок Абу Ясина", url: "https://www.youtube.com/watch?v=moVsbfqq5iw"}
+    - {title: "🎬 Абу Ясин: откуда звук (махрадж)", url: "https://www.youtube.com/watch?v=V_BRs8IWQU4"}
+  L009:
+    - {title: "🎬 Урок Абу Ясина", url: "https://www.youtube.com/watch?v=6yQGUvS_Qbc"}
+    - {title: "🎬 Абу Ясин: откуда звук (махрадж)", url: "https://www.youtube.com/watch?v=oUBZdhI_A_M"}
+  L010:
+    - {title: "🎬 Урок Абу Ясина", url: "https://www.youtube.com/watch?v=ktzza5_FuIQ"}
+    - {title: "🎬 Абу Ясин: откуда звук (махрадж)", url: "https://www.youtube.com/watch?v=RnGoPBv5sFE"}
+  L011:
+    - {title: "🎬 Урок Абу Ясина", url: "https://www.youtube.com/watch?v=Hckut613qDo"}
+    - {title: "🎬 Абу Ясин: откуда звук (махрадж)", url: "https://www.youtube.com/watch?v=dMzgXjVW12A"}
+  L012:
+    - {title: "🎬 Урок Абу Ясина", url: "https://www.youtube.com/watch?v=VoB84bYm2TM"}
+    - {title: "🎬 Абу Ясин: откуда звук (махрадж)", url: "https://www.youtube.com/watch?v=y6dZHrRqUo8"}
+    - {title: "🎬 Абу Ясин: соединение «лям-алиф»", url: "https://www.youtube.com/watch?v=Y_sEbZ53oTA"}
+  L013:
+    - {title: "🎬 Урок Абу Ясина", url: "https://www.youtube.com/watch?v=oTONa18LeQY"}
+    - {title: "🎬 Абу Ясин: откуда звук (махрадж)", url: "https://www.youtube.com/watch?v=fLGsApJAnpw"}
+  L014:
+    - {title: "🎬 Урок Абу Ясина", url: "https://www.youtube.com/watch?v=znJ_sMQgvY4"}
+    - {title: "🎬 Абу Ясин: откуда звук (махрадж)", url: "https://www.youtube.com/watch?v=DnFtBYCludQ"}
+  L015:
+    - {title: "🎬 Урок Абу Ясина", url: "https://www.youtube.com/watch?v=8o2UZtle-vM"}
+    - {title: "🎬 Абу Ясин: откуда звук (махрадж)", url: "https://www.youtube.com/watch?v=OIGd0UcMsnA"}
+  L016:
+    - {title: "🎬 Урок Абу Ясина", url: "https://www.youtube.com/watch?v=XuvcrPknaiM"}
+    - {title: "🎬 Абу Ясин: откуда звук (махрадж)", url: "https://www.youtube.com/watch?v=hAXBcI93HR4"}
+  L017:
+    - {title: "🎬 Урок Абу Ясина", url: "https://www.youtube.com/watch?v=tLYwIV9nw7E"}
+    - {title: "🎬 Абу Ясин: откуда звук (махрадж)", url: "https://www.youtube.com/watch?v=mhTNvSNdJrA"}
+  L018:
+    - {title: "🎬 Урок Абу Ясина", url: "https://www.youtube.com/watch?v=5lzGpSd_kqs"}
+    - {title: "🎬 Абу Ясин: откуда звук (махрадж)", url: "https://www.youtube.com/watch?v=6UJFw51agQc"}
+  L019:
+    - {title: "🎬 Урок Абу Ясина", url: "https://www.youtube.com/watch?v=7g71yKDV4Vw"}
+    - {title: "🎬 Абу Ясин: откуда звук (махрадж)", url: "https://www.youtube.com/watch?v=wv5vt9kTrE4"}
+  L020:
+    - {title: "🎬 Урок Абу Ясина", url: "https://www.youtube.com/watch?v=rGF8zPyIi1k"}
+    - {title: "🎬 Абу Ясин: откуда звук (махрадж)", url: "https://www.youtube.com/watch?v=QspSllfG1Ts"}
+  L021:
+    - {title: "🎬 Урок Абу Ясина", url: "https://www.youtube.com/watch?v=hN3whZh9m6M"}
+    - {title: "🎬 Абу Ясин: откуда звук (махрадж)", url: "https://www.youtube.com/watch?v=kae_nRHAmHU"}
+  L022:
+    - {title: "🎬 Урок Абу Ясина", url: "https://www.youtube.com/watch?v=SVrZl4FJFdM"}
+    - {title: "🎬 Абу Ясин: откуда звук (махрадж)", url: "https://www.youtube.com/watch?v=5J5A8ijuwUw"}
+  L023:
+    - {title: "🎬 Урок Абу Ясина", url: "https://www.youtube.com/watch?v=PhWz-YPjnd4"}
+    - {title: "🎬 Абу Ясин: откуда звук (махрадж)", url: "https://www.youtube.com/watch?v=6xc_q2eqyck"}
+  L024:
+    - {title: "🎬 Урок Абу Ясина", url: "https://www.youtube.com/watch?v=2zQlxXNxjQM"}
+    - {title: "🎬 Абу Ясин: откуда звук (махрадж)", url: "https://www.youtube.com/watch?v=tW3K5skwhHw"}
+  L025:
+    - {title: "🎬 Урок Абу Ясина", url: "https://www.youtube.com/watch?v=41VgnUihPJs"}
+    - {title: "🎬 Абу Ясин: откуда звук (махрадж)", url: "https://www.youtube.com/watch?v=4_jnj7EgDAE"}
+  L026:
+    - {title: "🎬 Урок Абу Ясина", url: "https://www.youtube.com/watch?v=sukS_YYlWrY"}
+    - {title: "🎬 Абу Ясин: откуда звук (махрадж)", url: "https://www.youtube.com/watch?v=SfsOcu3sEeM"}
+  L027:
+    - {title: "🎬 Урок Абу Ясина", url: "https://www.youtube.com/watch?v=JaHb-VMs-QE"}
+    - {title: "🎬 Абу Ясин: откуда звук (махрадж)", url: "https://www.youtube.com/watch?v=GyTJCl74u78"}
+  L028:
+    - {title: "🎬 Урок Абу Ясина", url: "https://www.youtube.com/watch?v=RWxuPNFVKdw"}
+    - {title: "🎬 Абу Ясин: откуда звук (махрадж)", url: "https://www.youtube.com/watch?v=YFjNzxuuSrI"}
+  L029:
+    - {title: "🎬 Урок Абу Ясина", url: "https://www.youtube.com/watch?v=JEW_ZlGmY4M"}
+    - {title: "🎬 Абу Ясин: откуда звук (махрадж)", url: "https://www.youtube.com/watch?v=ZjS2_XDW5vs"}
+  L030:
+    - {title: "🎬 Урок Абу Ясина", url: "https://www.youtube.com/watch?v=J6NmUun0Dk8"}
+    - {title: "🎬 Абу Ясин: откуда звук (махрадж)", url: "https://www.youtube.com/watch?v=iDNTNo3MRw4"}
+  L031:
+    - {title: "🎬 Ещё урок Абу Ясина", url: "https://www.youtube.com/watch?v=fuP71zs8M5Y"}
+  L032:
+    - {title: "🎬 Ещё урок Абу Ясина", url: "https://www.youtube.com/watch?v=fuP71zs8M5Y"}
+  L033:
+    - {title: "🎬 Ещё урок Абу Ясина", url: "https://www.youtube.com/watch?v=fuP71zs8M5Y"}
+  L053:
+    - {title: "🎬 Ещё урок Абу Ясина", url: "https://www.youtube.com/watch?v=xBMZz7FilgA"}
+    - {title: "🎬 Ещё урок Абу Ясина", url: "https://www.youtube.com/watch?v=VbBxrUt1BIU"}
+  L059:
+    - {title: "🎬 Ещё урок Абу Ясина", url: "https://www.youtube.com/watch?v=1CZN9hE84XQ"}
+  L060:
+    - {title: "🎬 Ещё урок Абу Ясина", url: "https://www.youtube.com/watch?v=1CZN9hE84XQ"}
+  L061:
+    - {title: "🎬 Ещё урок Абу Ясина", url: "https://www.youtube.com/watch?v=1CZN9hE84XQ"}
+  L062:
+    - {title: "🎬 Ещё урок Абу Ясина", url: "https://www.youtube.com/watch?v=1CZN9hE84XQ"}
+  L086:
+    - {title: "🎬 Ещё урок Абу Ясина", url: "https://www.youtube.com/watch?v=DbZg24-Cmqo"}
+    - {title: "🎬 Ещё урок Абу Ясина", url: "https://www.youtube.com/watch?v=zSJJ2FNRyMY"}
+    - {title: "🎬 Ещё урок Абу Ясина", url: "https://www.youtube.com/watch?v=osaFtQxvs6E"}
+    - {title: "🎬 Ещё урок Абу Ясина", url: "https://www.youtube.com/watch?v=ZlYLGRIo52g"}
+  L087:
+    - {title: "🎬 Ещё урок Абу Ясина", url: "https://www.youtube.com/watch?v=DbZg24-Cmqo"}
+    - {title: "🎬 Ещё урок Абу Ясина", url: "https://www.youtube.com/watch?v=zSJJ2FNRyMY"}
+    - {title: "🎬 Ещё урок Абу Ясина", url: "https://www.youtube.com/watch?v=osaFtQxvs6E"}
+    - {title: "🎬 Ещё урок Абу Ясина", url: "https://www.youtube.com/watch?v=ZlYLGRIo52g"}
+  L088:
+    - {title: "🎬 Ещё урок Абу Ясина", url: "https://www.youtube.com/watch?v=DbZg24-Cmqo"}
+    - {title: "🎬 Ещё урок Абу Ясина", url: "https://www.youtube.com/watch?v=zSJJ2FNRyMY"}
+    - {title: "🎬 Ещё урок Абу Ясина", url: "https://www.youtube.com/watch?v=osaFtQxvs6E"}
+    - {title: "🎬 Ещё урок Абу Ясина", url: "https://www.youtube.com/watch?v=ZlYLGRIo52g"}
+  L090:
+    - {title: "🎬 Ещё урок Абу Ясина", url: "https://www.youtube.com/watch?v=LkItu-ypJ48"}
+    - {title: "🎬 Ещё урок Абу Ясина", url: "https://www.youtube.com/watch?v=W3xcX8seMMY"}
+    - {title: "🎬 Ещё урок Абу Ясина", url: "https://www.youtube.com/watch?v=ck8WqTU0Wx4"}
+    - {title: "🎬 Ещё урок Абу Ясина", url: "https://www.youtube.com/watch?v=AeTICRtzYqQ"}
+    - {title: "🎬 Ещё урок Абу Ясина", url: "https://www.youtube.com/watch?v=G2nkFFFxZpQ"}
+  L091:
+    - {title: "🎬 Ещё урок Абу Ясина", url: "https://www.youtube.com/watch?v=LkItu-ypJ48"}
+    - {title: "🎬 Ещё урок Абу Ясина", url: "https://www.youtube.com/watch?v=W3xcX8seMMY"}
+    - {title: "🎬 Ещё урок Абу Ясина", url: "https://www.youtube.com/watch?v=ck8WqTU0Wx4"}
+    - {title: "🎬 Ещё урок Абу Ясина", url: "https://www.youtube.com/watch?v=AeTICRtzYqQ"}
+    - {title: "🎬 Ещё урок Абу Ясина", url: "https://www.youtube.com/watch?v=G2nkFFFxZpQ"}
+  L092:
+    - {title: "🎬 Ещё урок Абу Ясина", url: "https://www.youtube.com/watch?v=LkItu-ypJ48"}
+    - {title: "🎬 Ещё урок Абу Ясина", url: "https://www.youtube.com/watch?v=W3xcX8seMMY"}
+    - {title: "🎬 Ещё урок Абу Ясина", url: "https://www.youtube.com/watch?v=ck8WqTU0Wx4"}
+    - {title: "🎬 Ещё урок Абу Ясина", url: "https://www.youtube.com/watch?v=AeTICRtzYqQ"}
+    - {title: "🎬 Ещё урок Абу Ясина", url: "https://www.youtube.com/watch?v=G2nkFFFxZpQ"}
+  L093:
+    - {title: "🎬 Ещё урок Абу Ясина", url: "https://www.youtube.com/watch?v=LkItu-ypJ48"}
+    - {title: "🎬 Ещё урок Абу Ясина", url: "https://www.youtube.com/watch?v=W3xcX8seMMY"}
+    - {title: "🎬 Ещё урок Абу Ясина", url: "https://www.youtube.com/watch?v=ck8WqTU0Wx4"}
+    - {title: "🎬 Ещё урок Абу Ясина", url: "https://www.youtube.com/watch?v=AeTICRtzYqQ"}
+    - {title: "🎬 Ещё урок Абу Ясина", url: "https://www.youtube.com/watch?v=G2nkFFFxZpQ"}
+  L094:
+    - {title: "🎬 Ещё урок Абу Ясина", url: "https://www.youtube.com/watch?v=Sm1vx0V_iY4"}
+  L095:
+    - {title: "🎬 Ещё урок Абу Ясина", url: "https://www.youtube.com/watch?v=Sm1vx0V_iY4"}

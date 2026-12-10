@@ -83,19 +83,12 @@ def test_page_ten_start_opens_the_alphabet(curriculum: Curriculum) -> None:
     assert (texts.PAGE_START, GoItem(item_id="L002-01").pack(), None) in _buttons(s.keyboard)
 
 
-def test_alphabet_card_links_the_alphabet_video(curriculum: Curriculum) -> None:
-    item = next(i for i in curriculum.page(10).items if i.kind is ItemKind.ALPHABET)
-    s = screens.card(
-        curriculum, item, has_audio=False, is_teacher=False, lesson_video=ALPHABET_VIDEO
-    )
-    assert (texts.ALPHABET_VIDEO_BUTTON, None, ALPHABET_VIDEO) in _buttons(s.keyboard)
-    assert texts.ALPHABET_VIDEO_BUTTON == "🎬 Видео: арабский алфавит · 5 мин"  # автор 2026-11-21
-
-
-def test_card_without_lesson_video_has_no_video_link(curriculum: Curriculum) -> None:
-    item = next(i for i in curriculum.page(10).items if i.kind is ItemKind.ALPHABET)
-    s = screens.card(curriculum, item, has_audio=False, is_teacher=False)
-    assert texts.ALPHABET_VIDEO_BUTTON not in [t for t, _, _ in _buttons(s.keyboard)]
+def test_cards_have_no_video_buttons(curriculum: Curriculum) -> None:
+    """Автор 2026-12-11 (ADR-0098): ролики — только в «📖 Подробнее», карточку не отвлекают."""
+    for lesson in curriculum.lessons:
+        for item in lesson.items:
+            s = screens.card(curriculum, item, has_audio=False, is_teacher=False)
+            assert [u for _, _, u in _buttons(s.keyboard) if u] == [], item.id
 
 
 def test_alphabet_lesson_has_its_own_video_link() -> None:

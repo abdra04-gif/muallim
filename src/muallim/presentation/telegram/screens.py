@@ -348,26 +348,26 @@ def card(
     videos: ArticulationVideoLibrary | None = None,
     syllables: AyahSyllables | None = None,
     sura_errors: int | None = None,
-    lesson_video: str | None = None,
 ) -> Screen:
     """Карточка шага. Русской записи звука нет ни в тексте, ни на картинке (автор 2026-12-01):
     ни «как читается», ни названий букв; тексты правил программы пока не показываются.
 
     ``sura_errors`` — аят из списка ошибок суры: «📋 К ошибкам суры» (автор 2026-11-08).
-    ``lesson_video`` — ссылка на видеоурок (``lesson_links.yaml``): на карточках алфавита —
-    кнопка «🎬 Видео: арабский алфавит» (автор 2026-11-21, ADR-0089).
+    Видеоуроков на карточке нет — они в «📖 Подробнее» (автор 2026-12-11, ADR-0098).
     ``view`` — настройки ученика: крупный шрифт (FR-51).
     ``videos`` — не используется: роликов «Как произносить» нет (в кадрах русская транскрипция).
     ``syllables`` — аяты по слогам (FR-61, ADR-0077): аят урока «Суры» рисуется клетками-слогами."""
     view = view or LearnerSettings()
     lesson, i = curriculum.locate(item.id)
     page, k = curriculum.page_of(item.id)
+    steps = _steps(curriculum, page)
+    k, total = (steps.index(item), len(steps)) if item in steps else (k, len(page.items))
     place = texts.CARD_PLACE.format(page=page.number, unit=unit_title(lesson))
-    parts = [texts.CARD_HEAD.format(lesson=escape(place), n=k + 1, total=len(page.items))]
+    parts = [texts.CARD_HEAD.format(lesson=escape(place), n=k + 1, total=total)]
     known = letters_before(curriculum, lesson.id)
     if i == 0 and lesson.section == "letter":
         parts.append(_new_letter(curriculum, lesson, known))
-    image = _card_image(lesson, item, (k, len(page.items)), view.large_font, syllables)
+    image = _card_image(lesson, item, (k, total), view.large_font, syllables)
     if image is None:
         parts.append(f"<b>{escape(item.text)}</b>")
     if lesson.section == "alphabet":  # весь алфавит — одним экраном (автор 2026-12-11)
@@ -388,23 +388,10 @@ def card(
         parts.append("<i>" + texts.CARD_QURAN.format(ref=item.quran) + "</i>")
 
     kb = _card_keyboard(curriculum, item, has_audio, is_teacher)
-    if lesson_video is not None and lesson.section in ("alphabet", "letter"):
-        button = (
-            texts.ALPHABET_VIDEO_BUTTON
-            if lesson.section == "alphabet"
-            else texts.LETTER_VIDEO_BUTTON
-        )
-        kb = _with_link(kb, button, lesson_video)
     if sura_errors is not None:
         kb = _with_sura_errors(kb, sura_errors)
     key = f"card:{item.id}:{curriculum.version}" + (":large" if view.large_font else "")
     return Screen("\n\n".join(parts), kb, image, key)
-
-
-def _with_link(kb: InlineKeyboardMarkup, text: str, url: str) -> InlineKeyboardMarkup:
-    """Первым рядом — URL-кнопка (видеоурок на YouTube)."""
-    link = InlineKeyboardButton(text=text, url=url)
-    return InlineKeyboardMarkup(inline_keyboard=[[link], *kb.inline_keyboard])
 
 
 def _with_sura_errors(kb: InlineKeyboardMarkup, sura: int) -> InlineKeyboardMarkup:
@@ -445,6 +432,7 @@ def deep(
     view: LearnerSettings | None = None,
     video_url: str | None = None,
     book_page: bool = False,
+    extra_videos: Sequence[tuple[str, str]] = (),
 ) -> Screen:
     """``book_page`` — есть картинка страницы книги: кнопка «📄 Страница книги».
 
@@ -461,6 +449,8 @@ def deep(
         kb.button(text=texts.BOOK_PAGE_BUTTON, callback_data=BookPage(page=page, item_id=item.id))
     if video_url:
         kb.button(text=texts.DEEP_VIDEO_BUTTON, url=video_url)
+    for title, url in extra_videos:
+        kb.button(text=title, url=url)
     kb.button(text=texts.DEEP_BACK_BUTTON, callback_data=GoItem(item_id=item.id))
     kb.button(text=texts.HOME_BUTTON, callback_data=Home())
     kb.adjust(*[1] * (len(list(kb.buttons)) - 2), 2)  # «◀️ К уроку · 🏠» — последним рядом
@@ -537,9 +527,38 @@ def _around(
 ) -> tuple[LessonItem | None, LessonItem | None]:
     """Соседи шага; алфавит (с. 10) — один экран: его строки пропускаются."""
     lesson = curriculum.locate(item.id)[0]
-    if lesson.section != "alphabet":
-        return curriculum.previous_item(item.id), curriculum.next_item(item.id)
-    return curriculum.previous_item(lesson.items[0].id), curriculum.next_item(lesson.items[-1].id)
+    if lesson.section == "alphabet":
+        previous = curriculum.previous_item(lesson.items[0].id)
+        following = curriculum.next_item(lesson.items[-1].id)
+    else:
+        previous, following = curriculum.previous_item(item.id), curriculum.next_item(item.id)
+    while previous is not None and _repeated(curriculum, previous):
+        previous = curriculum.previous_item(previous.id)
+    while following is not None and _repeated(curriculum, following):
+        following = curriculum.next_item(following.id)
+    return previous, following
+
+
+def _repeated(curriculum: Curriculum, item: LessonItem) -> bool:
+    """Правило, после которого идёт карточка с тем же текстом: тексты правил не показываются
+    (ADR-0096), и на экране были бы две одинаковые картинки подряд (автор 2026-12-11, ADR-0099)."""
+    if item.kind is not ItemKind.RULE:
+        return False
+    following = curriculum.next_item(item.id)
+    return following is not None and following.text == item.text
+
+
+def _steps(curriculum: Curriculum, page: Page) -> list[LessonItem]:
+    """Шаги страницы, которые видит ученик: без повторяющихся правил и без строк алфавита
+    (весь алфавит — один экран, его первая карточка)."""
+    return [
+        i
+        for i in page.items
+        if not _repeated(curriculum, i)
+        and not (
+            (les := curriculum.locate(i.id)[0]).section == "alphabet" and i is not les.items[0]
+        )
+    ]
 
 
 def _forward(curriculum: Curriculum, item: LessonItem, following: LessonItem) -> CallbackData:
@@ -597,10 +616,11 @@ def page_intro(curriculum: Curriculum, page: Page, image: bytes | None) -> Scree
     n = pages.index(page) + 1
     title = page_title(page)
     lines = [texts.PAGE_HEAD.format(n=n, page=page.number, title=escape(title))]
-    lines.append(texts.PAGE_STEPS.format(n=len(page.items)) if page.items else texts.PAGE_RULE_ONLY)
+    steps = _steps(curriculum, page)
+    lines.append(texts.PAGE_STEPS.format(n=len(steps)) if steps else texts.PAGE_RULE_ONLY)
     kb = InlineKeyboardBuilder()
-    if page.items:
-        kb.button(text=texts.PAGE_START, callback_data=GoItem(item_id=page.items[0].id))
+    if steps:
+        kb.button(text=texts.PAGE_START, callback_data=GoItem(item_id=steps[0].id))
     back = n > 1
     if back:
         kb.button(text=texts.BACK_BUTTON, callback_data=PageOpen(n=page.number - 1))
@@ -608,7 +628,7 @@ def page_intro(curriculum: Curriculum, page: Page, image: bytes | None) -> Scree
     ahead = n < len(pages)
     if ahead:
         kb.button(text=texts.NEXT_BUTTON, callback_data=PageOpen(n=page.number + 1))
-    kb.adjust(*((1,) if page.items else ()), 1 + back + ahead)
+    kb.adjust(*((1,) if steps else ()), 1 + back + ahead)
     return Screen("\n\n".join(lines), kb.as_markup(), image, f"page:{page.number}")
 
 

@@ -158,6 +158,7 @@ async def cb_deep(
             item,
             view=await learner_settings.execute(learner),
             video_url=links.for_lesson(cur.locate(item.id)[0].id),
+            extra_videos=links.extras(cur.locate(item.id)[0].id),
             book_page=item.source is not None
             and item.source.page is not None
             and pages.has(item.source.page),
@@ -216,7 +217,6 @@ async def cb_go(
             view=view,
             syllables=syllables,
             sura_errors=await sura_errors.sura_of(state, item.id),
-            lesson_video=links.for_lesson(cur.locate(item.id)[0].id),
         )
         await show_card(
             msg, display, screen, learner=learner, item_id=item.id, has_audio=has_audio,

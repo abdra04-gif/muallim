@@ -70,6 +70,9 @@ class LessonLinks(Protocol):
 
     def for_lesson(self, lesson_id: str) -> str | None: ...
 
+    def extras(self, lesson_id: str) -> tuple[tuple[str, str], ...]:
+        """Ещё ролики урока: ``(подпись кнопки, ссылка)``; пусто, если их нет (ADR-0098)."""
+
 
 class BookPages(Protocol):
     """Картинки страниц книги SRC-040 (автор 2026-11-08: «📄 Страница книги» в «Подробнее»)."""

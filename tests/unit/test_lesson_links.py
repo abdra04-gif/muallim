@@ -112,3 +112,34 @@ def test_repository_file_has_a_link_for_every_letter_lesson() -> None:
     for n in range(2, 31):
         link = links.for_lesson(f"L{n:03d}")
         assert link is not None and link.startswith("https://www.youtube.com/watch?v="), n
+
+
+def test_also_links_are_loaded_and_bad_ones_skipped(tmp_path: Path) -> None:
+    links = _load(
+        tmp_path,
+        "also:\n  L004:\n"
+        f"    - {{title: Один, url: '{OWN}'}}\n"
+        "    - {title: Плохой, url: 'http://example.org/'}\n"
+        f"    - {{url: '{OWN}'}}\n"
+        "    - мусор\n  L005: 5\n",
+    )
+    assert links.extras("L004") == (("Один", OWN),)
+    assert links.extras("L005") == () and links.extras("L006") == ()
+
+
+def test_repository_links_cover_the_book_and_every_lesson_exists(curriculum: object) -> None:
+    """Ролики Абу Ясина на всю книгу (ADR-0098): буквы — с «махраджем», дальше по темам."""
+    from muallim.domain.curriculum import Curriculum  # noqa: PLC0415
+
+    assert isinstance(curriculum, Curriculum)
+    links = YamlLessonLinks.load(CURRICULUM_DIR / "lesson_links.yaml")
+    ids = {les.id for les in curriculum.lessons}
+    assert set(links.lessons) <= ids and set(links.also) <= ids
+    with_video = [i for i in ids if links.for_lesson(i)]
+    assert len(with_video) >= 90
+    for n in range(3, 31):  # буквы: короткий урок + урок Абу Ясина (+ махрадж)
+        assert len(links.extras(f"L{n:03d}")) >= 1, n
+    for lesson_id in ("L031", "L038", "L042", "L053", "L059", "L070", "L090", "L120"):
+        assert links.for_lesson(lesson_id), lesson_id  # темы после букв
+    every = [u for i in ids for u in (links.for_lesson(i), *(u for _, u in links.extras(i))) if u]
+    assert all(u.startswith("https://www.youtube.com/watch?v=") for u in every)

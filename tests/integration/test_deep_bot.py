@@ -91,11 +91,14 @@ async def test_deep_video_button_is_url_from_links_file(
     from muallim.infrastructure.curriculum.lesson_links import YamlLessonLinks  # noqa: PLC0415
 
     dp, _ = app
-    expected = YamlLessonLinks.load(CURRICULUM_DIR / "lesson_links.yaml").for_lesson("L006")
+    links = YamlLessonLinks.load(CURRICULUM_DIR / "lesson_links.yaml")
+    expected = links.for_lesson("L006")
     assert expected is not None and expected.startswith("https://")
     ali = await _on_home(dp)
     await ali.press(cb.Deep(item_id=WITH_REFERENCE))
-    assert _urls(ali) == [("🎥 Видеоурок на YouTube", expected)]
+    # главный ролик первым, затем остальные ролики урока (ADR-0098)
+    assert _urls(ali) == [("🎥 Видеоурок на YouTube", expected), *links.extras("L006")]
+    assert len(_urls(ali)) >= 2
 
 
 async def test_deep_video_link_override_by_lesson_via_di(
