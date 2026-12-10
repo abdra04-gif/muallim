@@ -1,0 +1,40 @@
+% Separate statement on the use of AI tools (submitted as a document of its own, not inside the thesis text).
+% Build: cd thesis && latexmk -xelatex -outdir=build ai-statement-en.tex
+\documentclass[a4paper,14pt,oneside]{extreport}
+
+\newcommand{\mainlang}{english}
+\newcommand{\docstyle}{thesis}
+
+\input{preamble}
+\input{meta}
+
+\begin{document}
+\pagestyle{empty}
+
+\begin{center}
+\textbf{\thesisUniversityEn}\\[0.6cm]
+\textbf{Statement on the use of AI tools}\\[0.4cm]
+\textit{\thesisTopicEn}
+\end{center}
+
+\vspace{0.6cm}
+\noindent Author: \thesisAuthorEnFull\\
+Supervisor: \thesisSupervisorEn
+
+\vspace{0.6cm}
+The software described in the thesis was developed by the author together with an AI coding agent
+(Claude Code). The agent wrote most of the code and drafts of documentation under rules recorded in the project
+documentation. Every test was accepted by the author before
+implementation, and all decisions on teaching content, texts shown to learners, thresholds, consent and
+data were taken by the author. Drafts of the thesis text were prepared with the same agent from the
+project's own records and revised by the author. Every prompt to the agent is stored with its date in the
+project journal, which makes the use of AI auditable.
+
+The agent did not annotate data and did not compute any reported result outside the versioned code that is
+cited for each table, and test-set labels are not accessible to it. Bibliographic data were checked against
+Crossref, arXiv or the publisher.
+
+\vspace{1.2cm}
+\noindent Author: \underline{\hspace{4cm}} \thesisAuthorEnFull
+
+\end{document}

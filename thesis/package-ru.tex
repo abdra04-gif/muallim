@@ -1,0 +1,25 @@
+% Пакет для сдачи: титул, содержание, главы 1–2 и список источников (русская версия). Сборка: make package.
+% Нумерация своя: титул — 1 (без номера), содержание — 2, глава 1 — 3. Ссылки на главы 3–6 берутся из main-ru.aux (xr-hyper).
+\documentclass[a4paper,14pt,oneside]{extreport}
+
+\newcommand{\mainlang}{russian}
+\newcommand{\docstyle}{thesis}
+
+\input{preamble}
+\input{meta}
+\hypersetup{pdftitle={\thesisShortRu},pdfauthor={\thesisAuthorRu}}
+\usepackage{xr-hyper}
+\externaldocument{build/main-ru}
+
+\begin{document}
+\input{titlepage}
+\setcounter{page}{2}
+
+\tableofcontents
+
+\clearpage
+\input{chapters/ru/01-introduction}
+\input{chapters/ru/02-literature-review}
+
+\printbibliography[heading=bibintoc,title={Список использованных источников}]
+\end{document}

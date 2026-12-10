@@ -5,7 +5,7 @@
 ifeq ($(shell uname),Darwin)
 LIBS := DYLD_FALLBACK_LIBRARY_PATH=/opt/homebrew/lib
 endif
-.PHONY: logs model-check try syllables thesis thesis-ru annotation proposal research papers thesis-check trace library-sounds design site help setup check lint test cov run run-stub db-sync db-up db-down db-shell backup backup-db db-roles restore migrate migration report errors verify diagrams audit hygiene
+.PHONY: logs model-check try syllables thesis thesis-ru package annotation proposal research papers thesis-check trace library-sounds design site help setup check lint test cov run run-stub db-sync db-up db-down db-shell backup backup-db db-roles restore migrate migration report errors verify diagrams audit hygiene
 
 help: ## Список команд
 	@awk 'BEGIN {FS = ":.*##"} /^[a-zA-Z_-]+:.*##/ {printf "  \033[36m%-12s\033[0m %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -108,6 +108,9 @@ thesis: ## Диссертация LaTeX, английская версия → t
 
 thesis-ru: ## Диссертация LaTeX, русская версия → thesis/build/main-ru.pdf
 	cd thesis && latexmk -xelatex -interaction=nonstopmode -halt-on-error -outdir=build main-ru.tex
+
+package: thesis thesis-ru ## Пакет для сдачи: титул, содержание, главы 1–2, список источников (своя нумерация) → thesis/build/package-{en,ru}.pdf
+	cd thesis && for f in package-en package-ru; do latexmk -xelatex -interaction=nonstopmode -halt-on-error -outdir=build $$f.tex || exit 1; done
 
 annotation: ## Аннотация к ВКР на русском (4–5 с., Положение о ГИА п. 6.10) → thesis/build/annotation-ru.pdf
 	cd thesis && latexmk -xelatex -interaction=nonstopmode -halt-on-error -outdir=build annotation-ru.tex

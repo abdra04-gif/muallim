@@ -1,15 +1,14 @@
 % Chapter 3. Material: docs/requirements/quality-scenarios.md, docs/research/metrics-gqm.md,
 % docs/research/preregistration.md, docs/data/annotation-guide.md, docs/data/reports.md,
-% docs/architecture/design-iterations.md, docs/risks.md. Figure R-06 → fig-harness (Ch. 4).
-% Topic and RQs — ADR-0064; hypotheses — preregistration.md v0.6.
+% docs/architecture/design-iterations.md, docs/risks.md.% Topic and RQs — ADR-0064; hypotheses — preregistration.md v0.8.
 \chapter{Methodology}\label{ch:method}
 
 This chapter explains how the thesis produces and evaluates its artefacts. Section~\ref{sec:method-dsr}
 introduces the research paradigm. Sections~\ref{sec:method-req}--\ref{sec:method-gqm} describe how
 requirements, architecture and metrics were derived. Sections~\ref{sec:method-hyp}--\ref{sec:method-s2}
 present the hypothesis and the two studies, and Sections~\ref{sec:method-prov}--\ref{sec:method-validity} cover
-preregistration, ethics and threats to validity. Section~\ref{sec:method-harness} describes how the
-development harness protects both the code and the experiments.
+preregistration, ethics and threats to validity. Section~\ref{sec:method-harness} describes how
+the experiments are protected against fitting.
 
 \section{Research paradigm}\label{sec:method-dsr}
 
@@ -18,8 +17,7 @@ addresses a real problem and evaluating it rigorously \cite{SRC-100}. Wieringa s
 work inside such a project. \emph{Design problems} ask how to change the world (``build a tutor
 that \ldots''). \emph{Knowledge questions} ask what is true about it (``how often does the model
 reject correct reading?'', ``how much does agentic pipeline optimization improve accuracy?'') \cite{SRC-101}. The
-research questions of this thesis are knowledge questions. The objectives O1--O3 and O5 are design problems
-that make them answerable, and O4 and O6 are knowledge problems. Table~\ref{tab:hevner} shows
+research questions of this thesis are knowledge questions. Objectives 1--3 and 5 are design problems that make them answerable, and objectives 4 and 6 are knowledge problems. Table~\ref{tab:hevner} shows
 how the thesis addresses Hevner's seven guidelines.
 
 \begin{table}[ht]
@@ -32,8 +30,7 @@ Guideline & In this thesis \\
 \midrule
 Design as an artefact & Artefact A, the dataset and its collection tool (the book-ordered tutor); artefact
 B, an error-detection system built by agentic pipeline optimization from off-the-shelf models and components (B1, B2). \\
-Problem relevance & Beginners practise alone; teachers' time does not scale; no tool checks primer-level
-reading in the learners' language. \\
+Problem relevance & Beginners practise alone; teachers' time does not scale; no tool checks textbook reading in the learners' language. \\
 Design evaluation & Annotation reliability and agreement of off-the-shelf models with teachers (RQ-1),
 controlled experiment against baseline configurations on a held-out test set under a fixed budget (RQ-2). \\
 Research contributions & Dataset; reliability of off-the-shelf models on beginners; a system built by agentic pipeline optimization with a configuration log. \\
@@ -120,8 +117,7 @@ the viewpoint of \emph{stakeholder} in the context of \emph{context}). It is the
 only then into metrics and data. A metric without a goal is not collected. Two goals are tied to the research
 questions: annotation reliability and agreement of off-the-shelf models with teachers (RQ-1), and agentic
 pipeline optimization against baseline configurations (RQ-2). The descriptive goals concern explanations
-(exploratory), engagement and the beginner's path, system quality and development with AI agents
-(Section~\ref{sec:method-harness}).
+(exploratory), engagement and the beginner's path, and system quality.
 
 For the pilot, one \emph{main metric} and one \emph{counter-metric} were chosen. The main metric is the
 number of book lines passed by learners for the first time in a week: it grows only when learners move
@@ -132,7 +128,7 @@ share of falsely accepted attempts, attempts passed by the tutor but not by the 
 
 \textbf{Main hypothesis:} a small curated speech dataset of beginners, annotated by teachers, is enough for two purposes. The first is to show where existing models fail on these learners. The second is to build, through model adaptation and agentic pipeline optimization, a more accurate error-detection tool for out-of-class practice. The hypothesis is tested by two questions (Section~\ref{sec:rq}): RQ-1, ``evaluate existing solutions separately for reading and pronunciation errors'', and RQ-2, ``under a fixed budget, improve detection by agentic pipeline optimization''.
 
-Table~\ref{tab:hyp} lists the confirmatory hypotheses for RQ-1. Hypotheses for RQ-2 are formulated with the supervisor and added in a new preregistration version before it is finalised \pending{hypotheses for RQ-2 --- to be approved with the supervisor}. The earlier hypotheses on model adaptation, measuring
+Table~\ref{tab:hyp} lists the confirmatory hypotheses for RQ-1. Hypotheses for RQ-2 are formulated with the supervisor and added in a new preregistration version before it is finalised \pending{hypotheses for RQ-2: to be approved with the supervisor}. The earlier hypotheses on model adaptation, measuring
 mastery and how people learn were moved to the PhD plan.
 
 Several analyses are declared exploratory in advance. They include the comparison
@@ -167,10 +163,10 @@ The pilot is closed: learners are invited through teachers and the author's acqu
 questionnaire, asked only of consenting learners, records age (18+), first language and prior experience of
 reading Arabic. Consent to voice recording explicitly covers training the model on the recording and
 releasing the weights. Learners who do not consent can still use the tutor; their attempts are graded but no audio
-is kept and they are excluded from the analysis. Attempts are split into training, validation and test parts; test attempts are not used for training or tuning.
+is kept and they are excluded from the analysis. Learners and attempts are split into training, validation and two test parts (Experiments~A and~B); test attempts are not used for training or tuning.
 
-The materials are the cards of the letter and vowel lessons
-(pages 10--24 of the book) and, for exploratory analysis, later lessons that learners reach. The unit of
+The materials are the cards of the curriculum lessons: the main evaluation covers the core rules
+(Table~\ref{tab:scope}), in the part that learners reach; the other lessons enter the exploratory analysis. The unit of
 analysis is an attempt; learners are clusters, because attempts by one learner are not independent.
 
 Exclusions are fixed in advance: attempts graded by the development stub; recordings labelled unusable or
@@ -197,7 +193,7 @@ seen.
 \label{tab:scope}
 \begin{tabularx}{\linewidth}{@{}P{3.3cm}LP{2.6cm}@{}}
 \toprule
-Scope & What & Lessons \\
+Scope & What & Lessons (2010 edition) \\
 \midrule
 Core (RQ-1, RQ-2) & letters, vowel signs, sukun, shadda, tanwin, natural madd, spelling rules (hamza,
   hamzat al-wasl, ta marbuta, the article); makhraj; qalqala; tafkhim and tarqiq & 1--53, 70--85 \\
@@ -218,9 +214,9 @@ classes of such different difficulty would hide where the model fails on beginne
 Third, the main metrics stay
 comparable with benchmarks that do not assess tajweed \cite{SRC-004,SRC-031}. If enough data for a rule
 accumulate by the end of the pilot, it moves into the core by a new preregistration version before the test set
-is opened \pending{threshold on the number of examples per rule --- to be approved}.
+is opened \pending{threshold on the number of examples per rule: to be approved}.
 
-\pending{the core includes qalqala and tafkhim/tarqiq, but the tutor's model has no symbols for them --- to be
+\pending{the core includes qalqala and tafkhim/tarqiq, but the tutor's model has no symbols for them: to be
 decided with the supervisor}
 
 \paragraph{Two axes of an error} Classifications split errors along two independent axes. The first is the
@@ -297,14 +293,13 @@ differ.
 difficulty by book line and by the book's minimal pairs are computed twice: over all errors reported by the
 tutor and over errors confirmed by annotators (true rejections). The difference between the two shows how
 much of an apparent learner profile is produced by the model. To avoid conclusions driven by one active
-learner, every frequency is reported with the number of learners who contribute to it. The confirmed error
-profile feeds Study~4.
+learner, every frequency is reported with the number of learners who contribute to it.
 
 \section{Study 2: agentic pipeline optimization (RQ-2)}\label{sec:method-s2}
 
 \paragraph{Baselines and the agentic optimization} The \textbf{baseline configurations} are \textbf{B0}, MostafaMaroof \cite{SRC-169} as is with
 card variants and thresholds (Chapter~\ref{ch:impl}), and the best single off-the-shelf model from Study~1
-\pending{list of off-the-shelf models and baselines --- to be approved}. In \textbf{agentic pipeline optimization} an AI
+\pending{list of off-the-shelf models and baselines: to be approved}. In \textbf{agentic pipeline optimization} an AI
 agent proposes a configuration (which models to take, how to combine them, which thresholds and alignment rules
 to apply, which components to include). It then runs the configuration and compares it with teacher annotation by
 5-fold cross-validation inside the training part. Every configuration tried and its metric are logged. The budget
@@ -344,25 +339,31 @@ phonemes of the paired card, is a substitution example) \cite{SRC-119}, and by s
 $0.9/1.0/1.1$ \cite{SRC-120}. The hyperparameter grid ($r\in\{8,16\}$, learning rate, number of epochs with
 early stopping) is fixed in the preregistration.
 
-\paragraph{Split and test-set protection} About 30\,\% of attempts go to the test set: each attempt's part is
-decided when it is saved, by a salted hash of its identifier, and the salt is fixed with a SHA-256
-fingerprint before the agentic optimization first runs \cite{SRC-122}. A learner may have attempts in both
-the training and the test part, so metrics are computed per learner first and then averaged over learners,
-with confidence intervals from a learner-level bootstrap. The agent searches configurations (including
-B2's hyperparameters and B1's calibration) only by 5-fold cross-validation inside the training
-part \cite{SRC-121}; the log of every configuration tried is published, so that choosing the best cannot be
+\paragraph{Split and test-set protection} Two tests are fixed before training. In \textbf{Experiment~B}, about
+30\,\% of learners are chosen by a salted hash of the learner's pseudonym. All attempts of these learners stay out of
+training, validation and the search, and out of Test~A. With 20--40 learners this means roughly 6--12 learners, so
+Test~B shows how the result carries over to a new learner; it is secondary and is reported with wide intervals. In
+\textbf{Experiment~A}, about 30\,\% of the attempts of the remaining learners go to the test set: each attempt's
+part is decided when it is saved, by a salted hash of its identifier. Both salts are fixed with a SHA-256
+fingerprint before the agentic optimization first runs \cite{SRC-122}.
+
+In Experiment~A a learner may have attempts
+in both the training and the test part, so metrics are computed per learner first and then averaged over
+learners, with confidence intervals from a learner-level bootstrap. The difference between Test~A and Test~B is
+reported with the same bootstrap. The agent searches configurations (including B2's hyperparameters and B1's
+calibration) only by 5-fold cross-validation inside the training part \cite{SRC-121}; the log of every configuration tried is published, so that choosing the best cannot be
 mistaken for overfitting.
 
 Teachers annotate the
 test attempts, seeing the tutor's answer and correcting it; an attempt enters the test set if at least one of
 them has annotated it, and where both did and disagree the difference is reconciled. These gold labels are
-what the baselines and the best configuration are compared against. The test set is opened once, when at
-least 200 test attempts are annotated, the agentic optimization has finished, the best configuration is fixed and the evaluator is fixed by fingerprint.
+what the baselines and the best configuration are compared against. The test sets are opened once, when at
+least 200 attempts of Test~A are annotated, the agentic optimization has finished, the best configuration is fixed and the evaluator is fixed by fingerprint.
 
-\paragraph{Metrics and analysis} For the baselines and the best configuration the Study~1 metrics are computed
-on the test set: phoneme-level precision, recall, F1 and diagnosis accuracy, verdict-level FAR and FRR, and
-$\kappa$ with the gold labels. The difference between the best configuration and the baselines is tested with a
-paired cluster bootstrap over learners: the difference is recomputed on the same resampled learners. If the best
+\paragraph{Metrics and analysis} The Study~1 metrics are computed for the baselines and the best configuration
+on Test~A and repeated on Test~B as a secondary result. They are phoneme-level precision, recall, F1 and diagnosis
+accuracy, verdict-level FAR and FRR, and $\kappa$ with the gold labels. The difference between the best configuration and the baselines is tested with a
+paired cluster bootstrap over learners. The difference is recomputed on the same resampled learners. If the best
 configuration includes a fine-tuned model, it is also tested on a held-out set of expert recitation not used in
 training: the upper bound of the 95\,\% interval of the PER difference must be below
 one percentage point \cite{SRC-118}. The summary measure is the \emph{share of the gap closed}
@@ -391,20 +392,12 @@ descriptive check.
 at $\alpha=0.05$ across the confirmatory hypotheses (their number is set once the hypotheses for RQ-2 are approved); effect sizes and confidence intervals are always
 reported. Data collection stops at the planned end of the pilot; interim reports are descriptive only.
 
-\section{Validity of development and experiments}\label{sec:method-harness}
+\section{Validity of the experiments}\label{sec:method-harness}
 
-The system is built by one author together with an AI agent, so its numbers must be protected against fitting by
-both the author and the agent. The development harness (Section~\ref{sec:impl-harness}) is described
-as a means of validity. It is documented as an embedded case study \cite{SRC-102} under the goal on development
-with AI agents: the case is the development of the system; the units of analysis are working sessions and
-individual changes.
-
-There are four
-data sources: the hook log, which records every block and approval request with time, hook and reason; session
-summaries; the log of every request to the agent; and version history with ADRs. Metrics: blocks and approval
-requests by reason; human interventions per session; iterations until checks pass; defects that passed all
-checks; attempts by the agent to access the test set. Self-reported productivity is not used \cite{SRC-030}.
-Whether this part becomes a separate research question or a separate paper is decided with the supervisor.
+The numbers of RQ-2 must be protected against fitting by the search agent and by the author. Four measures serve
+this purpose. The agent does not see the test attempts or their labels. Every configuration tried is written to a
+log. The module that computes the metrics is fixed by fingerprint before the first run. The test set is opened
+once. Section~\ref{sec:method-prov} describes these measures and Table~\ref{tab:validity} lists the threats they address.
 
 \section{Preregistration, provenance and reproducibility}\label{sec:method-prov}
 
@@ -417,9 +410,9 @@ by fingerprint. Fixing data and
 evaluator by hash follows the practice of the supervisor's group \cite{SRC-067}.
 
 \paragraph{Protected evaluator and test set} The module that computes RQ-1 and RQ-2 metrics is a human-owned
-zone: the coding agent must ask before changing it, because an agent that can edit the evaluator can
+zone that the search agent does not change, because an agent that can edit the evaluator can
 improve the score without improving the system \cite{SRC-027,SRC-082}. Test attempts and their labels are
-stored in a closed part that a hook forbids the agent to read: an agent that had seen the test set could fit a model to it.
+stored in a closed part that the agent cannot read: an agent that had seen the test set could fit a model to it.
 
 \paragraph{Provenance} Every attempt stores the canonical variants, the recognised phonemes, the raw model
 output, the thresholds, the code, curriculum and model versions, the book line as shown to the learner, and
@@ -463,8 +456,9 @@ teacher--teacher $\kappa$ as ceiling; written guide with versions. \\
 Construct & Annotators see the tutor's answer and may agree by suggestion, which favours B0. &
 Teacher--teacher agreement is computed on attempts annotated by both and reported next to model--teacher; agreement is analysed separately for
 passed and failed attempts. \\
-Internal & Leakage between training and test (same speaker, tuning on the test set). & Split salt fixed
-before training; CV inside training; test part closed by a hook; test set opened once. \\
+Internal & Leakage between training and test (same speaker, tuning on the test set). & Split salts fixed
+before training; CV inside training; test parts closed to the search agent; Test~B holds learners absent from
+training; test sets opened once. \\
 Internal & Gains on beginners bought by forgetting. & A fine-tuned model is tested on held-out expert
 recitation. \\
 Internal & The agentic optimization tries many configurations and may fit the choice to the data. & Search only by
@@ -476,8 +470,8 @@ Construct & The boundary between reading and pronunciation errors depends on the
 its reliability; ``unclear'' is its own category; the rule comes with examples from the book. \\
 Internal & The margin-based decision on long lines \pending{assess this threat}. & RQ-1 is computed per phoneme, not only per
 verdict. \\
-Internal & The agent may game its own checks. & Write-protected tests, protected evaluator, logged blocks
-(Section~\ref{sec:method-harness}). \\
+Internal & The search agent may game the evaluation. & Protected evaluator, test part closed to the agent,
+log of every configuration (Section~\ref{sec:method-harness}). \\
 External & Closed pilot of acquaintances; small sample. & Described as a pilot; effect sizes with
 intervals; no generalisation beyond the population. \\
 External & The model was trained largely on synthetic speech \cite{SRC-169}; pages 10--37 are not Qur'anic. & Results reported by

@@ -812,3 +812,9 @@ Datasets are exported only for consenting learners, under pseudonyms, with \text
 
 - SRC-037: вместо обзора на сайте компании <https://uppersetup.com/ru/blog/personal-data-and-localisation-in-kazakhstan-in-2026-law-no>
   стоит официальный текст закона на adilet.zan.kz (прочитаны ст. 7, 8, 12, 19-1, 2026-11-28).
+
+## Убрано из глав 1–2 перед сдачей 10.12.2026
+Сокращение списка в главах 1–2 с 75 до 43 источников. Тексты — `docs/thesis/removed-from-chapters-1-2.md`.
+Источники остаются в `sources.bib` и `sources.md`. Только в резерве (в других главах не цитируются): SRC-160, SRC-162,
+SRC-166, SRC-183, SRC-189, SRC-181 (статья не читана, платный доступ). Остальные убранные источники ещё цитируются в
+главах 3–4, предложении темы или исследовательском обзоре и попадут в общий список итоговой работы.

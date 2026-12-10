@@ -15,16 +15,15 @@ measures to a hypothesis, a metric and the place in the thesis.
 RQ & Hyp. & Metric (computed by) & Where in the thesis \\
 \midrule
 RQ-1 & H1.1 & teacher--teacher $\kappa$ on error type (reading / pronunciation / unclear) & Table~\ref{tab:T-13} \\
-RQ-1 & --- & model--teacher $\kappa$ on error type; shares of types by part of the book & Table~\ref{tab:T-13}; Sec.~\ref{sec:eval-rq1} \\
+RQ-1 & n/a & model--teacher $\kappa$ on error type; shares of types by part of the book & Table~\ref{tab:T-13}; Sec.~\ref{sec:eval-rq1} \\
 RQ-1 & H1.2 & $\kappa$ tutor--teacher vs.\ teacher--teacher; $\alpha$ (metrics module) & Table~\ref{tab:T-02}; Sec.~\ref{sec:eval-rq1} \\
 RQ-1 & H1.3 & FAR, FRR, agreement with the tutor (metrics module, SQL report) & Table~\ref{tab:T-01} \\
 RQ-1 & H1.4 & precision, recall, F1 of B0 (metrics module) & Table~\ref{tab:T-01} \\
-RQ-1 & --- & precision and recall by error type and letter & Sec.~\ref{sec:eval-rq1} \\
+RQ-1 & n/a & precision and recall by error type and letter & Sec.~\ref{sec:eval-rq1} \\
 RQ-2 & w/ sup. & the agentic pipeline optimization's best configuration vs.\ baselines: precision, recall, F1, FAR, FRR, paired bootstrap (RQ-2 evaluator); PER on expert recitation if fine-tuning is included & Tables~\ref{tab:T-11}, \ref{tab:T-12} \\
-RQ-2 & --- & gap closed, ECE, risk--coverage, learning curve, data sources, decided by the system, configuration log & Tables~\ref{tab:T-11}, \ref{tab:T-14}; Sec.~\ref{sec:eval-rq2} \\
-RQ-1 & --- & error-kind frequencies, confusions, difficult lines, errors by attribute (SQL reports; exploratory) & Sec.~\ref{sec:eval-profile} \\
---- & --- & score change and recurrence after feedback (exploratory) & \pending{place in the thesis} \\
-Method & --- & blocks by reason; interventions; iterations (journals) & Sec.~\ref{sec:eval-harness} \\
+RQ-2 & n/a & gap closed, ECE, risk--coverage, learning curve, data sources, decided by the system, configuration log & Tables~\ref{tab:T-11}, \ref{tab:T-14}; Sec.~\ref{sec:eval-rq2} \\
+RQ-1 & n/a & error-kind frequencies, confusions, difficult lines, errors by attribute (SQL reports; exploratory) & Sec.~\ref{sec:eval-profile} \\
+n/a & n/a & score change and recurrence after feedback (exploratory) & \pending{place in the thesis} \\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -75,11 +74,12 @@ The preregistration (version 0.8, to be approved and fixed before data collectio
     reading experience from the entry questionnaire;
   \item annotation: error type (reading / pronunciation / unclear); a test attempt enters the metrics if at
     least one teacher has annotated it, and agreement is computed on attempts annotated by both;
-  \item the split for RQ-2: about 30\,\% of attempts in the test set, by a salted hash of the attempt
-    identifier; the salt is fixed by fingerprint before the first training. Configuration search (a log of every
+  \item the split for RQ-2: Experiment~A puts about 30\,\% of attempts in the test set, by a salted hash of the
+    attempt identifier. Experiment~B holds out about 30\,\% of learners, by a salted hash of the pseudonym. Both
+    salts are fixed by fingerprint before the first training. Configuration search (a log of every
     configuration, a fixed budget) runs only by 5-fold cross-validation inside the training part; the test set is opened once,
     at no fewer than 200 annotated attempts;
-  \item the fallback: fewer than \textasciitilde1{,}500 annotated attempts by 15.04.2027 --- fine-tuning is
+  \item the fallback: fewer than \textasciitilde1{,}500 annotated attempts by 15.04.2027 fine-tuning is
     removed from the agentic pipeline optimization's components;
   \item the stopping rule: the planned end of the pilot; interim reports descriptive only;
   \item analysis: cluster-bootstrap intervals, mixed models, Holm's correction at $\alpha=0.05$;

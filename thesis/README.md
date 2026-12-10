@@ -40,7 +40,7 @@ PATH="$d:$PATH" make thesis thesis-ru     # после сбоя: latexmk -g, ч�
 | `figures/fig-*.tex` | рисунки TikZ; подписи на двух языках через `\LANG{english}{русский}` |
 | `figures/screen-*.png` | снимки экранов бота на 2026-10-18 (из `docs/design/screens/`), чтобы рисунок не менялся сам |
 
-Рисунки: `fig-context` (Р-01), `fig-layers` (Р-02), `fig-pipeline` (ср. Р-03), `fig-harness` (ср. Р-06),
+Рисунки: `fig-context` (Р-01), `fig-layers` (Р-02), `fig-pipeline` (ср. Р-03),
 `fig-research-design`, `fig-gantt` — паспорта в `docs/thesis/figures.md`.
 
 ## Правила

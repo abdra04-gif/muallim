@@ -3,7 +3,7 @@
 
 \section{Summary}
 
-The thesis set out to collect a small curated speech dataset of primer-level reading by beginners annotated by
+The thesis set out to collect a small curated speech dataset of textbook reading by beginners annotated by
 teachers and to evaluate existing speech recognition and analysis models on it. Agentic pipeline optimization was then to be used to build from them a reading and pronunciation error-detection system for an out-of-class practice tool.
 
 According to the literature review, the primer's sound-based, incremental method can be combined with automatic
@@ -11,7 +11,7 @@ feedback, and its lessons can serve as the basis for a skill map. The sources re
 measures the reliability of open Qur'anic and Arabic phoneme models against teachers on adult beginners learning
 Arabic as a foreign language. Ways of adapting models on small data are, however, described. The reading tutors
 described in the review were built for children, and a tutor of this kind for adults learning a foreign script
-was not found. Neither was a dataset of primer-level reading by such beginners that separates reading errors from
+was not found. Neither was a dataset of textbook reading by such beginners that separates reading errors from
 pronunciation errors.
 
 The collection tool built in response turns the whole book into 124 lessons and 914 cards traceable to page and
@@ -22,8 +22,7 @@ errors.
 Agentic pipeline optimization is designed as a controlled experiment. An AI agent searches for and combines
 configurations of off-the-shelf models and components only by cross-validation inside the training part, within a fixed budget. The
 components include a calibrated verifier with a ``not sure'' outcome and a controlled false-rejection rate, and
-LoRA fine-tuning with augmentation from the book's minimal pairs. Every configuration tried is logged, and the best one is compared once with the baseline configurations on a held-out test part of the attempts annotated by teachers. All of this was built under mechanical checks
-that protect both the code and the experiments.
+LoRA fine-tuning with augmentation from the book's minimal pairs. Every configuration tried is logged, and the best one is compared once with the baseline configurations on two held-out test parts annotated by teachers, one by attempts and one by learners.
 
 \section{Answers to the research questions}
 
@@ -34,20 +33,19 @@ that protect both the code and the experiments.
 \section{Contributions}
 
 \begin{enumerate}
-  \item[\textbf{C1.}] A dataset of primer-level reading by beginners learning Arabic as a foreign language, tied to
+  \item A dataset of textbook reading by beginners learning Arabic as a foreign language, tied to
     the skills of \emph{al-Muallim ath-Thani}, collected with consent, with phoneme-level and error-type annotation
     by teachers, measured reliability, a gold-standard test set and a datasheet.
-  \item[\textbf{C2.}] The reliability of open speech recognition and analysis models on beginners, measured
+  \item The reliability of open speech recognition and analysis models on beginners, measured
     against teachers.
-  \item[\textbf{C3.}] An error-detection system built by agentic pipeline optimization from off-the-shelf models and components, with its gain over baseline configurations, a log of every configuration tried and a leakage-free
+  \item An error-detection system built by agentic pipeline optimization from off-the-shelf models and components, with its gain over baseline configurations, a log of every configuration tried and a leakage-free
     evaluation protocol.
 
 \end{enumerate}
 
 The engineering result is a reproducible ``collect $\to$ annotate $\to$ agentic optimization $\to$ evaluate'' pipeline. It also includes a
 digital curriculum of the book traceable to an edition and a tutor with an open architecture in which models can
-be compared in shadow mode. The methodological result is a documented harness for AI-agent development and ML
-experiments.
+be compared in shadow mode. The methodological result is a documented protocol for ML experiments: a preregistered plan, a protected evaluator and test set, and a log of every configuration tried.
 
 \section{Author's contribution}\label{sec:concl-author}
 % Форма отзыва руководителя (Прил. 14): самостоятельность выполнения. [утвердить] с автором и руководителем.
@@ -56,9 +54,8 @@ The author defined the topic and the research questions together with the superv
 curriculum of the primer and its skill map; took the architectural decisions recorded in the project's
 architecture decision records. The author also wrote the preregistration and the analysis plan and organises the
 pilot and the annotation by two teachers. The author took every decision on teaching content, texts shown to learners, thresholds,
-consent and data. Most of the code was written by an AI coding agent under the author's direction and under
-mechanical checks (Section~\ref{sec:impl-harness}); the statement on the use of AI tools gives the details. The
-teachers annotate the data, and the agent has no access to test-set labels.
+consent and data. The
+teachers annotate the data, and the search agent has no access to test-set labels.
 
 \section{Dissemination}\label{sec:concl-dissemination}
 % Форма отзыва (Прил. 14): публикации и доклады по теме ВКР.
@@ -67,7 +64,7 @@ teachers annotate the data, and the agent has no access to test-set labels.
 on the framing and the pilot design (December--January) and on the mature evaluation (March--April). The venues are
 workshops whose audience works on speech assessment or educational technology, or at a departmental seminar if
 no suitable call fits the dates. The dataset, the code and the fine-tuned weights are to be released if ethics
-and consent allow (contribution C1).
+and consent allow (contribution 1).
 
 \section{Future work}
 

@@ -1,14 +1,12 @@
 % Chapter 5. Numbers only with status ✅ in docs/research/traceability.md and a passport in
 % docs/thesis/figures.md. Pilot results are marked \pending until they exist.
 % Preliminary checks: docs/research/research-log.md (2026-10-17), docs/requirements/quality-scenarios.md,
-% docs/architecture/change-scenarios.md. Harness incidents: docs/thesis/materials-log.md, docs/journal/sessions/.
-% RQs — ADR-0064.
+% docs/architecture/change-scenarios.md.% RQs — ADR-0064.
 \chapter{Evaluation and Discussion}\label{ch:eval}
 
 This chapter reports what has been measured so far and what the pilot will add. Section~\ref{sec:eval-status}
 summarises the state of each study. Section~\ref{sec:eval-prelim} presents preliminary technical
-validation. Sections~\ref{sec:eval-rq1}--\ref{sec:eval-profile} describe the results for RQ-1 and RQ-2 and the error profile, which depend on pilot data, and Section~\ref{sec:eval-harness} the evidence collected so far on the validity of
-development.
+validation. Sections~\ref{sec:eval-rq1}--\ref{sec:eval-profile} describe the results for RQ-1 and RQ-2 and the error profile, which depend on pilot data.
 Section~\ref{sec:eval-discussion} discusses the findings and Section~\ref{sec:eval-limits} their limits.
 
 \section{Status of the evaluation}\label{sec:eval-status}
@@ -105,9 +103,9 @@ no value is given until it has a passport (report, date, $n$, code fingerprint).
 \toprule
 Pair & $\kappa$ on error type & 95\,\% CI \\
 \midrule
-Teacher A -- teacher B & \pending{pilot} & \\
-Model -- teacher A & & \\
-Model -- teacher B & & \\
+Teacher A--teacher B & \pending{pilot} & \\
+Model--teacher A & & \\
+Model--teacher B & & \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -138,9 +136,9 @@ FRR (verdict) & & & \\
 \toprule
 Pair & Cohen's $\kappa$ & 95\,\% CI \\
 \midrule
-Tutor -- teacher A & \pending{pilot} & \\
-Tutor -- teacher B & & \\
-Teacher A -- teacher B & & \\
+Tutor--teacher A & \pending{pilot} & \\
+Tutor--teacher B & & \\
+Teacher A--teacher B & & \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -159,7 +157,7 @@ planned form of the tables; values will appear only with a passport.
 
 \begin{table}[ht]
 \centering\small
-\caption{Baseline configurations and the best configuration of the agentic optimization on test attempts with gold annotation.}
+\caption{Baseline configurations and the best configuration of the agentic optimization on test attempts with gold annotation (Test~A; Test~B is reported separately).}
 \label{tab:T-11}
 \begin{tabular}{@{}lccc@{}}
 \toprule
@@ -170,7 +168,7 @@ FAR / FRR (verdict) & & & \\
 $\kappa$ with gold standard & & & \\
 Share of gap closed $G_B$ & 0 & & \\
 ECE & & & \\
-Share ``not sure'' & --- & & \\
+Share ``not sure'' & n/a & & \\
 Decided by the system at risk $\le\varepsilon$ & & & \\
 \bottomrule
 \end{tabular}
@@ -225,66 +223,7 @@ difference between the two matrices shows how much of the apparent learner profi
 sounds absent from Russian with the rest, errors by \emph{sifat} attribute and the comparison by first
 language are exploratory.
 
-\section{Validity of development: the harness}\label{sec:eval-harness}
-
-Quantitative measures, namely blocks by reason, interventions per session and iterations until the checks
-pass, will be computed over the whole project at its end; the hook journal started on 18 October 2026.
-\pending{harness counts}. The journals already contain incidents that show what the harness caught, what it
-missed and where the human was needed. Table~\ref{tab:incidents} groups them by failure mode.
-
-\begin{table}[ht]
-\centering\small
-\caption{Documented incidents from the session journals (October 2026).}
-\label{tab:incidents}
-\begin{tabularx}{\linewidth}{@{}P{3.0cm}LP{2.6cm}@{}}
-\toprule
-Failure mode & Incident & Caught by \\
-\midrule
-Test gaming & An accepted test contained a wrong expectation written by the agent; the change was made
-only through the tests phase with the author's consent. & Write-protected tests, stop signal \\
-Architecture erosion & A new research module imported the bootstrap layer; the entry point was moved. &
-import-linter \\
-Leak of secrets & A regular expression written by the agent did not mask the bot token inside a URL. & Test
-on logs \\
-Silent defect & Dates lost their time zone in SQLite; a UTC-aware column type was added. & Integration
-test \\
-Destructive edit & While removing a keyboard, the agent truncated the file with the consent keyboards. &
-Type checker \\
-Unspoken assumption & The bot was handed to the author with the stub recogniser, which accepts everything;
-the author saw ``all correct''. & Not caught; a hook now reminds the agent \\
-Rule left as prose & Consent button texts lay outside the protected texts file, so the agent could change
-them without approval. & Review; moved and tested \\
-Check with a blind spot & An approval rule covered editing but not writing the same file. & Review \\
-Check with a blind spot & A path rule in \texttt{.gitignore} hid five documentation files from every
-commit. & Consistency audit \\
-Check with a blind spot & The dependency audit did not see the optional model extra and its
-vulnerabilities. & Dependency review \\
-Green but broken & The container could not write logs, and a CI job lacked a test dependency; both passed
-all local checks. & Direction reviewer (stop verdict) \\
-Text does not match action & A button promised the alphabet while the lesson started with the
-\emph{basmala}. & Console bot driver \\
-\bottomrule
-\end{tabularx}
-\end{table}
-
-Three observations already stand out. First, the deterministic checks caught the classic agent failures:
-test gaming was blocked and handled through the author, architecture violations and type errors stopped
-the agent. Second, several checks were green while blind: a configuration rule, an ignore pattern and a
-dependency audit each covered less than they appeared to. Each was found by another check or a review, which
-argues for checking the checks. Third, the most costly incident (the stub recogniser) was a failure of
-communication; it was fixed by adding a hook that turns the reminder into a mechanism. The
-quantitative analysis will show how often such incidents occur relative to the volume of work.
-
 \section{Discussion}\label{sec:eval-discussion}
-
-\paragraph{Two probabilistic systems under one discipline} The thesis deals with two systems that can pass a
-test without doing the right thing. The coding agent can make tests pass by changing them; the recogniser can
-reject a correct reading or accept a wrong one. An adapted model can show a gain that comes from
-leakage. The remedies have the same shape: deterministic external
-checks that the system cannot edit, a log of every decision, and an escalation path to a human. For the
-agent these are write-protected tests, layer contracts and stop verdicts. For the model they are the decision trace,
-the ``the bot was wrong'' button, teacher annotation, a held-out test set, and a
-``not sure'' outcome with a controlled false-rejection rate.
 
 \paragraph{What a tutor can and cannot claim} The literature and the preliminary checks support a modest
 role: a patient practice partner that gives immediate, explicit first-line feedback between lessons. The
@@ -300,17 +239,16 @@ a teacher needs to review a verdict.
 
 The pilot is small and closed, so its results describe only the participants among Russian-speaking
 beginners. Annotators see the tutor's answer, which may inflate agreement with B0. The test set is small (opened at 200 or more annotated attempts), so intervals for
-RQ-2 will be wide. A learner may have attempts in both the training and the test part. The best configuration's
-gain therefore need not transfer to new learners, to other Russian speakers or to later lessons of the book.
+RQ-2 will be wide. In Experiment~A a learner may have attempts in both the training and the test part, so the best configuration's gain
+need not transfer to new learners, to other Russian speakers or to later lessons of the book. Experiment~B, which
+holds out whole learners, checks the first of these, but it rests on fewer learners and its intervals will be wider.
 
 According to its model card, the model was trained largely on synthetic speech
 \cite{SRC-169}. Pages 10--37 of the book contain syllables and words that are not Qur'anic; results are
 therefore reported by material type. The boundary between reading and pronunciation errors is set by the
 annotation rule, and teachers may disagree on borderline cases. The effect of the tool on learning is not measured in the thesis. The agentic optimization tries many configurations, so the search runs only by cross-validation inside the training part and the log of every configuration is published.
 
-The behaviour of the margin-based decision on long lines has not been assessed \pending{assess}. The
-case study of the harness has one developer, one project and an author who is also the evaluator; it is
-only illustrative. Finally, the curriculum text transcribed from the scan is still awaiting full
+The behaviour of the margin-based decision on long lines has not been assessed \pending{assess}. Finally, the curriculum text transcribed from the scan is still awaiting full
 human verification; every attempt stores the curriculum version, so attempts affected by a later correction
 can be identified and excluded.
 
@@ -322,12 +260,6 @@ other things, pilot attempts and annotation, and RQ-2 also needs the agentic opt
 In a preliminary technical check on seven audio--text pairs, expert reading scored 99--100 with matching text
 and 40--67 with mismatching text. The check used the earlier model, Quran Muaalem, and the earlier score, so
 its figures do not carry over to MostafaMaroof. It says nothing about the reading of beginners.
-
-Table~\ref{tab:incidents} collects the development incidents. Deterministic code checks stopped part of the
-agent's errors. Several checks passed while covering less than they appeared to. Another check or a code
-review found each such case. The checks did not catch the most costly incident, the stub recogniser; a
-reminder hook was added after it. The quantitative measures of the harness, such as blocks by reason, have not
-yet been computed.
 
 Drawing on the literature and the preliminary checks, the discussion in Section~\ref{sec:eval-discussion}
 gives the tutor a modest role as a practice partner that provides first-line feedback between lessons. The

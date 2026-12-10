@@ -11,12 +11,22 @@ is broken.
 \item[Reading error] the wrong sign is read or a sign is omitted.
 \item[Pronunciation error] the sign is right, but the sound is made at the wrong place or with a wrong
 attribute.
+\item[\emph{Qalqala}] a clear ``bounce'' of certain letters at a \emph{sukun} or a stop.
+\item[\emph{Tafkhim} and \emph{tarqiq}] heavy and light pronunciation of a sound.
+\item[\emph{Ghunna}] the nasal quality of \emph{nun} and \emph{mim}.
+\item[\emph{Madd}] lengthening of a vowel.
+\item[\emph{Sukun}] the sign that no vowel follows a letter.
+\item[\emph{Shadda}] the sign of a doubled consonant.
+\item[\emph{Tanwin}] a vowel ending that adds the sound \emph{n}.
 \item[Minimal pair] two similar sounds that the book contrasts; the tutor also marks such lines as minimal
 pairs.
 \end{description}
 
 \section*{Assessment and metrics}
 \begin{description}
+\item[Curriculum lesson] a section of the book in the tutor's curriculum (124 lessons on pp.~10--85); progress
+is tracked and the evaluation scope is set by them.
+\item[Learner's lesson] one page of the book; this is how the learner sees a lesson (76 lessons).
 \item[Attempt] one voice message of a learner with the result of the check; the unit of data.
 \item[Verdict] the outcome of the check: excellent, passed, again, failed.
 \item[Margin] the difference between the log-probabilities of the correct reading and of the best error.
@@ -28,6 +38,9 @@ pairs.
 teacher), corrected for chance agreement.
 \item[Krippendorff's $\alpha$] an agreement statistic that allows missing data and any number of annotators.
 \item[PER] phoneme error rate: the share of wrong phonemes.
+\item[MDD] mispronunciation detection and diagnosis: a learner's phonemes are compared with the canonical
+phonemes of the text.
+\item[GOP] goodness of pronunciation: a score that rates a known phoneme by its posterior probability.
 \end{description}
 
 \section*{Models and development}
@@ -37,8 +50,7 @@ teacher), corrected for chance agreement.
 \item[B2] MostafaMaroof fine-tuned with low-rank adaptation (LoRA).
 \item[Agentic pipeline optimization] a loop with a fixed budget: an AI agent proposes a configuration, runs it
 and compares it with teacher annotation by cross-validation inside the training part.
+\item[DSR] design science research: a research paradigm in which an artefact is built and evaluated.
 \item[Preregistration] hypotheses, exclusions, sample size and analysis recorded before data collection.
 \item[Architecture decision record (ADR)] a document with a decision and the rejected options.
-\item[Harness] context (including instructions), hooks, sub-agents and human decisions around an AI agent.
-\item[Hook] a program that the environment runs on an event, for example before a tool call or on a prompt.
 \end{description}

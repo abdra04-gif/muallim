@@ -45,7 +45,6 @@
   \usepackage[left=2.4cm,right=2.4cm,top=2.3cm,bottom=2.3cm]{geometry}
   \usepackage{setspace}\setstretch{1.18}
 }
-\usepackage{indentfirst}
 \usepackage{microtype}
 \setlength{\emergencystretch}{2em}
 \clubpenalty=10000 \widowpenalty=10000
@@ -69,7 +68,7 @@
 }
 
 % ---------------------------------------------------------------- заголовки
-\usepackage{titlesec}
+\usepackage[indentafter]{titlesec} % indentafter: абзацный отступ и после заголовка (Положение п. 6.8)
 % Стиль глав — после \begin{document}: bidi (его загружает арабский) переопределяет главы при старте.
 % \ifdefined\chapter: тот же стиль thesis используют и статьи (предложение, обзор), где глав нет.
 \ifdefstring{\docstyle}{thesis}{%

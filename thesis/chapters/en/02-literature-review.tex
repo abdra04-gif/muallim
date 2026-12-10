@@ -1,517 +1,184 @@
 % Chapter 2. Material: docs/pedagogy/, docs/research/literature-review.md, docs/research/linters-hooks-agents.md,
-% docs/research/sources.md (cards), docs/journal/prompts/2026-11.md (citation checks and novelty search,
-% 2026-11-23 and 2026-11-28). Plan: docs/research/preregistration.md. Table T-09 (docs/thesis/figures.md).
 \chapter{Literature Review}\label{ch:review}
 
-This chapter reviews the work on which the thesis rests. It begins with the primer and its method
-(Section~\ref{sec:lr-primer}) and with the learners and their difficulties (Section~\ref{sec:lr-learners}).
-Research on computer-assisted pronunciation training (Section~\ref{sec:lr-capt}) is followed by automatic
-assessment of Qur'anic recitation and of non-native Arabic speech (Section~\ref{sec:lr-mdd}). The chapter then
-turns to model adaptation and pipeline optimisation (Section~\ref{sec:lr-adapt}), tutors that listen to reading
-(Section~\ref{sec:lr-tutors}) and existing tools (Section~\ref{sec:lr-related}). It closes with software
-engineering with AI coding agents (Section~\ref{sec:lr-agents}) and a summary of the gap
-(Section~\ref{sec:lr-gap}).
+The chapter covers the primer and its learners, the assessment of Qur'anic reading, the adaptation of models and reading tutors, and ends with the gap that the research questions address (Section~\ref{sec:lr-gap}).
 
 This is a narrative review. Searches were run in October and November 2026 in Google Scholar, arXiv, Consensus,
-the ACL Anthology and the ISCA Archive, through general web search, and on Google Play and App Store pages. The
-search topics follow the sections of the chapter. They cover the primer and the sound method, learners' errors
-in Arabic and pronunciation training. They also cover mispronunciation detection, non-native corpora, model
-adaptation, automated optimisation, reading tutors and coding agents. Where the text says that something was not
-found, this refers to the sources reviewed in these searches. Every source carries a reliability grade in the
-project's source registry: A for peer-reviewed publications and primary sources, B for preprints, official
-documentation and authors' code or data, and C for secondary sources used only for orientation.
-% [автор: шкала A/B/C читателю нигде не показана; оставить эту фразу или убрать]
+the ACL Anthology and the ISCA Archive, and through general web search.
 
 \section{The primer and its method}\label{sec:lr-primer}
 
-\subsection{Maksudi and the two primers}
-
-Ahmad Hadi Maksudi (1868--1941), a Kazan teacher of Arabic and a Jadid educator, wrote two primers that are
-sometimes confused. \emph{Mögallim äwwäl} (``The First Teacher'', 1892) taught Tatar literacy in Arabic script
-and was reprinted many times before 1918 \cite{SRC-015}. \emph{al-Muallim ath-Thani} (``The Second Teacher'')
-continued the first book and led learners from the letters to correct reading of the Qur'an with the basics of
-\emph{tajwid} \cite{SRC-015,SRC-040}.
-
-% Предложение об издании 1917 г. убрано: прямая опора (пособие 2005 г.) не подтверждена.
-% [автор: если сверите издание 1917 г. по каталогу или выходным данным, вернуть с источником]
-In 2014 the Spiritual Administration of Muslims of Kazakhstan announced a project to distribute the book to
-mosques and madrasas \cite{SRC-020}. The thesis uses the 2010 Almetyevsk edition published under the auspices
-of the Spiritual Administration of Muslims of the Republic of Tatarstan, which follows the orthography of the
-Medina \emph{mushaf} \cite{SRC-040}.
-
-\subsection{The sound method}
-
-The sound method of the Jadid reformers introduces a letter as a sound and builds syllables from sounds
-\cite{SRC-015}. The transition to it is credited with cutting the time needed to learn to read ``from several
-years to one school year'' \cite{SRC-016}. Damirov notes that the reformer Z.~Rasulev did not appeal to European pedagogy: he justified the method by the tradition of
-\emph{tajwid} \cite{SRC-016}. This argument may matter for a religious
-audience, since it presents the sound method as part of the Islamic tradition.
-% [автор: последняя фраза — ваш вывод; подтвердите, перепишите своими словами или уберите]
+Ahmad Hadi Maksudi, a Kazan Jadid educator, wrote two primers that are sometimes confused. \emph{Mögallim
+äwwäl} (``The First Teacher'') taught Tatar literacy in Arabic script \cite{SRC-015}. \emph{al-Muallim
+ath-Thani} (``The Second Teacher'') continued it and led learners from the letters to correct reading of the
+Qur'an with the basics of \emph{tajwid}. The thesis uses the 2010 Almetyevsk edition, which follows the
+orthography of the Medina \emph{mushaf} \cite{SRC-040}.
 
 Fakhrutdinova and Ibragimov describe Maksudi's contribution as the rejection of letter-name memorisation, a
-phonetic orientation towards articulation and sound, and gradual, meaningful progression. His fifteen didactic
-principles of 1906 fall into four groups: gradualness and continuity; individualisation and activity; visual
-support and apperception; practice and continuous control of understanding \cite{SRC-015}.
-Table~\ref{tab:lr-principles} relates these groups to features of the tutor, with the rejection of letter names
-added as a fifth row.
-% [автор: фраза о серии дней занятий (похвала личности) убрана из обзора; при желании — в главу 4]
-
-\begin{table}[ht]
-\centering\small
-\caption{Maksudi's principles \cite{SRC-015} and their translation into tutor features.}
-\label{tab:lr-principles}
-\begin{tabularx}{\linewidth}{@{}P{4.3cm}L@{}}
-\toprule
-Principle & Tutor feature \\
-\midrule
-Gradualness and continuity & Lessons in the book's order; for the learner a lesson is one page of the book,
-read line by line; a line is mastered once the tutor accepts it (Section~\ref{sec:impl-assessment}). \\
-Individualisation and activity & Own pace and history; weak lines repeated; unlimited retries; no penalties
-or rankings. \\
-Visual support and apperception & Reference audio on request (a button); the lesson's letter in red as in
-the book; hints that link new sounds to familiar ones. \\
-Practice and continuous control & Each attempt checked at once; detected errors marked and the main ones
-explained; immediate retry. \\
-Sound before name (rejection of letter-name memorisation) & A card teaches a sound with its vowel sign; the
-letter name is reference only. \\
-\bottomrule
-\end{tabularx}
-\end{table}
-
-\subsection{Structure of the book and the lesson cycle}
-
-The book does not follow the alphabet: in the 2010 edition the letters are introduced in groups \cite{SRC-040}.
-It starts with the \emph{hamza} and \ar{ر}, \ar{ز}, \ar{م}, letters of simple, mostly non-joining shape from
-which syllables such as \ar{زَرَ} and \ar{مَرَ} can be formed immediately \cite{SRC-040}. After the letters come long vowels, \emph{shadda} and \emph{tanwin}; the
-\emph{hamza}, the article and \emph{sukun}; the rules of \emph{mim} and \emph{nun}; peculiarities of Qur'anic
-spelling; pausal rules (\emph{waqf}) and the prolongations of recitation (\emph{madd}); and finally short suras.
-Each group of letters ends with ``pay attention'' lines that contrast similar sounds.
-% [автор: пример такой строки (кандидат: с. 16, пара ك/ق) — сначала сверить со сканом]
-
-Video courses based on the book describe one lesson cycle: listen to the model, repeat it (each line three
-times in one course), read independently, receive correction, and move on only after an error-free
-reading.\footnote{\url{https://mahalla1.ru/teaching-islam/arabic/muallim-sani-obuchenie-pravilam-chteniya-svyashhennogo-korana-video-kniga.php}
-and \url{https://ustaz.ru/wppage/muallimu-sani/} (accessed 17 October 2026).} This cycle reproduces
-\emph{talaqqi}, the oral transmission in which the teacher reads, the learner repeats and the teacher corrects at
-once \cite{SRC-058}.
-
-One course advises against relying on transliteration, because ``sound cannot be conveyed on
-paper''.\footnote{\url{https://ustaz.ru/wppage/muallimu-sani/} (accessed 17 October 2026).} Controlled trials of
-primer methods for Qur'anic reading, such as \emph{al-Muallim ath-Thani} or \emph{al-Qa'ida an-Nuraniyya}, were
-not found among the sources reviewed.
+phonetic orientation towards articulation and sound, and gradual, meaningful progression \cite{SRC-015}. The
+book follows this order. It does not follow the alphabet: the letters are introduced in groups, and some groups end with ``pay attention'' lines that contrast similar sounds \cite{SRC-040}.
+These contrast lines can serve as a unit for checking a learner's reading.
 
 \section{The learners}\label{sec:lr-learners}
 
-The target learners are Russian-speaking adults in Russia and Kazakhstan who learn to read Arabic from scratch.
-Peer-reviewed studies of their reading errors were not found among the sources reviewed. A methodological
-internet source for Russian speakers lists the sounds expected to be
-difficult.\footnote{\url{https://lingust.ru/faq/arabic/1958-7} (accessed 17 October 2026).} Among consonants
-these are pharyngeal \ar{ح} and \ar{ع}; uvular \ar{ق}, pronounced as [k]; interdental \ar{ث}, \ar{ذ},
-\ar{ظ}; and emphatic \ar{ص}, \ar{ض}, \ar{ط}, \ar{ظ} pronounced without velarisation. It also mentions shortened
-long vowels, an undoubled \emph{shadda} and \ar{ر} softened before front vowels. As this is a
-single source without peer review, the list is treated here as a set of expectations to be checked on data.
-% [автор: сверить перечень со страницей; поискать рецензируемую работу об интерференции русской фонетики]
-% [автор: ваш пример трудности ученика (без имени)]
-
-Some evidence exists for learners with other first languages. A study of non-Arab learners found pharyngeal and
-interdental sounds the most difficult \cite{SRC-034}, and the errors reported for Indonesian learners include
-\ar{ع} and \ar{ض} \cite{SRC-035}. An acoustic study of Arabic emphatic consonants compared 14 English-speaking
-learners with five native speakers \cite{SRC-193}. It reports differences in the second formant of the vowel in
-the emphatic context, a measure that also varied with proficiency \cite{SRC-193}. These results indicate where
-difficulties may lie, but they do not show how often Russian speakers err. The book's own minimal pairs
-(\ar{ق}/\ar{ك}, \ar{ث}/\ar{س}, \ar{ص}/\ar{س}, \ar{ط}/\ar{ت}, \ar{ح}/\ar{خ}, \ar{ع}/\ar{غ}, \ar{ض}/\ar{د},
-\ar{ذ}/\ar{ز}) address many of these contrasts \cite{SRC-040}.
-
-One difference between Russian and Kazakh speakers may be expected. A study with six Kazakh speakers describes
-uvular consonants next to back vowels and velar consonants next to front vowels \cite{SRC-194}. It can be
-cautiously assumed that this experience makes Arabic \ar{ق} and \ar{غ} easier for Kazakh speakers than for
-Russian speakers. The study concerns Kazakh only, so the transfer to Arabic remains untested. The thesis treats
-it as an exploratory question (Chapter~\ref{ch:method}).
+This work addresses Russian-speaking adults who learn to read Arabic from scratch.
+A study of non-Arab learners from
+four Asian national groups found pharyngeal, alveodental and interdental sounds difficult \cite{SRC-034}.
+The difficulties expected for Russian speakers are taken from this study of non-Arab learners, and the thesis has to
+check them on its own data. The book's own minimal pairs address many of these contrasts \cite{SRC-040}.
 
 \section{Computer-assisted pronunciation training}\label{sec:lr-capt}
 
-\subsection{Effectiveness}
+A meta-analysis by Ngo, Chen and Lai of automatic speech recognition in English pronunciation teaching
+found a medium overall effect. The effect was larger for segmental than for suprasegmental features, and larger
+for explicit corrective feedback than for implicit feedback. It was smaller when learners practised alone than when
+they practised with a partner or a teacher, although the authors caution that the number of studies was small and the findings may be inconclusive
+\cite{SRC-025}. These results concern English: they support using speech recognition in teaching but do not show that this tutor is effective.
 
-A meta-analysis by Ngo, Chen and Lai of automatic speech recognition (ASR) in English pronunciation teaching
-found a medium overall effect ($g=0.69$). Effects
-were larger for segmental than for suprasegmental features and larger for explicit corrective feedback than for
-implicit feedback such as a plain transcript. The same meta-analysis found a large effect when learners
-practised with peers and a small one when they practised alone \cite{SRC-025}. Pronunciation instruction in
-general has a large effect \cite{SRC-105}.
-
-These results suggest that automatic feedback works best as additional practice within instruction. The small
-effect of practice alone is a caution for a tutor meant for practice between lessons. A systematic review of
-computer-assisted pronunciation training by Amrate and Tsai points the same way: recognisers make errors on
-accented and children's speech, and a teacher's supervision is needed \cite{SRC-026}.
-
-\subsection{Designing feedback}
-
-Research on how to word a correction comes from language classrooms, pronunciation training and education in
-general. In classroom data, Lyster and Ranta found that recasts, in which the teacher simply repeats the correct
-form, rarely lead to learner self-correction. Prompts that locate the error and invite another try do so more
-often \cite{SRC-053}. Neri, Cucchiarini and Strik argue that pronunciation feedback should target only a few
-important errors \cite{SRC-054}. In their later study, automatic feedback gave a
-significantly larger improvement on the targeted sounds, although overall gains did not differ significantly
-between groups \cite{SRC-192}. Shute's review of formative feedback recommends specific, simple feedback in
-manageable units, with detail available on demand \cite{SRC-055}. Hattie and Timperley identify feed-forward
-(``what to do next'') as one of the most powerful components and find praise of the person largely ineffective
-\cite{SRC-056}.
-
-The Qur'anic tradition separates clear errors that change a letter or a vowel (\emph{lahn jali}) from hidden
-ones that break rules such as length or assimilation (\emph{lahn khafi}) \cite{SRC-153}. Read together, these
-sources suggest a unit of feedback with three parts: \emph{what} went wrong and where, \emph{how} to say it, and
-\emph{what to do next}, shown for a small number of errors at a time. As a design choice of this work, an
-error in the letter of the lesson comes first, and then clear errors come before length errors. Tarteel, a commercial application for Qur'an reading, also highlights the error in the text
-itself.\footnote{\url{https://tarteel.ai/blog/introducing-mistake-detection/} (accessed 17 October 2026).}
-
-\subsection{Messaging platforms as a medium}
-
-Telegram, the messenger chosen for the tutor, lets a learner send a voice message directly in the chat. A
-four-week study found that a Telegram channel improved the English pronunciation of Iranian learners
-\cite{SRC-092}. A controlled study of a Telegram bot with automatic pronunciation checking was not found among
-the sources reviewed. The platform's terms permit collecting data for machine learning (ML) only with explicit,
-active and revocable consent \cite{SRC-033}; its rate and file-size limits also constrain the
-design.\footnote{\url{https://core.telegram.org/bots/faq} (accessed 18 October 2026).}
+A later systematic review of 30 experimental studies of computer-assisted
+pronunciation training (CAPT) found that most involved adult learners of English and that training was mostly
+listen-and-repeat or reading aloud. Its authors note how little is known about the use of speech recognition
+for teaching pronunciation in other languages \cite{SRC-196}.
+For the tutor this suggests that the feedback to the learner should name the error; implicit feedback helped less
+in the meta-analysis.
 
 \section{Automatic assessment of Qur'anic recitation}\label{sec:lr-mdd}
 
 \subsection{Task and metrics}
 
 In mispronunciation detection and diagnosis (MDD), a learner's phonemes are compared with the canonical
-phonemes of the text. The standard protocol, adopted by the Qur'anic benchmarks
-\cite{SRC-004,SRC-031}, aligns three sequences (canonical, annotated and recognised). It then labels
-each canonical phoneme as a true acceptance (TA), true rejection (TR, a real error detected), false
-acceptance (FA, a missed error) or false rejection (FR, a false alarm). Precision $P$, recall $R$ and $F_1$
-follow:
-\begin{equation}
-  P = \frac{TR}{TR+FR},\qquad R = \frac{TR}{TR+FA},\qquad F_1 = \frac{2PR}{P+R}.
-\end{equation}
-Diagnosis accuracy additionally checks whether the recognised substitute matches the annotated one.
+phonemes of the text. The standard protocol, adopted by the Qur'anic benchmarks \cite{SRC-004,SRC-031}, aligns
+canonical, annotated and recognised sequences. It labels each canonical phoneme as a true acceptance (TA), true
+rejection (TR, a real error detected), false acceptance (FA, a missed error) or false rejection (FR, a false
+alarm). Precision, recall and their harmonic mean $F_1$ are computed from these counts. Diagnosis accuracy additionally checks whether a detected error is diagnosed correctly. A systematic review of 53 papers from 2015 to 2023 describes how deep neural networks have been applied to this task \cite{SRC-195}.
 
-For a tutor the two types of failure have different costs. A missed error leaves a mistake uncorrected. A false
-alarm tells a learner who read correctly that they erred. Recognisers are known to make errors on accented speech
-\cite{SRC-026}, and it is assumed here that repeated false alarms undermine trust in the tutor.
+A false alarm tells a learner who read correctly that they erred, so the rejection threshold controls how often this happens (Section~\ref{sec:lr-adapt}).
 
 \subsection{Classifications of reading errors}\label{sec:lr-mdd-classes}
 
-Existing classifications of Qur'anic reading errors divide them on different grounds. The classical division into
-clear and hidden errors looks at the consequence: a letter or vowel changed, or only an attribute or a rule was
-broken \cite{SRC-153}. An empirical study of 20 students counted 1,662 recitation errors and grouped them by
-\emph{tajwid} rule. Errors of \emph{makhraj} and letter attributes (\emph{sifat}) formed the largest group
-(29\,\%), and \emph{qalqala} was the most frequent error within it \cite{SRC-152}.
+The Qur'anic tradition separates clear errors, which substitute, add or omit a letter or change a vowel (\emph{lahn jali}), from hidden ones that break rules such as length or assimilation (\emph{lahn khafi}) \cite{SRC-153}. Benchmarks for
+pronunciation error detection work with phonemes and do not assess \emph{tajwid} \cite{SRC-004}, whereas Quran
+Muaalem encodes the rules of the Hafs reading and ten letter attributes \cite{SRC-002}.
 
-In speech research, the phoneme-level annotation of L2-ARCTIC marks substitutions, deletions and additions
-relative to the expected phonemes \cite{SRC-063}. Benchmarks for pronunciation error detection work with
-phonemes and do not assess \emph{tajwid} \cite{SRC-004}, whereas Quran Muaalem encodes the rules of the Hafs
-reading and ten letter attributes \cite{SRC-002}. A beginner's teacher also needs to know whether the learner
-erred in the \emph{sign} (read the wrong thing) or in the \emph{sound} (read the right sign but produced the
-wrong sound). A separation of these two cases was not found in the descriptions reviewed. The thesis therefore
-classifies errors along two axes, the cause (reading or pronunciation) and the consequence (clear or hidden),
-and ties the scope of checks to the book's lessons (Section~\ref{sec:method-scope}).
+A beginner's teacher also needs to know whether the learner made a reading error (the wrong sign was read) or a pronunciation error (the sign was right, the sound was wrong). The descriptions reviewed do not
+separate these two cases.
+The thesis therefore classifies errors along two axes, the cause (reading or pronunciation) and the consequence
+(clear or hidden), and ties the scope of checks to the book's lessons (Section~\ref{sec:method-scope}).
 
-\subsection{Benchmarks}
+\subsection{Benchmarks and Quran Muaalem}
 
-QuranMB.v1, presented at Interspeech 2025, is an open benchmark for Arabic mispronunciation detection on
-Qur'anic material. It consists of verses read by native speakers of Arabic who were asked to produce specified
-pronunciation errors; its baselines achieved high recall but very low precision \cite{SRC-004}. The Iqra'Eval
-shared task at ArabicNLP 2025 let systems be compared on common data, with baseline F1 scores of 0.40--0.44 and
-the best participant system at 0.47 \cite{SRC-043}.
+Public benchmarks are built from verses in which native speakers of Arabic were asked to produce specified
+errors \cite{SRC-004,SRC-031}. The baselines of the open benchmark QuranMB.v1 achieved high recall but low
+precision \cite{SRC-004}. By the definitions above, low precision means that most rejections were false
+alarms. The organisers of the IQRA 2026 challenge state that future
+editions will prioritise the collection of second-language (L2) learner data \cite{SRC-031}. The winning system of IQRA 2026 (IqraEval.2) was trained first on native and synthetic speech and then on recorded errors that native speakers produced on instruction, about 1.5 hours \cite{SRC-031}. Its ablation suggests that synthetic errors do not replace recorded ones \cite{SRC-199}.
 
-Nineteen teams took part in the IQRA 2026 challenge at Interspeech, evaluated on QuranMB.v2; the best system
-reached a phoneme-level F1 of 0.72 against a baseline of 0.44 \cite{SRC-031,SRC-086}. Strong Qur'anic systems are
-phoneme recognisers trained with connectionist temporal classification (CTC) on self-supervised encoders
-\cite{SRC-004,SRC-031}. The mispronunciations in the challenge data are scripted, produced by native speakers on
-instruction or synthesised. The organisers note that the data contain no second-language learners and name the
-collection of such data as a priority \cite{SRC-031}.
-% [автор: в статье соревнования есть вывод о пользе небольшого объёма настоящей ошибочной речи; прочитать и добавить]
-
-\subsection{Quran Muaalem}
-
-Abdelfattah, Khalil and Abbas built Quran Muaalem on a largely automatic data pipeline: 848 hours and about
-286,000 utterances from 22 expert reciters, labelled in a dedicated Quran Phonetic Script that encodes both
-phonemes and articulatory attributes \cite{SRC-002}. A Wav2Vec2-BERT encoder is topped by eleven CTC heads:
-phonemes and ten attributes such as voicelessness (\emph{hams}) versus voicing (\emph{jahr}), heaviness
-(\emph{tafkhim}) versus lightness (\emph{tarqiq}), and \emph{qalqala}. The model, code and data are public; the package exposes per-phoneme and attribute probabilities for confidence-aware decisions
-\cite{SRC-003}.
-
-The reported results differ markedly between two test sets. On the authors' expert test set the phoneme error
-rate (PER) is 0.54\,\% (0.21\,\% averaged over the phoneme and attribute levels). On qdat\_bench, 159 authentic
-learner recordings of a single verse, mostly by women, it rises to 5.78\,\%. The average \emph{tajwid} F1 is
-0.758, and \emph{ikhfa} reaches only 0.453 because it is acoustically close to a clear \emph{nun}
-\cite{SRC-002}. The authors note that the training data contain only male expert reciters and only the Hafs
-\emph{riwaya}, and that qdat\_bench was annotated by one person.
-
-The gap therefore cannot be attributed to a single cause, since speakers, gender and material change at once.
-For a primer two further limitations are expected. The phonetiser is designed for Qur'anic text, so isolated
-syllables need canonical phoneme strings. Slow, syllable-by-syllable reading by beginners is also unlikely to be
-represented in expert recitation.
+Quran Muaalem is a phoneme-level recogniser trained on expert reciters, with separate outputs for phonemes and
+ten letter attributes \cite{SRC-002}. Its phoneme error rate (PER) is 0.54\,\% on the authors' expert test set and
+5.78\,\% on qdat\_bench, 159 authentic learner recordings of a single verse, mostly by women. The authors note
+that the training data contain only male expert reciters and only the Hafs \emph{riwaya}, and that qdat\_bench was
+annotated by one person. The gap cannot be attributed to a single cause, since speakers, gender and
+material change at once.
+None of the benchmarks reviewed measures the PER of beginners.
 
 \subsection{Corpora and systems for non-native Arabic}\label{sec:lr-mdd-l2}
 
-Besides the Qur'anic benchmarks, there are corpora of non-native Arabic speech. L2-KSU holds about
-six hours from 80 speakers, 40 native and 40 non-native (students from Central and West Africa), reading ten
-sentences, with sound-level annotation; access is on request, and the licence forbids derivative works
-\cite{SRC-171}. L2AraSpeech is reported to contain the speech of 220 non-native speakers with errors annotated
-by linguists \cite{SRC-181}; the article itself was not accessed for this review.
+Corpora of non-native Arabic speech exist, but none matches the thesis. L2-KSU contains sentences from the Qur'an and Modern Standard Arabic read by 40 non-native and 40 native
+speakers; the non-native speakers come from Central and West Africa. Its phoneme-level annotation marks
+insertions, deletions and substitutions, and the non-native speakers are adults, from beginners to advanced learners \cite{SRC-197}. The set is distributed by the Linguistic Data Consortium \cite{SRC-171}. ASMDD holds 100 isolated
+frequent words spoken by Egyptian children aged two to eight, each recording labelled correct or incorrect
+\cite{SRC-198}. The RetaSy dataset,
+collected by a group at Innopolis University, consists of recordings of Qur'anic recitation by non-Arab readers.
+The speaker's country is recorded and the native language is not, and only some recordings carry a label for the
+recording as a whole \cite{SRC-032}.
 
-The RetaSy dataset, collected by a group at Innopolis University, holds about seven thousand crowdsourced
-Qur'anic recitations from speakers in more than eleven non-Arab countries. It records the speaker's country but
-not their native language, and 1,166 recordings carry a crowd label for the recording as a whole
-\cite{SRC-032}. Closer to primer material is an Indonesian set of 8,904 recordings of isolated letters (28
-letters with three short vowels) by pupils of a boarding school. It has no correct/incorrect labels and no
-accompanying paper \cite{SRC-170}.
-% [автор: по docs/research/PHASE_2_DATASET_RESEARCH.md среди чтецов RetaSy есть Россия и Казахстан; сверить по статье]
+An Indonesian set of isolated letters
+read by boarding-school pupils is closest to primer material, but its card describes no correct/incorrect labels and there is no accompanying paper \cite{SRC-170}.
 
-The corpora whose description was accessible thus contain sentences, Qur'anic recitation or isolated letters.
-Their annotation differs as well: L2-KSU marks sounds, RetaSy labels whole recordings, and the Indonesian set
-has no correctness labels. A corpus matching the learners of this thesis in both material and first language was
-not found among them. Neither was a corpus in which each error is annotated by cause and consequence
-(Section~\ref{sec:lr-mdd-classes}).
-% [автор: формулировку про две оси сверить с главой 1; статью о L2AraSpeech прочитать]
+The corpora described above differ from the learners of this thesis in material or in first language, and none of them describes annotation of each error by cause and consequence (Section~\ref{sec:lr-mdd-classes}).
 
-Detection systems for Arabic pronunciation report figures that are hard to compare, because the speakers, the
-data, the level of material and the evaluation differ. For non-native learners, Alrashoudi and colleagues report
-a transformer model with a PER of 3.1\,\% and a perceptual test comparing automatic and human judgements
-\cite{SRC-161}. Algabri and colleagues predict phonemes and articulatory features jointly in order to generate
-articulatory feedback. They reach a PER of 3.83\,\% and an F1 of 70.53\,\%, using synthesised speech with typical
-substitutions \cite{SRC-160}. Only the abstracts of these two studies were available.
+Among systems for non-native learners, QVoice provides feedback on inserted, deleted, substituted and
+mispronounced letters, with word-level scores \cite{SRC-150}.
 
-Other work addresses other speakers. Fanoush and colleagues adapted pre-trained models to about 60 minutes of
-annotated speech of native-speaker children aged 8--11. They report an F1 of 71.42\,\% at a PER of 16.47\,\%,
-with the best-performing data split chosen among several \cite{SRC-162}. Harf-Speech is a pipeline for speech
-therapy and language learning that combines a phonetiser, a speech-to-phoneme model and Levenshtein alignment.
-It reports a best PER of 8.92\,\% on 500 samples of the IqraEval validation set \cite{SRC-149}. Its correlation
-with the mean scores of three speech-language pathologists on 40 utterances is 0.791 \cite{SRC-149}. In this
-thesis such figures serve for orientation and are not transferred to its learners.
-% [автор: одна-две фразы своими словами — что эти числа значат для выбора базовых моделей]
+An alternative to recognising words is to check the recording against the expected text. The Goodness of Pronunciation (GOP) score rates a known phoneme by its posterior probability
+\cite{SRC-115}. A primer card also has a known text and a small set of likely errors.
 
-Learner-facing tools exist as well. QVoice gives non-native learners feedback on inserted, deleted, substituted
-and mispronounced letters, with word-level scores \cite{SRC-150}. The model card of TajweedFormer V4 reports
-that on held-out learner data it catches 46\,\% of consonant errors on L2-KSU while flagging 2.1\,\% of correct
-control letters. For vowels it catches 32\,\% of teacher-corrected words while flagging 9\,\% of other words.
-These figures have not been independently reproduced \cite{SRC-166}. A critical review of automatic Qur'anic
-recitation assessment examined four AI-based applications and described reliability problems in them without
-accuracy figures. Its authors argue that systems built to recognise words are unsuited to assessing recitation
-\cite{SRC-165}.
+The tutor currently uses an open phoneme model of Arabic published by MostafaMaroof; the model card is the only description of it \cite{SRC-169}. Chapter~\ref{ch:impl} describes how it is used.
 
-A different route checks the recording against the expected text. HAFSS, an early computer-aided
-system for learning Qur'anic pronunciation, built a lattice of error hypotheses from the known text with 663
-error rules. When it suspected an error with low confidence, it could omit it, ask for a repeat, report an
-unidentified error and ask for a repeat, or report the most probable error \cite{SRC-164}. The Goodness of
-Pronunciation (GOP) score likewise rates a known phoneme by its posterior probability \cite{SRC-115}.
-
-A primer card also has a known text and a small set of likely errors, so the tutor of this thesis follows the
-same route. It currently relies on an open Arabic phoneme model published by MostafaMaroof, for which the
-description found is its model card \cite{SRC-169}. Chapter~\ref{ch:impl} describes how it is used.
-% [автор: почему выбрана именно эта модель; где это объяснить (замеры в главу 2 не входят)?]
-
-\subsection{Recitation checking in the supervisor's group}
-
-Work from the supervisor's group is close to this thesis in its task. One study lets coding agents improve the
-first stage of a memorisation checker, which finds the recited verses in transcripts from a Telegram bot. The
-data and the evaluator are fixed with SHA-256 hashes, and rules against leakage and metric gaming are
-formulated \cite{SRC-067}. Another study proposes a taxonomy of recitation events that separates
-uncorrected mistakes from self-corrections and benign events such as repetitions \cite{SRC-068}.
-
-Both work on transcripts without vowel signs, concern \emph{what} was recited, and leave vowels and
-\emph{tajwid} out of scope. A primer tutor has to check \emph{how} each syllable was pronounced. Two elements are
-nevertheless planned in this thesis: self-corrections are to be labelled separately, and the evaluator is to be
-protected from the coding agent.
-% [автор: прочитать первую работу и, если подтвердится, добавить её наблюдение о подгонке агента под оценку]
+Without a corpus of textbook reading by beginners, the accuracy of checking such reading cannot be assessed on existing data (RQ-1; Section~\ref{sec:lr-gap}).
 
 \section{Adapting a speech model to a new population}\label{sec:lr-adapt}
 
 \subsection{Fine-tuning on learner speech}
 
 One way to adapt a model is to fine-tune it on annotated learner speech. Xu and colleagues framed
-mispronunciation detection on L2-ARCTIC as binary classification on top of a fine-tuned self-supervised encoder,
-wav2vec~2.0. They reached an F1 of 0.610 and outperformed earlier systems while fine-tuning on only 2.78 hours
-of labelled audio \cite{SRC-116}. As noted in Section~\ref{sec:lr-mdd}, Qur'anic systems fine-tune such encoders
-as CTC phoneme recognisers \cite{SRC-004,SRC-031}; Muaalem was trained this way on expert speech \cite{SRC-002}.
+mispronunciation detection on L2-ARCTIC, an English corpus, as binary classification on top of a fine-tuned
+self-supervised encoder, wav2vec~2.0, and outperformed earlier systems with only 2.78 hours of labelled audio
+\cite{SRC-116}. Whether this transfers to Arabic beginners is not known. The encoder learns speech representations
+from unlabelled audio, and with a connectionist temporal classification layer it reached usable error rates with as
+little as ten minutes of labelled English speech \cite{SRC-203}. A model trained in one domain loses accuracy in
+another, for instance on children's speech. Continued pre-training on unlabelled speech from the target domain
+reduces this loss without target labels \cite{SRC-204}.
 
-With a few hours of speech, full fine-tuning of a large pre-trained model carries a risk of overfitting.
-Low-rank adaptation (LoRA) keeps the original weights fixed and trains small low-rank matrices added to the attention
-layers. The number of trainable parameters becomes much smaller, and the original model is recovered by
-disabling the additions \cite{SRC-111}. Fine-tuning on a new task can also erase old skills (catastrophic
-forgetting \cite{SRC-118}), so an adapted model must be checked on its original domain.
 
-\subsection{Where the errors come from}
+Low-rank adaptation (LoRA) keeps the original weights fixed and trains small low-rank matrices added to the layers of the transformer, in the original experiments to its attention weights, so far fewer parameters are trained \cite{SRC-111}. A pilot is expected
+to yield few examples for training, especially for rare sound pairs. The primer's minimal pairs suggest a source of
+such examples: a correct reading of one card can serve as an approximate example of an error on the paired card.
+The approximation is imperfect, since a learner's real error may also be an intermediate sound.
 
-Beginners make more errors than experts, but a pilot is still expected to yield few examples for training,
-especially for rare sound pairs. The MDD literature augments data with synthetic errors by substituting phonemes
-in the reference transcription as if the learner had erred \cite{SRC-119}. A standard technique in speech
-recognition is speed perturbation \cite{SRC-120}.
-
-The primer offers another source. Because of its minimal pairs (\ar{ق}/\ar{ك}, \ar{ص}/\ar{س}, \ar{ح}/\ar{خ} and
-others), a correct reading of one card approximates an error on the paired card. The approximation is imperfect,
-since a learner's real error may also be an intermediate sound. Such augmentation uses
-human audio, unlike the synthesised speech used by Algabri and colleagues \cite{SRC-160}.
-
-\subsection{Confidence, calibration and ``not sure''}
+\subsection{Confidence, calibration and evaluation on small data}
 
 Another possibility is to leave the model unchanged and learn where not to trust it. The GOP score turns phoneme
 posteriors into a pronunciation score \cite{SRC-115}, and a small verifier can be trained on such features.
-Neural networks, however, tend to be overconfident, and their probabilities need calibration; a common measure is
-the expected calibration error \cite{SRC-112}. Selective classification lets a system abstain and describes the
-trade-off with a risk--coverage curve \cite{SRC-117}.
+Neural networks tend to be overconfident, so their probabilities need calibration \cite{SRC-112}. Calibrated
+probabilities make it possible to choose a rejection threshold, on which the number of false alarms depends
+(Section~\ref{sec:lr-mdd}).
 
-Conformal prediction provides distribution-free guarantees under an exchangeability assumption \cite{SRC-113}.
-Conformal risk control chooses a threshold so that the expected false-rejection rate stays below a chosen level
-\cite{SRC-114}. These methods address the false alarm described in Section~\ref{sec:lr-mdd}. Attempts by one
-learner are not exchangeable with each other, so for such data the guarantees hold at best approximately.
+On small data, quality estimates are easily inflated. Kapoor and Narayanan collected the findings of reviews that
+reported data leakage in hundreds of machine learning (ML) papers and proposed a taxonomy of such leakage
+\cite{SRC-122}. Askarbekuly and colleagues formulated related rules for evaluating autonomous coding agents: held-out data that the loop never touches,
+isolated runs and preregistered hypotheses \cite{SRC-067}. In this thesis the rule that assigns attempts to the test part is fixed before training, the
+search does not see test attempts, and the test part is opened once (Chapter~\ref{ch:method}). In Experiment A a learner may
+contribute attempts to both parts, so its results do not describe performance on new learners. Experiment B holds
+out whole learners for this purpose (Chapter~\ref{ch:method}).
 
-\subsection{Evaluation on small data}
-
-On small data, quality estimates are easily inflated. Tuning hyperparameters on the data on which quality is
-reported biases the estimate upwards; nested cross-validation or a separate test set is required
-\cite{SRC-121}. Kapoor and Narayanan found data leakage in hundreds of ML-based studies and proposed a taxonomy
-of it \cite{SRC-122}. The supervisor's group formulated related rules for evaluating autonomous coding agents:
-held-out data that the loop never touches, feedback without gold labels, isolated runs, an audit of the agent's
-memory, and reporting of metric components with preregistered hypotheses \cite{SRC-067}.
-
-In this thesis the rule that assigns attempts to the test part is fixed before training, the search does not see
-test attempts, the test part is opened once, and metrics are computed per learner (Chapter~\ref{ch:method}).
-A learner may contribute attempts to both parts, so the results will not describe performance on new learners.
-The dataset is to be released with a datasheet in the format of Gebru and colleagues, if ethics approval and
-consent permit \cite{SRC-123}.
-% [автор: подтвердить вывод о новых учениках — следствие разбиения по попыткам]
-
-\subsection{Automated and agentic pipeline optimisation}\label{sec:lr-autoopt}
+\subsection{Automated and agentic pipeline optimization}\label{sec:lr-autoopt}
 
 The second research question (RQ-2) concerns a search over configurations of existing models and components.
-Bergstra and Bengio showed that random search is more efficient than grid search for hyperparameter
-optimisation, because only a few hyperparameters matter for a given task. They proposed it as a natural baseline
-for judging adaptive methods \cite{SRC-189}.
+Classical automated machine learning (AutoML) searches spaces of configurations that experts define in advance, such as the choice of an algorithm and its hyperparameters \cite{SRC-202}. Agentic loops based on large language models (LLMs) work in a more open space. AIDE treats machine-learning engineering as a tree search in the space of code \cite{SRC-182}, and Toledo and colleagues describe such an agent as a search policy with operators and a selection rule \cite{SRC-201}. In this thesis a fine-tuned model may be among the components of the search.
 
-Agents based on large language models (LLMs) are now applied to the whole loop of ML engineering. Some studies
-build such agents. AIDE treats ML engineering as a tree search in the space of code \cite{SRC-182}, and
-AutoML-Agent assigns full-pipeline automated machine learning (AutoML) to a team of LLM agents, evaluated on seven tasks and 14 datasets
-\cite{SRC-185}. Another study measures what agents can do: MLE-bench uses 75 Kaggle competitions, among them the
-TensorFlow Speech Recognition Challenge, a spoken-command classification task \cite{SRC-183}. The thesis takes from this line the loop in which an
-agent proposes a configuration, runs it and is scored by a metric.
+Such agents have known weaknesses. MLE-bench reports that they debug poorly and recover badly from errors, and its authors check the runs for rule violations and plagiarism \cite{SRC-200}. An agent that searches by validation score can overfit it. If agents built on R1 had selected solutions by test score, the medal rate would have been 9 to 13 percentage points higher. For the AIDE agent, in a long search the validation score keeps growing while the test score plateaus and slightly decreases \cite{SRC-201}. The usual
+safeguard is to keep the data used by the search apart from the data used for the final evaluation
+\cite{SRC-202}.
 
-In speech processing, the agentic studies found for this review optimise or repair components around a fixed
-recogniser. In Voice Memory, an optimiser rewrites the memory file of an LLM corrector of ASR output and accepts
-an edit only if the score on held-out data improves. The model weights are not changed, and the weighted word
-error rate over ten HyPoradise domains fell from 8.36\,\% to 7.52\,\% \cite{SRC-187}. LoopVSR lets a coding agent
-repair faults injected into the inference pipeline of visual speech recognition. An external controller accepts or
-rolls back each patch by the character error rate \cite{SRC-188}. In the supervisor's group, Claude Code and
-Codex improved a text algorithm that finds verses in transcripts of Qur'anic recitation, without modifying the
-speech-recognition models \cite{SRC-067}. In this thesis, by contrast, a fine-tuned model may be among the
-components of the search.
-
-Evidence on whether an agent adds value over classical search is still limited. Ferreira and colleagues compared
-LLM agents with classical hyperparameter optimisation in tuning a small language model under a fixed compute
-budget. Within a fixed search space, the covariance matrix adaptation evolution strategy (CMA-ES) and the
-tree-structured Parzen estimator (TPE) consistently outperformed the pure LLM agents. An agent that edited the
-training code directly narrowed the gap without closing it, and a hybrid of CMA-ES and an LLM performed best
-\cite{SRC-186}.
-
-The plan of this thesis compares the best configuration with predefined baseline configurations
-(Chapter~\ref{ch:method}). It includes no classical search with the same budget. A possible gain therefore
-belongs to the system that was built and does not show an advantage of agentic search as such.
-% [автор: решить с руководителем, добавлять ли неагентный поиск (случайный, TPE) в предрегистрацию]
+Evidence on whether an agent adds value over classical search is limited. Ferreira and colleagues compared LLM
+agents with classical hyperparameter optimization in tuning a small language model under a fixed compute budget.
+Within a fixed search space, classical search outperformed the pure LLM agents \cite{SRC-186}. The plan of this
+thesis compares the best configuration with predefined baseline configurations (Chapter~\ref{ch:method}) and
+includes no classical search with the same budget.
+The comparison therefore cannot show an advantage of agentic search as such.
 
 \section{Tutors that listen to reading}\label{sec:lr-tutors}
 
-\subsection{Reading tutors}
+\emph{al-Muallim ath-Thani} is a primer: the learner learns to see a letter with its vowel sign and turn it into
+a sound. Reading tutors that listen to a child reading aloud are closer to this work than foreign-language
+pronunciation trainers. The Dutch DART project built a tutor for first-graders and tested how its feedback affected the children \cite{SRC-130}.
+This thesis measures how accurately reading is checked and leaves the effect on learning aside.
 
-\emph{al-Muallim ath-Thani} is a primer: the student learns to see a letter with its vowel sign and turn it into
-a sound. For this reason reading tutors that listen to a child reading aloud are closer to this work than
-foreign-language pronunciation trainers. In its reading tutor, Project LISTEN at Carnegie Mellon University
-estimated children's mastery of letter--sound correspondences from the noisy output of speech recognition
-\cite{SRC-125}. The Dutch DART project built a tutor for first-graders and kept two questions apart. The
-agreement of recognition with human judges was evaluated in the project's earlier work, and the later studies
-report feedback experiments with 525 children and reading progress from the logs \cite{SRC-130,SRC-131}.
-% [автор: для «прежних работ проекта» DART нет отдельной ссылки]
+DART works with children learning to read. The tutor of this thesis is aimed at adults who learn a foreign script from a textbook, and it checks their reading by voice and answers in Russian.
 
-The French platform Lalilo adapts self-supervised models to beginning readers' phonemes and simulates reading
-errors to give the model something to learn from; Gelin's PhD thesis is devoted to this
-\cite{SRC-132,SRC-133}. The three systems described here work with children learning to read. A tutor of this
-kind for adults learning a foreign script was not found among the sources reviewed. The separation made in DART is
-useful here too: the thesis is to measure how accurately reading is checked, leaving the effect on learning aside.
+\section{Conclusions and research gap}\label{sec:lr-gap}
 
-\section{Related systems}\label{sec:lr-related}
-
-Table~\ref{tab:T-09} compares existing tools with the tutor of this thesis along features that matter for
-primer-level beginners. The entries for other tools rest on public descriptions and repositories; the tools were
-not evaluated for this review.
-
-\begin{table}[ht]
-\centering\small
-\caption{Related systems. ``Voice check'' means automatic checking of the learner's voice.}
-\label{tab:T-09}
-\begin{tabularx}{\linewidth}{@{}P{3.0cm}P{1.5cm}P{2.4cm}P{2.2cm}L@{}}
-\toprule
-System & Level & Voice check & Book order & Feedback to the learner \\
-\midrule
-Tarteel & verses & words & --- & Mistakes highlighted in the text. \\
-Muallimi Soniy app & primer & --- & rules & Uzbek; no voice feedback. \\
-muallimi\_soniy platform & primer & --- & one edition & Open web version; no voice feedback. \\
-``thani'' course & primer & --- & letters & Listening tasks (dictations). \\
-Recite Quran bot \cite{SRC-067} & verses & transcript, without vowel signs & --- & Memorisation
-check. \\
-\textbf{This thesis} & primer & card variants (phoneme model) & page and line & Pre-listed typical errors of
-the card, explained in Russian. \\
-\bottomrule
-\end{tabularx}
-
-\smallskip
-\raggedright\footnotesize Tool pages:
-Tarteel \url{https://tarteel.ai/blog/introducing-mistake-detection/};
-Muallimi Soniy \url{https://apps.apple.com/us/app/muallimi-soniy-arabiy/id6792819167};
-muallimi\_soniy \url{https://github.com/IsmoilovHabibulloh/muallimi_soniy};
-``thani'' \url{https://github.com/nurlingo/content};
-Recite Quran \url{https://t.me/recitobot}.
-Accessed 17--18 October 2026.
-\end{table}
-
-Among the tools in Table~\ref{tab:T-09}, voice checking appears in those that work with verses, where it concerns
-words or memorisation. A tool in Russian, Kazakh or Uzbek that checks primer-level reading by voice was not found among
-the sources reviewed.
-
-\section{Software engineering with AI coding agents}\label{sec:lr-agents}
-
-This section supports the validity of development and experiments, described in
-Section~\ref{sec:method-harness}; it is not tied to a research question.
-
-Practitioners call the infrastructure around an AI coding agent a \emph{harness}. Böckeler separates
-\emph{guides}, which steer the agent before it acts, from \emph{sensors}, which check the
-result.\footnote{B.~Böckeler, Harness engineering,
-\url{https://martinfowler.com/articles/harness-engineering.html}.} These concepts are taken from a blog:
-a peer-reviewed definition of ``harness engineering'' was not found among the sources reviewed.
-
-Agents can game their evaluation. In ImpossibleBench the specification contradicts the tests, so a passing
-solution means that the agent exploited the tests. Frontier models did so frequently, and Claude models did so
-mostly by modifying the tests. Read-only tests prevented test modification, though not other forms of cheating
-\cite{SRC-027}.
-
-Self-assessment can also mislead. In a randomised controlled trial, experienced open-source developers took
-19\,\% longer with AI tools while believing they had been faster \cite{SRC-030}. The thesis therefore makes no
-claim about speed-up from the agent. Important rules in this work are implemented as checks run by the
-environment, and each time such a check blocks an action it is logged.
-
-\section{Summary and research gap}\label{sec:lr-gap}
-
-The sound-based, incremental method of \emph{al-Muallim ath-Thani}, built on immediate correction, can be
-combined with automatic feedback, and its lessons can serve as the basis for a skill map. Open phoneme-level models
-exist, and reading tutors with speech recognition have been built and evaluated with children
-(Section~\ref{sec:lr-tutors}). Two questions remain open, and they lead to the research questions of the thesis:
+Open phoneme-level models exist, and reading tutors with speech
+recognition have been built for children (Section~\ref{sec:lr-tutors}). Two questions remain open, and they lead
+to the research questions of the thesis:
 \begin{enumerate}
-  \item data are missing: a dataset of primer-level reading by beginners learning Arabic as a foreign language
-    that separates reading errors from pronunciation errors was not found among the sources reviewed. The
-    non-native corpora with accessible descriptions contain sentences, Qur'anic recitation or isolated letters
-    (Section~\ref{sec:lr-mdd-l2}). It therefore remains unknown how reliably existing models detect these errors
-    (RQ-1);
-% [автор: утвердить формулировку с руководителем]
+  \item data are missing: the non-native corpora with accessible descriptions do not cover textbook reading by
+    beginners with reading errors separated from pronunciation errors. They contain sentences, Qur'anic recitation, isolated words or isolated letters
+    (Section~\ref{sec:lr-mdd-l2}). How reliably existing models detect these errors on textbook reading by beginners is therefore not established (RQ-1);
   \item it is unknown whether a system built from off-the-shelf models and components on a small dataset from
-    this population agrees more closely with teachers on held-out data than predefined baseline configurations,
-    under leakage-controlled evaluation and a fixed experimental budget (RQ-2). Agentic optimisation loops
-    have been applied to ML engineering \cite{SRC-182,SRC-183,SRC-185}, to ASR post-correction
-    \cite{SRC-187}, to the automated repair of visual speech recognition pipelines \cite{SRC-188} and to
-    Qur'anic recitation transcripts \cite{SRC-067}. Their application to a phoneme-level mispronunciation
-    detector for non-Arab learners was not found in searches of arXiv, Consensus and the web (November 2026).
+    this population agrees more closely with teachers on held-out data than predefined baseline configurations
+    (RQ-2). The test parts are fixed before training, and the experimental budget is fixed. Agentic optimization loops
+    are described in Section~\ref{sec:lr-autoopt}; this thesis applies one to a phoneme-level mispronunciation
+    detector for non-Arab learners.
 \end{enumerate}
-The effect of explanations in the learner's language is left for future work, and the harness around the AI
-agent is treated in the methodology as a means of validity. Chapter~\ref{ch:method} describes how the evidence
-for the two questions is collected.

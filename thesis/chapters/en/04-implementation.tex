@@ -1,12 +1,12 @@
 % Chapter 4. Material: docs/architecture/, docs/adr/, docs/data/, docs/security/, docs/pedagogy/,
-% docs/process/agent-harness.md, src/muallim/. Figures: fig-context, fig-layers, fig-pipeline, fig-harness,
+% docs/process/agent-harness.md, src/muallim/. Figures: fig-context, fig-layers, fig-pipeline,
 % screens 07_line.png and 09_result_errors.png (docs/design/screens/).
 \chapter{Implementation}\label{ch:impl}
 
 This chapter describes the artefacts as built in version 0.6.0. Sections~\ref{sec:impl-overview}--%
 \ref{sec:impl-privacy} cover the tutor: its context, the curriculum, the architecture, the assessment
-pipeline, the learner interface, the research data, the training pipeline of the adapted model (Section~\ref{sec:impl-training}, still a design) and privacy. Section~\ref{sec:impl-harness} describes
-the development harness, and Section~\ref{sec:impl-verification} the verification of both.
+pipeline, the learner interface, the research data, the training pipeline of the adapted model (Section~\ref{sec:impl-training}, still a design) and privacy. Section~\ref{sec:impl-verification} describes
+the verification of the tutor.
 
 \section{Overview}\label{sec:impl-overview}
 
@@ -38,8 +38,7 @@ Messenger & Telegram, aiogram 3 & Audience already uses it; voice messages; asyn
 Recogniser & MostafaMaroof, wav2vec2 \cite{SRC-169} & Open (Apache-2.0), phoneme-level. \\
 Dependency injection & dishka & Application and request scopes; aiogram integration. \\
 Database & PostgreSQL 16, SQLAlchemy Core, Alembic & Research data with migrations; SQLite in tests. \\
-Architecture checks & import-linter & Layer contracts enforced in CI and by the agent's
-stop hook. \\
+Architecture checks & import-linter & Layer contracts enforced in CI. \\
 Quality & pytest, Hypothesis, mypy --strict, ruff & Fast tests without model or network; strict types. \\
 Packaging & uv, Docker & Lock file; reproducible image; model as an optional extra. \\
 \bottomrule
@@ -236,8 +235,8 @@ affected by an error, shown as ``how it should sound $\to$ how you said it'' in 
 half-sentence hint. An error in the letter of the lesson comes first. After it, clear errors (wrong letter or
 vowel) come before length errors. The text lists at most two items, and the rest are marked on the image.
 Detailed articulation advice is folded under ``more'', and the
-review ends with one line: listen to the reference and read the line again. This format follows the feedback
-literature reviewed in Section~\ref{sec:lr-capt} and replaced an earlier version that listed every phoneme
+review ends with one line: listen to the reference and read the line again. This format uses the division into clear
+and hidden errors described in Section~\ref{sec:lr-mdd-classes} and replaced an earlier version that listed every phoneme
 and overwhelmed beginners. Praise is given for the task only (``this syllable is now correct'').
 
 \paragraph{Transcription} A transcription in Russian letters helps a beginner but can become a crutch. As a
@@ -308,9 +307,9 @@ recording with the same model revision. The model sits behind an application por
 (Section~\ref{sec:impl-architecture}).
 
 \paragraph{Export and split} An export command assembles the training and test parts by the fixed split
-salt and writes a datasheet \cite{SRC-123} and fingerprints next to them: of the split salt,
-of each part and of the annotation-guide version. Test attempts and their labels are stored in a directory that a hook forbids
-the agent to read; the evaluator loads them itself.
+salt. The rule for attempts (Test~A) is implemented. The same rule applied to the learner's pseudonym with a second
+salt, which gives Test~B, is planned. The command writes a datasheet \cite{SRC-123} and fingerprints next to them: of the split salt,
+of each part and of the annotation-guide version. Test attempts and their labels are stored in a directory that the search agent of the optimization cannot read; the evaluator loads them itself.
 
 \paragraph{B1} Per-phoneme features are built from the stored recording with the same model revision; training and calibration run on
 a CPU. The chosen threshold, the level $\varepsilon$ and the fingerprint of the calibration set are written
@@ -337,84 +336,13 @@ database. Tests enforce these rules.
 
 \paragraph{Threat model} A STRIDE analysis covers spoofing (identity only from Telegram-signed user IDs; no
 inbound ports thanks to long polling) and tampering (audio addressed by SHA-256; restore with verification;
-write-protected tests against test gaming). It also covers information disclosure (pseudonymised exports; the agent reads learner
-data only locally and cannot modify originals or read secrets and the test part; files with owner-only permissions). Finally, it covers denial of service (60-second limit) and
-elevation of privilege (parameterised queries, dependency audit, a non-root container, and a hook that blocks
-non-existent packages).
+write-protected tests against test gaming). It also covers information disclosure (pseudonymised exports; files with owner-only permissions). Finally, it covers denial of service (60-second limit) and
+elevation of privilege (parameterised queries, dependency audit and a non-root container).
 
 \paragraph{Closed pilot and security debt} Some measures (encryption at rest, a hosting decision, formal
 operator status) depend on institutional decisions. To keep the work moving, the project runs a closed
 pilot and records each postponed measure as a technical-debt item with an explicit trigger: items marked
 ``before strangers'' must be closed before anyone outside the closed circle is invited.
-
-\section{The development harness}\label{sec:impl-harness}
-
-The tutor was built by one author with Claude Code. The harness around the agent has four layers. They are context
-(instructions, decisions and requirements the agent must know), enforcement (hooks executed by the
-environment), roles (sub-agents with narrow tasks and limited rights) and the human
-(decisions that cannot be delegated). Figure~\ref{fig:harness} shows the loop.
-
-\begin{figure}[ht]
-\centering
-\resizebox{\linewidth}{!}{\input{figures/fig-harness}}
-\caption{The agent harness: guides, sensors and the human.}\label{fig:harness}
-\end{figure}
-
-\paragraph{Hooks} Table~\ref{tab:hooks} lists the main hooks. The guard hook fails closed: if it crashes,
-the action is refused.
-
-\begin{table}[ht]
-\centering\small
-\caption{Hooks of the harness.}
-\label{tab:hooks}
-\begin{tabularx}{\linewidth}{@{}P{3.0cm}P{2.3cm}L@{}}
-\toprule
-Hook & Event & What it does \\
-\midrule
-guard & before a tool call & Blocks reading of secrets and the test part, modifying original learner data, editing tests in the
-implementation phase, changing the phase directly, bypassing checks, force pushes. \\
-human\_zones & before a tool call & Asks for approval with a reason before changes to content, learner
-texts, thresholds, reading parameters, schema, dependencies, the checks themselves and the RQ-1
-evaluator (with the training pipeline, also RQ-2). \\
-dep\_check & before a tool call & Blocks packages that do not exist on PyPI; shows version, age,
-repository, known vulnerabilities and name similarity for the rest. \\
-git\_guard & before a tool call & Forbids forced adds, forbidden paths and secrets in commits; push only
-with green checks. \\
-format\_python & after a tool call & Formats and lints changed files; returns remaining problems. \\
-stub\_notice & after a tool call & Reminds the agent to tell the human when the bot runs with the stub
-recogniser. \\
-stop\_gate & stop & The agent cannot finish while layer contracts, type checks or tests fail. \\
-doc\_sync & stop & ``Changed X --- update Y'': changelog, data dictionary, reports, diagrams, versions of
-consent texts, traceability. \\
-log\_prompt & prompt & Saves every human prompt with its date (secrets masked). \\
-session\_context & session start & Loads the TDD phase, model status, open blocking debt and the last
-session summary. \\
-notify & notification & Desktop notification when the agent waits for the human. \\
-\bottomrule
-\end{tabularx}
-\end{table}
-
-\paragraph{Test-driven phases} A change goes through explicit phases. In the \emph{tests} phase a test-writer
-sub-agent writes failing tests and a test auditor checks that they can catch errors; the author accepts the
-tests. In the \emph{implementation} phase tests are write-protected by the guard hook and the implementer writes code
-until all checks pass. Changing an accepted test requires going back to the tests phase with the author's
-consent; the journals record each such case.
-
-\paragraph{Sub-agents} Each sub-agent has a narrow role. Writers (test writer, implementer, thesis
-scribe) may change only their own areas; reviewers (code reviewer, architecture guardian, security auditor,
-test auditor, consistency auditor, direction reviewer) have no write access. The direction reviewer checks
-whether a change does what the author asked and stays within the agent's authority; when in doubt it must
-stop and return questions to the author. A bot driver walks through the real handlers
-in a console mode without Telegram, secrets or the learner database, and a learner simulator reads the
-interface as a beginner would, with the caveat that simulated students are not real ones
-\cite{SRC-083}.
-
-\paragraph{Decisions and journals} When there is a choice, the agent must present two to four options with
-pros and cons; the chosen and rejected options are recorded in an ADR. The ideas rejected
-in the ADRs include Redis, webhooks, a Mini App and speech synthesis. Each session
-ends with a summary of requests, decisions, deviations and unverified items. Commits are prepared by a
-dedicated command that runs the checks, audits documentation consistency and asks the author to confirm each
-commit and push.
 
 \section{Verification}\label{sec:impl-verification}
 
@@ -447,4 +375,4 @@ added without changes to the domain or the use cases. The skill map and the trai
 model are still designs.
 
 Consent to voice recording is separate and optional, and withdrawing it deletes the recordings and their
-annotation. The development harness has four layers: context, hooks, sub-agents and human decisions.
+annotation.

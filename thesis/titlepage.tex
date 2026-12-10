@@ -4,7 +4,15 @@
 \thispagestyle{empty}
 \newgeometry{left=2.5cm,right=2cm,top=2cm,bottom=2cm}
 \setstretch{1.0}
-\newcommand{\tpbox}[2]{\fcolorbox{black}{softgray}{\parbox[c][#1][c]{\dimexpr\linewidth-2\fboxsep-2\fboxrule}{\centering\bfseries #2}}}
+% Все блоки — по одной сетке: подпись (4,6 см) | содержание | подпись исполнителя (3,2 см); ячейки выровнены по центру строки.
+\newcommand{\tpbox}[3]{\fcolorbox{black}{softgray}{\parbox[c][#1][c]{\dimexpr#2-2\fboxsep-2\fboxrule\relax}{\centering\bfseries #3}}}
+\newcommand{\tpsig}[1]{\fcolorbox{black}{softgray}{\parbox[c][#1][s]{\dimexpr3.2cm-2\fboxsep-2\fboxrule\relax}{\centering\vfill\tiny подпись / signature}}}
+\newlength{\tpA}\setlength{\tpA}{4.6cm}
+\newlength{\tpC}\setlength{\tpC}{3.2cm}
+\newlength{\tpGap}\setlength{\tpGap}{0.3cm}
+\newlength{\tpB}\newlength{\tpSpan}
+% строка сетки: ярлык по центру | блок(и); все ячейки — боксы с центром на одной оси
+\newcommand{\tplabel}[1]{\parbox[c]{\tpA}{\raggedright\hyphenpenalty=10000\exhyphenpenalty=10000 #1}}
 \begin{center}
 \textrussian{\textbf{Автономная некоммерческая организация высшего образования\\
 «Университет Иннополис»\\(АНО ВО «Университет Иннополис»)}}
@@ -22,21 +30,13 @@
 \textenglish{\textbf{Field of Study: \textquotedblleft\thesisSpecialtyEn\textquotedblright}}
 \end{center}
 
+\setlength{\tpB}{\dimexpr\linewidth-\tpA-2\tpGap-\tpC\relax}
+\setlength{\tpSpan}{\dimexpr\linewidth-\tpA-\tpGap\relax}
 \vspace{0.6cm}
-\noindent\begin{tabularx}{\linewidth}{@{}P{1.6cm}X@{}}
-\textrussian{\textbf{Тема}} & \tpbox{1.9cm}{\textrussian{\thesisTopicRu}}\\[4pt]
-\textenglish{\textbf{Topic}} & \tpbox{1.9cm}{\textenglish{\thesisTopicEn}}\\
-\end{tabularx}
-
-\vspace{0.4cm}
-\noindent\begin{tabularx}{\linewidth}{@{}P{4.6cm}XP{3.2cm}@{}}
-\textrussian{Работу выполнил} / \textenglish{\emph{Prepared by}} &
-  \tpbox{1.7cm}{\textrussian{\thesisAuthorRu} / \textenglish{\thesisAuthorEnFull}} &
-  \fcolorbox{black}{softgray}{\parbox[b][1.7cm][b]{2.9cm}{\centering\tiny подпись / signature}}\\[8pt]
-\textrussian{Руководитель выпускной квалификационной работы} / \textenglish{\emph{Final Qualification Work Supervisor}} &
-  \tpbox{1.7cm}{\textrussian{\thesisSupervisorRu} / \textenglish{\thesisSupervisorEn}} &
-  \fcolorbox{black}{softgray}{\parbox[b][1.7cm][b]{2.9cm}{\centering\tiny подпись / signature}}\\
-\end{tabularx}
+\noindent\tplabel{\textrussian{\textbf{Тема}}}\hspace{\tpGap}\tpbox{1.9cm}{\tpSpan}{\small\textrussian{\thesisTopicRu}}\par\vspace{6pt}
+\noindent\tplabel{\textenglish{\textbf{Topic}}}\hspace{\tpGap}\tpbox{1.9cm}{\tpSpan}{\small\textenglish{\thesisTopicEn}}\par\vspace{18pt}
+\noindent\tplabel{\textrussian{Работу выполнил} / \textenglish{\emph{Prepared by}}}\hspace{\tpGap}\tpbox{1.9cm}{\tpB}{\textrussian{\thesisAuthorRu} / \textenglish{\thesisAuthorEnFull}}\hspace{\tpGap}\tpsig{1.9cm}\par\vspace{14pt}
+\noindent\tplabel{\textrussian{Руководитель выпускной квалификационной работы} / \textenglish{\emph{Final Qualification Work Supervisor}}}\hspace{\tpGap}\tpbox{1.9cm}{\tpB}{\textrussian{\thesisSupervisorRu} / \textenglish{\thesisSupervisorEn}}\hspace{\tpGap}\tpsig{1.9cm}\par
 
 \vfill
 \begin{center}\textrussian{\thesisCity}, \textenglish{\thesisCityEn}, \thesisYear\end{center}

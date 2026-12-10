@@ -5,252 +5,151 @@
 
 \section{Context and relevance}
 
-% [автор: почему вы взялись за эту задачу, две-три фразы своими словами]
-For many Muslims reading the Qur'an aloud is a regular practice, and learning to pronounce the text correctly
-is part of it. For Arabic speakers the main task is to learn the rules of recitation. Learners who do not read
-Arabic have to start earlier, with the letters and the sounds they stand for.
-% [автор: нужен источник или пример преподавателя для первых трёх предложений]
+People learn to read Arabic in order to read the Qur'an in the original. One primer for this is
+\emph{al-Muallim ath-Thani} (``The Second Teacher''), published in Almetyevsk in 2010 \cite{SRC-040}. Usually
+learning goes on with a teacher, but success depends largely on how much the learner practises between lessons. This
+thesis aims to support such out-of-class practice with an AI assistant that checks the learner's reading and finds
+errors.
 
-At the end of the nineteenth century the Jadid reformers promoted a new, sound-based method of teaching
-literacy. In the older method pupils began by memorising the names of letters. The sound method taught a letter
-as a sound and built syllables from it in small steps \cite{SRC-015,SRC-016}. Ahmad Hadi Maksudi's primer
-\emph{al-Muallim ath-Thani} (``The Second Teacher'') brought this method to the reading of the Qur'an
-\cite{SRC-015}.
-
-The book is still in use. An edition of 2010 was issued under the Spiritual Administration of Muslims of
-Tatarstan \cite{SRC-040}, and in 2014 the Spiritual Administration of Muslims of Kazakhstan announced a project
-to distribute the book \cite{SRC-020}. Beginners in Russia and Kazakhstan use it to learn to read the Qur'an
-from scratch \cite{SRC-020}.\footnote{\url{https://www.business-gazeta.ru/article/537685} (accessed 23 November
-2026).}
-
-Qur'anic reading is traditionally taught through \emph{talaqqi}: the teacher reads, the learner repeats, and the
-teacher corrects errors at once \cite{SRC-058}. Such a routine ties the learner to a teacher's time. A learner who
-practises alone between lessons may not notice that \ar{ح} has turned into a Russian [x] or that a long vowel
-has become short.
+Not everyone can study often with a teacher: work, distance and the cost of lessons get in the way, and in a group
+lesson there is no time to go through the difficulties of each learner. A learner who practises alone may not notice
+that \ar{ح} has turned into a Russian [x] or that a long vowel has become short.
 % Learners and their situation: docs/requirements/audience.md.
-% [автор: ваше наблюдение или обезличенный пример ученика, который занимается между уроками один]
 
-A program might take over part of this checking. Open phoneme-level recognition models for Arabic and Qur'anic
-speech have appeared. Quran Muaalem recognises phonemes together with ten articulatory attributes and reports a
-phoneme error rate (PER) of about half a percent on expert recitations \cite{SRC-002}. The model
-\texttt{wav2vec2-arabic-phoneme-asr} by MostafaMaroof outputs a sequence of Arabic phonemes \cite{SRC-169}.
-Tutors that listen to reading aloud have been built for children learning to read their native language
-\cite{SRC-125,SRC-130,SRC-132}.
+Reading is checked as mispronunciation detection and diagnosis: the system knows the text that the learner must read, recognises the phonemes that the learner actually produced and
+aligns the two to find the differences \cite{SRC-031}. Quran Muaalem recognises phonemes together with their
+articulatory attributes \cite{SRC-002}, and the model \texttt{wav2vec2-arabic-phoneme-asr} by MostafaMaroof outputs a
+sequence of Arabic phonemes \cite{SRC-169}.
 
-A meta-analysis on English pronunciation found that practice with speech recognition has a medium positive
-effect, large for individual sounds and small for suprasegmental features \cite{SRC-025}. The effect was small
-when learners practised alone \cite{SRC-025}. This is a reason for caution with a tool intended for practice
-between lessons.
-
-For research, open phoneme-level models for Qur'anic Arabic are recent \cite{SRC-002}. The public Qur'anic
-pronunciation benchmarks reviewed here contain no learners of Arabic as a foreign language
-\cite{SRC-004,SRC-031}, and the organisers of IQRA 2026 name the collection of such data as a priority
-\cite{SRC-031}. For practice, the primer is still in use, and a tool built around it does not need to change the
-order of teaching. For developers of speech-based educational software, the work may serve as a worked case. It
-plans to adapt an open model on a small dataset to be collected inside a working tool, with the test data kept
-apart from tuning.
-% [автор: что конкретно оказалось трудным у вас при переносе модели на учеников (ADR-0087)]
 
 \section{Problem}
 
-There are two reasons to doubt that an off-the-shelf model will suit a beginner. One concerns the speech it
-learned from. Open phoneme models were trained on other speakers. Muaalem was trained only on male expert
-reciters \cite{SRC-002}. According to its model card, MostafaMaroof's model was trained on a studio corpus of
-Modern Standard Arabic and on the IqraEval training set \cite{SRC-169}, which consists of Common Voice Arabic and
-Qur'anic recordings \cite{SRC-031}.
-% [автор: URL SRC-169 стоит на main; по сверке 28.11 тренажёр закреплён на ревизии 0a32c64 — закрепить ссылку]
+Two difficulties stand in the way of using an off-the-shelf model for a beginner. One concerns the speech it
+learned from. Muaalem was trained only on male expert reciters \cite{SRC-002}. The model card of MostafaMaroof's model states that it was trained on the Arabic Speech Corpus, studio recordings of Modern Standard Arabic, and on the IqraEval training set,
+which consists of Common Voice Arabic and Qur'anic recordings \cite{SRC-169,SRC-031}.
 
-On qdat\_bench, 159 recordings of one verse by learners, most of them women, Muaalem's PER is about ten times
-higher than on its authors' expert test set \cite{SRC-002,SRC-155}. That benchmark differs from Muaalem's
-training data in speakers, gender and material at once, so the gap cannot be attributed to a single cause. That the
-models perform worse for beginners than for experts is so far a plausible hypothesis. The first research
-question (RQ-1, Section~\ref{sec:rq}) examines it on beginners.
+On qdat\_bench, recordings of one verse by learners, most of them women, Muaalem's phoneme error rate (PER) is about ten times
+higher than on its authors' expert test set \cite{SRC-002}. That benchmark differs from Muaalem's
+training data in speakers, gender and material at once, so the gap cannot be attributed to a single cause. The accuracy of these models on beginners therefore needs a separate evaluation, which the first research question (RQ-1, Section~\ref{sec:rq}) provides.
 
-Data for testing it appear to be scarce. The public Qur'anic benchmarks QuranMB and Iqra'Eval contain no
-learners of Arabic as a foreign language \cite{SRC-004,SRC-043}. In the IQRA 2026 data the mispronunciations are
-scripted: they were produced by native speakers on instruction or synthesised \cite{SRC-031}. Corpora of
-non-native Arabic speech exist, such as L2-KSU, in which 40 non-native students read ten sentences
-\cite{SRC-171}. The descriptions that were accessible showed no primer-level reading annotated for errors. The
-paper on one further corpus, L2AraSpeech, could not be accessed \cite{SRC-181}.
-% [автор: прочитать статью об L2AraSpeech (SRC-181) и проверить, что в нём читают]
+Few data exist for such a test. Section~\ref{sec:lr-mdd-l2} describes the existing corpora.
 
-Recognisers are also known to misjudge accented speech and to raise false alarms \cite{SRC-026}. The speech of a
-Russian-speaking adult who reads a single syllable slowly for the first time is probably far from the training
-data of these models. No figures on how often they err for such a learner were found, and it is open whether
-they can be adapted. Ways of adjusting a model are known, among them low-rank adaptation (LoRA) \cite{SRC-111}
-and calibration with abstention \cite{SRC-112,SRC-117}, but they need labelled data from the new group.
+The speech of a Russian-speaking adult who reads a single syllable slowly for the first time differs from the training data of these models. How often the models err on such speech is answered by RQ-1, and adapting them requires labelled data from this group (Section~\ref{sec:lr-adapt}).
 
-The other reason lies in the errors themselves. A beginner makes errors of two kinds. A \emph{reading error}
+The second difficulty lies in the errors themselves. A beginner makes errors of two kinds. A \emph{reading error}
 means that the wrong sign was read, for instance another letter or vowel sign, or that a sign was missed. A
 \emph{pronunciation error} means that the sign was read correctly but the sound was wrong in its place of
-articulation (\emph{makhraj}) or its attributes, as when \ar{ح} is pronounced as a Russian [x]. The classical
-tradition divides errors on a different basis, into clear (\emph{lahn jali}) and hidden (\emph{lahn khafi}) ones
-\cite{SRC-153}. In the descriptions reviewed in Chapter~\ref{ch:review}, a separate report of reading and
-pronunciation errors was not found. The thesis plans to keep the two apart on the assumption that they call for
-different help.
+articulation (\emph{makhraj}) or its attributes, as when \ar{ح} is pronounced as a Russian [x]. A different division, described by Mosankore and Ahmad, separates clear (\emph{lahn jali}) from hidden (\emph{lahn khafi}) errors \cite{SRC-153}. The thesis keeps the two apart, because a teacher helps with them in different ways; the annotation rules fix the boundary between them (Chapter~\ref{ch:method}).
 % Definition: ADR-0078 (revised 2026-11-03), preregistration.md §1; docs/research/error-taxonomy.md.
-% [автор: пример, как преподаватель исправляет эти два вида ошибок]
 
-The review found no dataset of primer-level reading by adult beginners learning Arabic as a foreign language in
-which these two kinds are separated (Chapter~\ref{ch:review}). Without such data it is difficult to measure how
-often off-the-shelf models err for these learners, or to build and test a more accurate system.
+Without data in which the two kinds are separated, it is difficult to measure how often off-the-shelf models err
+for these learners, or to build and test a more accurate system.
 
 \section{Aim and objectives}
 
-The aim is \emph{to collect a small curated speech dataset of primer-level reading by beginners annotated by
-teachers and to evaluate existing speech recognition and analysis models on it. Agentic pipeline
-optimisation is then to be used to build from them a reading and pronunciation error-detection system for an
-out-of-class practice tool}.
+The aim is \emph{to collect a small curated speech dataset of beginners' reading of the textbook \emph{al-Muallim ath-Thani}, annotated by teachers, and to evaluate existing speech models on it}. The aim also includes building from these models a system that detects reading and pronunciation errors for out-of-class practice. The models and the system are measured by their agreement with the teachers.
+
 
 Objectives:
-% [автор: можно ли после задачи О5 писать короче, «pipeline optimisation», кроме гипотезы и RQ]
-\begin{enumerate}[label=O\arabic*.]
+\begin{enumerate}[label=\arabic*.]
   \item to turn the primer into a digital curriculum in the book's own order, with every exercise traceable to a
     page and line of the edition, and to derive a skill map from it;
   \item to build a tutor as the data-collection tool. It checks a learner's voice message by a rule applied to
-    the scores of an off-the-shelf phoneme model (at present \texttt{wav2vec2-arabic-phoneme-asr}
-    \cite{SRC-169}). The tutor answers ``accepted'', ``error'' with its location, or ``read it again'', and
-    explains errors in Russian to a learner starting from zero;
+    the scores of an off-the-shelf phoneme model (at present the model \texttt{wav2vec2-arabic-phoneme-asr} by MostafaMaroof \cite{SRC-169}) and explains errors in Russian to a learner starting from zero;
     % ADR-0086, ADR-0087, ADR-0088, ADR-0093.
-  \item to collect the dataset in a closed pilot, with pseudonyms and with consent that covers model training.
-    Teachers are to annotate it at the phoneme level and by error type (reading / pronunciation), and a datasheet
-    is to describe it (Chapter~\ref{ch:method});
+  \item to collect the dataset in a closed pilot, with pseudonyms and with consent that covers model training, and
+    to have teachers annotate it at the phoneme level and by error type (Chapter~\ref{ch:method});
     % preregistration.md §2 (v0.8).
   \item to evaluate existing speech recognition and analysis models in comparison with teacher annotation;
-  \item to build agentic pipeline optimisation, in which an AI agent is to search for and combine configurations
-    of off-the-shelf models and components (including a fine-tuned model) under a fixed experimental budget. The
-    search is to use 5-fold cross-validation inside the training part. The best configuration is then to be
-    compared once with predefined baseline configurations on the test part (Chapter~\ref{ch:method});
+  \item to build a system by agentic pipeline optimization, in which an AI agent searches for and combines
+    off-the-shelf models and components under a fixed experimental budget. The best configuration is compared
+    once with predefined baseline configurations on the test part (Chapter~\ref{ch:method});
   \item to answer the research questions with effect sizes and confidence intervals under a preregistered plan.
 \end{enumerate}
 
-The curriculum of O1 and the tutor of O2 exist in working form (Chapter~\ref{ch:impl}). The transcription has
-not yet been fully checked against the scan, and the skill map is described as a design. The dataset, the model
-evaluation, the pipeline optimisation and the answers to the research questions (O3--O6) are planned.
+Objectives 1 and 2, the curriculum and the tutor, are described in Chapter~\ref{ch:impl}; the skill map is described as a design. The methods of objectives 3--6 are set out in Chapter~\ref{ch:method} and their results in Chapter~\ref{ch:eval}.
 % Состояние: thesis/chapters/en/04-implementation.tex (curriculum, skill map — design), curriculum/, ADR-0091.
 
 \section{Hypothesis and research questions}\label{sec:rq}
 
 \begin{rqbox}
-\textbf{Main hypothesis.} A small curated speech dataset of beginners, annotated by teachers, is enough to show where existing models fail on these learners and, through model adaptation and agentic pipeline optimisation, to build a more accurate error-detection tool for out-of-class practice.\\[6pt]
+\textbf{Main hypothesis.} A small curated speech dataset of beginners, annotated by teachers, is enough to show where existing models fail on these learners and, through model adaptation and agentic pipeline optimization, to build a more accurate error-detection tool for out-of-class practice.\\[6pt]
 \textbf{RQ-1.} How accurately do existing Arabic and Qur'anic speech models detect and locate the errors of adult beginners: (a) reading errors and (b) pronunciation errors?\\[4pt]
-\textbf{RQ-2.} Under a fixed experimental budget, to what extent does agentic pipeline optimisation, which searches for and combines configurations of existing models and components, improve error detection compared with predefined baseline configurations?
+\textbf{RQ-2.} Under a fixed experimental budget, to what extent does agentic pipeline optimization, which searches for and combines configurations of existing models and components, improve error detection compared with predefined baseline configurations?
 \end{rqbox}
 
-The second question builds on the first. RQ-1 covers the reliability of the annotation and the disagreement
-between off-the-shelf models and teachers, measured separately for reading and pronunciation errors. RQ-2 asks
-how far a system assembled from off-the-shelf models and components can reduce this
-disagreement compared with the predefined baseline configurations.
 
-Confirmatory hypotheses for RQ-1 are listed in Section~\ref{sec:method-hyp}. Hypotheses for RQ-2 are to be
-formulated with the supervisor before the preregistration is finalised, and other analyses will be reported as
-exploratory. Error detection will be measured over phonemes by precision, recall and their harmonic mean (F1),
-by error type. For the decision on an attempt, the false acceptance rate (FAR), the false rejection rate (FRR)
-and agreement with teachers (Cohen's $\kappa$) will be reported.
+
+
+
+Confirmatory hypotheses for RQ-1 are listed in Section~\ref{sec:method-hyp}. The comparison for RQ-2, the minimum amount of annotation behind the word ``enough'' and the fallback plan are described in Chapter~\ref{ch:method}. Other analyses are reported as exploratory.
 
 \section{Approach}
 
-The thesis follows design science research (DSR) \cite{SRC-100,SRC-101} and is organised around two artefacts.
-Artefact A consists of the dataset and its collection tool. It is to be evaluated by measuring the reliability of
-the annotation, after which off-the-shelf models are to be measured on the dataset. Artefact B is the error-detection
-system built by agentic pipeline optimisation. It is to be compared with baseline configurations in a controlled
-experiment on test attempts. The rule for selecting test attempts is fixed before training
-(Chapter~\ref{ch:method}). The test part will grow during the pilot and will be opened once.
+The thesis follows design science research (DSR) \cite{SRC-100} and is organised around two artefacts.
+The first artefact is the dataset and its collection tool: the reliability of the annotation is to be measured, and
+off-the-shelf models are to be evaluated on the dataset. The second artefact is the error-detection system built by agentic
+pipeline optimization. It is to be compared with baseline configurations in a controlled experiment on test
+attempts. The rules for selecting test attempts and test learners are fixed before training, and the test parts will be opened once
+(Chapter~\ref{ch:method}).
 % preregistration.md §2–3 (v0.8).
 
-Requirements are written as quality-attribute scenarios \cite{SRC-047}, and metrics are derived with the
-Goal--Question--Metric method \cite{SRC-048}. The analysis plan is to be preregistered and fixed by a
-cryptographic hash before pilot data collection. The system is being developed by the author with an AI agent
-under automated checks of the code; checks for the experiments are still to be added. The supervisor's group has formulated related rules
-for evaluating autonomous coding agents \cite{SRC-067}.
-% [автор: что в разработке сделано лично вами и что ИИ-агентом — одно-два предложения]
-
-The thesis belongs to the field of study 09.04.01 ``Informatics and Computer Engineering'', profile Software
-Engineering. Its planned artefacts are a dataset, an error-detection system and the software that collects and
-processes the data. The architecture is checked automatically, and the training and evaluation pipeline is
-designed to be reproducible.
+The analysis plan will be preregistered and fixed by a cryptographic hash before pilot data are collected.
 % Проверка архитектуры: ADR-0002.
 
 \section{Contributions}
 
-The following contributions are expected. They depend on the pilot and are not yet results.
+The work is expected to make three scientific contributions.
 
 \begin{enumerate}
-  \item[\textbf{C1.}] \textbf{Dataset.} A dataset of primer-level reading by beginners learning Arabic as a
-    foreign language, tied to the skills of \emph{al-Muallim ath-Thani}. It is to be collected with consent,
-    annotated by teachers at the phoneme level and by error type, and supplied with measured annotation
-    reliability, a gold-standard test part and a datasheet. It is to be released together with the fine-tuned
-    model weights, if ethics approval and consent permit.
-  \item[\textbf{C2.}] \textbf{Evaluation of off-the-shelf models.} An evaluation of open speech recognition and
-    analysis models on beginners in comparison with teachers: precision, recall, F1, FAR and FRR, and
-    ``model -- teacher'' agreement set against ``teacher -- teacher'' agreement.
-  \item[\textbf{C3.}] \textbf{A system built by agentic pipeline optimisation.} A configuration of off-the-shelf
-    models and components, to be found by the search. The candidates include a calibrated verifier and LoRA
-    fine-tuning with augmentation from the book's minimal pairs. The result is to be reported with its difference
-    from the baseline configurations on the test part and with a log of every configuration tried.
+  \item A dataset of textbook reading by beginners learning Arabic as a foreign language, tied to the skills of \emph{al-Muallim ath-Thani}. The dataset carries teachers' annotation at the phoneme level and by error type, a measured annotation reliability, a gold-standard test part and a datasheet. It can be released together with the model weights if ethics approval and the participants' consent allow.
+  \item An evaluation of open speech recognition and analysis models on beginners in comparison with teachers, by error type and by level (letter, syllable, word, Qur'anic text). A model is judged by how closely it agrees with the teachers, and the agreement between two teachers sets the reference level.
+  \item A system built by agentic pipeline optimization: a configuration of off-the-shelf models and components, found by the search. It is reported with its difference from the baseline configurations on the test part and with a log of every configuration tried.
 \end{enumerate}
 
-The expected engineering result is a reproducible pipeline ``collect $\to$ annotate $\to$ agentic optimisation
-$\to$ evaluate'' with replaceable models, database and messenger.
+The practical result is a Telegram tutor for practice between lessons, into which the configuration found by the optimization is to be built. The learner reads a page of the book aloud and sends a voice message, and the tutor checks the reading against the text of the book and explains the error in Russian. The same tutor collects the recordings for the dataset (contribution 1).
+
 
 \section{Object of research and novelty}\label{sec:novelty}
 % Required by the Regulations on State Final Attestation (cl. 6.9): object of research and novelty in the introduction.
-% [утвердить] формулировку новизны с руководителем
-% [автор: комиссия может спросить, почему объект — артефакты, а не процесс или явление]
 
-The \emph{object of research} is a speech dataset of primer-level reading by beginners learning Arabic as a
-foreign language and a reading and pronunciation error-detection system built from off-the-shelf models. The
-Telegram tutor is the data-collection instrument and is not part of the object. The \emph{subject of research} is
-how accurately off-the-shelf models and a system built by agentic pipeline optimisation detect reading and
-pronunciation errors compared with teachers.
+The \emph{object of research} is the process of automatic detection and diagnosis of reading and pronunciation
+errors in beginners learning Arabic as a foreign language. The \emph{subject of research} is the methods and
+models of such detection, in particular how accurately off-the-shelf models and a system built by agentic
+pipeline optimization detect these errors compared with teachers. The speech dataset and the Telegram tutor are
+means of the study.
 
-The expected novelty is stated relative to the sources reviewed in Chapter~\ref{ch:review}:
+The work belongs to the field of study 09.04.01 ``Informatics and Computer Engineering'', profile ``Software Engineering''. The expected novelty is stated relative to the literature review in Chapter~\ref{ch:review} and lies in combining the following three elements:
 \begin{enumerate}
-  \item The review found no dataset of primer-level reading by adult beginners learning Arabic as a foreign
-    language that separates reading errors from pronunciation errors. The dataset C1 is intended to be such a
-    dataset, tied to the skills of a primer. Mispronunciations in the IQRA 2026 data are scripted \cite{SRC-031},
-    whereas C1 is meant to record errors that learners make while studying.
-  \item No study was found that measures the reliability of open Qur'anic and Arabic phoneme models on such
-    beginners in comparison with teachers. The thesis plans to measure it separately for reading and
-    pronunciation errors and to set it against agreement between teachers (C2).
-  \item Agents based on large language models (LLMs) have been built and evaluated for machine-learning
-    engineering \cite{SRC-182,SRC-183,SRC-185}. Related work concerns the correction of speech recognition output
-    \cite{SRC-187}, the automated repair of visual speech recognition pipelines \cite{SRC-188} and the search for
-    recited verses in transcripts of Qur'anic recitation \cite{SRC-067}. Searches of arXiv, Consensus and the web
-    (November 2026) found no agentic optimisation of a phoneme-level error detector for learners whose first
-    language is not Arabic, under a fixed budget and with test data hidden from the search. The thesis plans such
-    an application (C3).
+  \item A dataset of textbook reading by adult beginners learning Arabic as a foreign language, annotated for errors, with reading errors separated from pronunciation errors (contribution 1). The errors in the IQRA 2026 training data are synthetic or produced on instruction \cite{SRC-031}, whereas this dataset records the errors that learners make while studying.
+  \item The accuracy of open Qur'anic and Arabic phoneme models on such beginners, measured against teacher annotation separately for reading and pronunciation errors and set against agreement between teachers (contribution 2).
+  \item Agentic optimization, which has been built and evaluated for machine-learning engineering \cite{SRC-182}, applied to a phoneme-level error detector for learners whose first language is not Arabic, with a fixed budget and test data hidden from the search (contribution 3).
 \end{enumerate}
+
 
 \section{Scope and limitations}
 
-The curriculum and the tutor cover the whole book (pp.~10--85). The main evaluation is planned for lessons 1--53
-and 70--85: letters, vowel signs, \emph{sukun}, \emph{shadda}, \emph{tanwin}, natural \emph{madd}, spelling
-rules, \emph{makhraj}, \emph{qalqala}, \emph{tafkhim} and \emph{tarqiq}. \emph{Ghunna}, the rules of \emph{nun}
-and \emph{mim} with \emph{sukun}, the forms at a stop and the other \emph{sifat} (letter attributes) are to be
-reported separately. The length of derived \emph{madd}, \emph{sakta}, \emph{imala} and the choice of stopping
-place are outside the thesis. The full list is given in Section~\ref{sec:method-scope}.
-% preregistration.md §2 «Охват» (v0.8, [утвердить]).
-% [автор: уроки 38--41 входят и в 1--53, и в отдельный отчёт — уточнить в предрегистрации и главе 3]
-% [автор: у модели тренажёра нет знаков для калькали и тафхима/таркика (ADR-0093) — решить с руководителем]
+The curriculum and the tutor cover the whole book (pp.~10--85); the transcription of the book is being checked against
+the scan. The main evaluation covers the core rules (Section~\ref{sec:method-scope}), in the part of the book that
+learners reach during the pilot. The core covers letters, vowel signs, \emph{sukun}, \emph{shadda}, \emph{tanwin},
+natural \emph{madd}, spelling rules, \emph{makhraj}, \emph{qalqala}, \emph{tafkhim} and \emph{tarqiq}.
+\emph{Ghunna}, the rules of \emph{nun} and \emph{mim}, the forms at a stop and the other letter attributes are reported separately.
+Derived \emph{madd}, \emph{sakta}, \emph{imala} and the choice of stopping place are outside the thesis.
 
-Models are not to be trained from scratch: agentic pipeline optimisation will select, combine and, given enough
-data, fine-tune off-the-shelf models. The test part is formed from individual attempts, so one learner may appear
-both in it and in training, and transfer to new learners is not tested separately. The pilot is closed and small,
-and its findings are not generalised beyond the group studied. The effect of the tool on learning is not
-measured. The tutor is meant to complement a teacher; the thesis does not claim that it can replace one.
-% [автор: RQ-1 говорит о взрослых, ADR-0081 и предрегистрация возраст не ограничивают — согласовать]
+The thesis does not train models from scratch: agentic pipeline optimization selects, combines and, given enough
+data, fine-tunes off-the-shelf models. In Experiment A the test part is formed from individual attempts, so one
+learner may appear both in it and in training. Experiment B holds out whole learners and tests how the result
+carries over to new learners; it rests on fewer learners, so it is secondary (Chapter~\ref{ch:method}).
 
-Other first languages, choosing the next exercise from estimated mastery, knowledge tracing and the dynamics of
-learning, and a controlled experiment on explanations are left for future work.
+The pilot is closed and small, so the findings apply to the group studied. The effect of the tool on learning is not
+measured. The comparison with predefined baseline configurations cannot separate the contribution of agentic search from the contribution of the system (see
+Section~\ref{sec:lr-autoopt}). Other first languages, choosing the next exercise from estimated mastery, knowledge
+tracing and a controlled experiment on explanations are outside the thesis.
 
 \section{Structure of the thesis}
 
-Chapter~\ref{ch:review} reviews the primer and its method, the learners, research on pronunciation feedback,
-automatic assessment of Qur'anic recitation, and corpora and systems for non-native Arabic speech. It then turns
-to the adaptation of speech models and pipeline optimisation, to reading tutors and related systems, and to
-software engineering with AI agents. Chapter~\ref{ch:method} sets out the methodology: requirements,
+Chapter~\ref{ch:review} contains the literature review and the gap that the research questions address. Chapter~\ref{ch:method} sets out the methodology: requirements,
 hypotheses, two studies, preregistration, ethics and threats to validity. Chapter~\ref{ch:impl} describes the
 implementation of the curriculum and the collection tool, the design of the skill map and of the training
-pipeline, and the development harness. Chapter~\ref{ch:eval} is reserved for the results and their discussion,
-and Chapter~\ref{ch:concl} for the answers to the research questions and directions for the PhD.
+pipeline. Chapter~\ref{ch:eval} presents the results and their discussion, and Chapter~\ref{ch:concl} gives the answers to
+the research questions and directions for the PhD.
